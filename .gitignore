@@ -108,3 +108,7 @@ __pycache__/
 *.gz
 *.zip
 *.tar
+
+# ── 服务器侧说明文件（只在服务器 /www/wwwroot/opening/ 下存在）────
+mcp_server.py.README
+*.py.README
