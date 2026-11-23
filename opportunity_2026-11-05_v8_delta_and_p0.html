@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六国 × AI 改造机会 · 第八版｜增量复核 + P0 产品定义</title>
+<style>
+:root{
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1c2128; --line:#30363d;
+  --tx:#e6edf3; --tx2:#9198a1; --tx3:#6e7681;
+  --grn:#3fb950; --red:#f85149; --amber:#d29922; --blue:#58a6ff; --pur:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--tx);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue",sans-serif;
+  line-height:1.75; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 28px 100px}
+header{border-bottom:1px solid var(--line);padding-bottom:32px;margin-bottom:44px}
+.kicker{font-size:12px;letter-spacing:.18em;color:var(--tx3);text-transform:uppercase;margin-bottom:14px}
+h1{font-size:38px;font-weight:650;letter-spacing:-.02em;margin-bottom:14px;line-height:1.25}
+.sub{color:var(--tx2);font-size:15px}
+.meta{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:12px;padding:4px 11px;border-radius:20px;background:var(--bg3);color:var(--tx2);border:1px solid var(--line)}
+.tag.hot{background:rgba(248,81,73,.13);color:#ff9d96;border-color:rgba(248,81,73,.3)}
+.tag.ok{background:rgba(63,185,80,.13);color:#7ee787;border-color:rgba(63,185,80,.3)}
+.tag.warn{background:rgba(210,153,34,.13);color:#e3b341;border-color:rgba(210,153,34,.3)}
+h2{font-size:25px;font-weight:620;margin:56px 0 8px;letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+h2 .num{font-size:13px;color:var(--tx3);font-weight:400;font-family:ui-monospace,monospace}
+h3{font-size:18px;font-weight:600;margin:34px 0 12px;color:#f0f6fc}
+p{color:var(--tx2);margin-bottom:14px}
+p strong,li strong{color:var(--tx);font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--bg3);padding:2px 6px;border-radius:4px;color:#a5d6ff}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin:22px 0}
+.card.warn{border-left:3px solid var(--amber)}
+.card.bad{border-left:3px solid var(--red)}
+.card.good{border-left:3px solid var(--grn)}
+.card.info{border-left:3px solid var(--blue)}
+.card h4{font-size:15px;font-weight:620;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13.5px}
+th{text-align:left;padding:11px 12px;background:var(--bg3);color:var(--tx2);font-weight:600;font-size:12px;letter-spacing:.04em;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid rgba(48,54,61,.55);vertical-align:top}
+tr:hover td{background:rgba(255,255,255,.02)}
+.num-c{font-family:ui-monospace,monospace;text-align:right;white-space:nowrap}
+.win{color:#7ee787;font-weight:600}
+.sea{color:#ff9d96}
+.mid{color:#e3b341}
+.dim{color:var(--tx3)}
+ul,ol{margin:12px 0 16px 22px;color:var(--tx2)}
+li{margin-bottom:7px}
+.pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:5px;font-weight:600}
+.pill.win{background:rgba(63,185,80,.15);color:#7ee787}
+.pill.sea{background:rgba(248,81,73,.15);color:#ff9d96}
+.pill.mid{background:rgba(210,153,34,.15);color:#e3b341}
+.pill.new{background:rgba(88,166,255,.15);color:#79c0ff}
+.grid{display:grid;gap:16px;margin:20px 0}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:860px){.g2,.g3{grid-template-columns:1fr}}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.stat .v{font-size:27px;font-weight:660;font-family:ui-monospace,monospace;letter-spacing:-.02em;margin-bottom:4px}
+.stat .l{font-size:12.5px;color:var(--tx2);line-height:1.5}
+.stat .d{font-size:11.5px;color:var(--tx3);margin-top:6px}
+hr{border:0;border-top:1px solid var(--line);margin:44px 0}
+.flow{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:20px;margin:18px 0;font-family:ui-monospace,monospace;font-size:12.5px;line-height:2;overflow-x:auto;white-space:pre}
+.quote{border-left:3px solid var(--blue);padding:6px 0 6px 18px;margin:16px 0;color:var(--tx2);font-size:14px;font-style:italic}
+.quote b{color:var(--tx);font-style:normal}
+.toc{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 24px;margin:28px 0}
+.toc a{color:var(--tx2);text-decoration:none;font-size:13.5px;display:block;padding:4px 0}
+.toc a:hover{color:var(--blue)}
+footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);color:var(--tx3);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">App Store 出海选品 · 第八版 · 增量复核</div>
+  <h1>六国 × AI 改造机会：新增两天数据复核 + P0 可执行产品定义</h1>
+  <div class="sub">窗口 2026-08-27 ~ 2026-11-05（68 天）· 六国 1,482 份快照 · 非游戏池 2,216</div>
+  <div class="meta">
+    <span class="tag hot">口径重大修正 3 处</span>
+    <span class="tag ok">P0 外勤取证 0% AI 渗透确认</span>
+    <span class="tag warn">138 条掉榜 = 红海洗牌</span>
+    <span class="tag">数据源：App Store 六国 × free/paid/grossing 三榜</span>
+  </div>
+</header>
+
+<div class="toc">
+  <a href="#s0">00 · 本轮三处口径修正（第七版部分数字已作废）</a>
+  <a href="#s1">01 · 68 天完整格子矩阵：三个窗口并列</a>
+  <a href="#s2">02 · 11-04 / 11-05 增量：32 个新入场者逐个验</a>
+  <a href="#s3">03 · 掉榜信号：红海在洗牌，不是在固化</a>
+  <a href="#s4">04 · 三个重点格子的窗口状态</a>
+  <a href="#s5">05 · P0 产品定义：印尼外勤取证 AI 记录员</a>
+  <a href="#s6">06 · 行动排序与不做什么</a>
+  <a href="#s7">07 · 口径、局限与可复现脚本</a>
+</div>
+
+<!-- ═══════════ 00 ═══════════ -->
+<h2 id="s0"><span class="num">00</span>本轮三处口径修正（第七版部分数字已作废）</h2>
+
+<p>本轮在接数据时抓到三个 bug，其中两个直接推翻了第七版报告的结论。**必须先说清楚，否则后面的数字会被误读。**</p>
+
+<div class="grid g3">
+  <div class="stat">
+    <div class="v" style="color:#ff9d96">217</div>
+    <div class="l">个产品的「AI 标记」被推翻</div>
+    <div class="d">俄语 <code>ии</code> 边界检查用 <code>(?![a-я])</code>，而该字符类只列举 a–я，不含西里尔全字母表 → <code>компании</code> 里的 <code>ии</code> 被当成 AI 词。全部是「误判为 AI → 实为非 AI」，无反向新增。</div>
+  </div>
+  <div class="stat">
+    <div class="v" style="color:#e3b341">58 → 40</div>
+    <div class="l">全池「已用现代 AI」数量</div>
+    <div class="d">第七版报告写的是 58。修正后是 40。<b>俄语市场的 AI 渗透率被系统性高估了。</b></div>
+  </div>
+  <div class="stat">
+    <div class="v" style="color:#7ee787">+1 隐性窗口</div>
+    <div class="l">健身 / 训练从红海变窗口</div>
+    <div class="d">29.6% → 14.3%。第七版按 29.6% 排除了它，修正后它是最强的窗口之一（77 万评 / 0 个头部用 AI）。</div>
+  </div>
+</div>
+
+<div class="card bad">
+  <h4>🚨 修正一：俄语 AI 词边界（影响最大）</h4>
+  <p>旧正则 <code>(?&lt;![a-z])(ai|ии)(?![a-zа-я])</code> 里的字符类 <code>a-я</code> <b>只列举了拉丁字母和西里尔字母的一小部分</b>。俄语 <code>компании</code>（公司）的 <code>ии</code> 前面是 <code>п</code>，不在字符类里 → 边界检查放行 → 被判为 AI。</p>
+  <p><b>修法：</b><code>(?&lt;![a-zа-я])(ai|ии)(?![a-zа-я])</code>，两侧都用完整西里尔范围。</p>
+  <p><b>连带修：</b>原词表缺俄语 AI 语义词，导致 <code>Хеликс</code> 的「Умный помощник」（智能助手）反向漏检。已补 <code>умный помощник</code> / <code>подберёт анализы</code> / <code>объяснит показатель</code> / <code>подбор по фото</code>。</p>
+</div>
+
+<div class="card warn">
+  <h4>⚠️ 修正二：verbose 正则的「空格 + ?」陷阱</h4>
+  <p>Python 正则的 <code>(?x)</code> verbose 模式下，<b>量词前的空格是字面空格</b>。所以 <code>gps ?(map )?camera</code> 实际去匹配「gps␣camera」，匹配不到「gps map camera」——外勤取证格子的池从 9 塌到 2，差点让 P0 结论失效。</p>
+  <p><b>已全量审计：</b>核心口径脚本（<code>six_ai_task_matrix.py</code> / <code>six_final_cells.py</code>）<b>没有这个问题</b>，66 天基线数字不受影响；只有 <code>six_ai_players.py</code> 中招，已修。<b>修法：</b>量词前一律用 <code>\s?</code> 而非「空格+?」。</p>
+</div>
+
+<div class="card warn">
+  <h4>⚠️ 修正三：主表有池大小阈值，漏掉隐藏格子</h4>
+  <p>第七版主表有 <code>len(sub) &lt; 8</code> 的过滤，把「池子小但评测量巨大」的格子整行滤掉了。第八版取消阈值，16 类全出，并新增 <b>「机会分」= 累计评测 × (1 − AI 渗透率)</b> 作为排序依据——它衡量「这个格子里还没被 AI 兑现的需求体量」。</p>
+</div>
+
+<h3>三处修正对结论的净影响</h3>
+<table>
+<thead><tr><th>格子</th><th class="num-c">池</th><th class="num-c">AI</th><th class="num-c">v7 渗透</th><th class="num-c">修正后</th><th class="num-c">Δ</th><th class="num-c">累计评测</th><th>判定变化</th></tr></thead>
+<tbody>
+<tr><td>外勤取证拍照</td><td class="num-c">9</td><td class="num-c">0</td><td class="num-c">0.0%</td><td class="num-c win">0.0%</td><td class="num-c">—</td><td class="num-c">495,700</td><td><span class="pill win">窗口不变</span></td></tr>
+<tr><td>宗教 / 诵经</td><td class="num-c">19</td><td class="num-c">2</td><td class="num-c">10.5%</td><td class="num-c win">10.5%</td><td class="num-c">—</td><td class="num-c">218,068</td><td><span class="pill win">窗口不变</span></td></tr>
+<tr><td><b>健身 / 训练</b></td><td class="num-c">28</td><td class="num-c">4</td><td class="num-c">29.6%</td><td class="num-c win">14.3%</td><td class="num-c win">−15.3pp</td><td class="num-c">772,240</td><td><span class="pill win">红海 → 窗口</span></td></tr>
+<tr><td>记账 / 预算</td><td class="num-c">13</td><td class="num-c">3</td><td class="num-c">46.2%</td><td class="num-c">23.1%</td><td class="num-c win">−23.1pp</td><td class="num-c">22,861</td><td><span class="pill mid">红海 → 弱窗口</span></td></tr>
+<tr><td>文档扫描 / OCR</td><td class="num-c">25</td><td class="num-c">9</td><td class="num-c">40.9%</td><td class="num-c">36.0%</td><td class="num-c">−4.9pp</td><td class="num-c">1,132,077</td><td><span class="pill mid">中位不变</span></td></tr>
+<tr><td>语言学习 / 口语</td><td class="num-c">25</td><td class="num-c">10</td><td class="num-c">58.3%</td><td class="num-c">40.0%</td><td class="num-c win">−18.3pp</td><td class="num-c">388,896</td><td><span class="pill mid">红海 → 中位</span></td></tr>
+<tr><td>饮食 / 卡路里</td><td class="num-c">12</td><td class="num-c">5</td><td class="num-c">58.3%</td><td class="num-c">41.7%</td><td class="num-c win">−16.6pp</td><td class="num-c">444,817</td><td><span class="pill mid">红海 → 中位</span></td></tr>
+<tr><td>视频编辑 / 字幕</td><td class="num-c">11</td><td class="num-c">6</td><td class="num-c">54.5%</td><td class="num-c">54.5%</td><td class="num-c">—</td><td class="num-c">4,124,842</td><td><span class="pill sea">红海不变</span></td></tr>
+</tbody>
+</table>
+
+<div class="card info">
+  <h4>💡 结论方向没变，但窗口变多了</h4>
+  <p>第七版的两个 P0 候选（外勤取证 0%、宗教诵经 10.5%）<b>在修正后完全不变</b>——因为这两个格子本来就没有俄语产品，不受边界 bug 影响。这反而是重要交叉验证：<b>修正没有动结论，说明结论不是 bug 造出来的。</b></p>
+  <p>新增的窗口是<b>健身 / 训练</b>（14.3% / 77 万评）和<b>记账 / 预算</b>（23.1%），但评测量级远小于外勤取证，优先级靠后。</p>
+</div>
+
+<hr>
+
+<!-- ═══════════ 01 ═══════════ -->
+<h2 id="s1"><span class="num">01</span>68 天完整格子矩阵：三个窗口并列</h2>
+
+<p>取消池大小阈值后的完整 16 类格子表，按「机会分」（累计评测 × (1 − AI 渗透率)）排序。<b>机会分高 = 需求体量大且还没被 AI 兑现。</b></p>
+
+<table>
+<thead><tr><th>格子</th><th class="num-c">池</th><th class="num-c">已 AI</th><th class="num-c">渗透</th><th class="num-c">累计评测</th><th class="num-c">机会分</th><th>判定</th><th>头部产品</th></tr></thead>
+<tbody>
+<tr><td>视频编辑 / 字幕</td><td class="num-c">11</td><td class="num-c">6</td><td class="num-c sea">54.5%</td><td class="num-c">4,124,842</td><td class="num-c dim">1,874,928</td><td><span class="pill sea">✕ 红海</span></td><td class="dim">VN: Photo &amp; Video Edit (2,095,810)</td></tr>
+<tr><td>文档扫描 / OCR</td><td class="num-c">25</td><td class="num-c">9</td><td class="num-c mid">36.0%</td><td class="num-c">1,132,077</td><td class="num-c">724,529</td><td><span class="pill mid">~ 中位</span></td><td class="dim">CamScanner (434,727)</td></tr>
+<tr><td><b>健身 / 训练</b></td><td class="num-c">28</td><td class="num-c">4</td><td class="num-c win">14.3%</td><td class="num-c">772,240</td><td class="num-c win">661,920</td><td><span class="pill win">★ 窗口</span></td><td class="dim">TotalPass (329,753)</td></tr>
+<tr><td><b>外勤取证拍照</b></td><td class="num-c">9</td><td class="num-c">0</td><td class="num-c win">0.0%</td><td class="num-c">495,700</td><td class="num-c win">495,700</td><td><span class="pill win">★ 窗口</span></td><td class="dim">Timemark (281,779)</td></tr>
+<tr><td>饮食 / 卡路里</td><td class="num-c">12</td><td class="num-c">5</td><td class="num-c mid">41.7%</td><td class="num-c">444,817</td><td class="num-c">259,476</td><td><span class="pill mid">~ 中位</span></td><td class="dim">Yazio (133,071)</td></tr>
+<tr><td>语言学习 / 口语</td><td class="num-c">25</td><td class="num-c">10</td><td class="num-c mid">40.0%</td><td class="num-c">388,896</td><td class="num-c">233,337</td><td><span class="pill mid">~ 中位</span></td><td class="dim">EWA (194,649)</td></tr>
+<tr><td><b>宗教 / 诵经</b></td><td class="num-c">19</td><td class="num-c">2</td><td class="num-c win">10.5%</td><td class="num-c">218,068</td><td class="num-c win">195,113</td><td><span class="pill win">★ 窗口</span></td><td class="dim">Al Quran Translation (111,486)</td></tr>
+<tr><td>学习答疑 / 作业</td><td class="num-c">8</td><td class="num-c">2</td><td class="num-c mid">25.0%</td><td class="num-c">139,777</td><td class="num-c">104,832</td><td><span class="pill mid">~ 弱窗口</span></td><td class="dim">Gauth: AI Study Companion (139,301)</td></tr>
+<tr><td>二手 / 物品估值</td><td class="num-c">3</td><td class="num-c">1</td><td class="num-c">33.3%</td><td class="num-c">76,156</td><td class="num-c">50,770</td><td><span class="pill mid">~ 已验证</span></td><td class="dim">Cashify (76,154)</td></tr>
+<tr><td>名片 / 单据归档</td><td class="num-c">3</td><td class="num-c">0</td><td class="num-c win">0.0%</td><td class="num-c">23,907</td><td class="num-c">23,907</td><td><span class="pill mid">~ 体量小</span></td><td class="dim">Bradesco Empresas (23,761)</td></tr>
+<tr><td>记账 / 预算</td><td class="num-c">13</td><td class="num-c">3</td><td class="num-c">23.1%</td><td class="num-c">22,861</td><td class="num-c">17,585</td><td><span class="pill mid">~ 体量小</span></td><td class="dim">Pierre (9,855)</td></tr>
+<tr><td>翻译 / 口语互译</td><td class="num-c">6</td><td class="num-c">3</td><td class="num-c">50.0%</td><td class="num-c">18,030</td><td class="num-c">9,015</td><td><span class="pill mid">~ 体量小</span></td><td class="dim">Weverse (15,168)</td></tr>
+<tr><td>语音 / 会议记录</td><td class="num-c">9</td><td class="num-c">5</td><td class="num-c sea">55.6%</td><td class="num-c">4,198</td><td class="num-c dim">1,865</td><td><span class="pill sea">✕ 红海</span></td><td class="dim">Voice Recorder (3,302)</td></tr>
+<tr><td>医疗 / 症状 / 用药</td><td class="num-c">4</td><td class="num-c">0</td><td class="num-c win">0.0%</td><td class="num-c">75</td><td class="num-c">75</td><td><span class="pill mid">~ 体量小</span></td><td class="dim">DrugDoses (59)</td></tr>
+<tr><td>化验 / 报告解读</td><td class="num-c">1</td><td class="num-c">1</td><td class="num-c sea">100%</td><td class="num-c">3,645</td><td class="num-c">0</td><td><span class="pill sea">✕ 已兑现</span></td><td class="dim">Хеликс (3,645)</td></tr>
+</tbody>
+</table>
+
+<div class="card good">
+  <h4>⭐ 三个真正的窗口</h4>
+  <ul>
+    <li><b>外勤取证拍照</b> — 池 9 / AI 0 / 渗透 <b>0.0%</b> / 49.6 万评。<b>唯一 0% 的格子，且评测量够大。</b></li>
+    <li><b>宗教 / 诵经</b> — 池 19 / AI 2 / 渗透 <b>10.5%</b> / 21.8 万评。头部 11.1 万评的 Al Quran 完全没有 AI 能力。</li>
+    <li><b>健身 / 训练</b> — 池 28 / AI 4 / 渗透 <b>14.3%</b> / 77.2 万评。<b>本轮新开的窗口</b>，但需单独验证（见 §04）。</li>
+  </ul>
+</div>
+
+<hr>
+
+<!-- ═══════════ 02 ═══════════ -->
+<h2 id="s2"><span class="num">02</span>11-04 / 11-05 增量：32 个新入场者逐个验</h2>
+
+<p>窗口从 66 天延到 68 天，六国快照从 1,380 增至 <b>1,482 份</b>，非游戏池 2,184 → <b>2,216</b>。两日新增首次入榜 <b>32 个</b>，逐个验完，结论是：<b>没有一个在抢三个窗口格子的位置。</b></p>
+
+<table>
+<thead><tr><th>产品</th><th>开发者</th><th>国</th><th class="num-c">评</th><th class="num-c">首入</th><th>榜种</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>Cashi</td><td>Wal-Mart de México</td><td>mx</td><td class="num-c">253,178</td><td class="num-c">11-04</td><td class="dim">—</td><td><span class="pill sea">银行 App</span> 服务客户端，已剔除</td></tr>
+<tr><td>Knowunity: App de Estudio IA</td><td>Knowunity GmbH</td><td>mx</td><td class="num-c">6,081</td><td class="num-c">11-04</td><td class="dim">—</td><td><span class="pill sea">学习答疑</span> 已有 AI，红海</td></tr>
+<tr><td><b>Хеликс: анализы и здоровье</b></td><td>MEDZUM, OOO</td><td>ru</td><td class="num-c">3,645</td><td class="num-c">11-04</td><td class="dim">—</td><td><span class="pill new">化验解读</span> 详见下</td></tr>
+<tr><td>Muse: Редактор Рилс и Видео</td><td>Bigrowth OU</td><td>ru</td><td class="num-c">1,205</td><td class="num-c">11-05</td><td class="dim">grossing</td><td><span class="pill sea">视频编辑</span> 红海</td></tr>
+<tr><td>Photogenik: Pose &amp; Photo Coach</td><td>Photogenik Inc.</td><td>in</td><td class="num-c">154</td><td class="num-c">11-04</td><td class="dim">—</td><td><span class="pill mid">健身</span> 姿态指导</td></tr>
+<tr><td>Scanner App: Scan Docs</td><td>UNLIMITED BURST TECH</td><td>vn</td><td class="num-c">46</td><td class="num-c">11-05</td><td class="dim">paid</td><td><span class="pill mid">文档扫描</span> 已有 OCR 品类</td></tr>
+<tr><td>ZeroBooks Reader</td><td>MERIC KARACA</td><td>in</td><td class="num-c">0</td><td class="num-c">11-05</td><td class="dim">paid</td><td><span class="pill new">AI OCR 电子书</span> 零评论，首发冲榜</td></tr>
+<tr><td>Каталог.Сити</td><td>Liudmyla Shukshyna</td><td>ru</td><td class="num-c">113</td><td class="num-c">11-05</td><td class="dim">—</td><td><span class="pill sea">批发目录</span> DEEP 误标 AI，已人工排除</td></tr>
+<tr><td>BeFitWay: Contador de Calorias</td><td>MARKETING AFFILIATES</td><td>br</td><td class="num-c">238</td><td class="num-c">11-05</td><td class="dim">—</td><td><span class="pill mid">卡路里</span> 中位格子</td></tr>
+<tr><td>Kapi Cam - Y2K &amp; CCD Camera</td><td>TETRAS.AI HONGKONG</td><td>vn</td><td class="num-c">125</td><td class="num-c">11-04</td><td class="dim">—</td><td><span class="pill mid">相机滤镜</span> 无关格子</td></tr>
+<tr><td>DXF Simple Viewer</td><td>Victor Bovio</td><td>in</td><td class="num-c">3</td><td class="num-c">11-05</td><td class="dim">—</td><td><span class="pill mid">工程图纸</span> 唯一工程向新品</td></tr>
+<tr><td>Pocket Mac Lab / Fold by Fold</td><td>Declann Tan / Gregory Mckeithan</td><td>id,in</td><td class="num-c">0</td><td class="num-c">11-05</td><td class="dim">—</td><td><span class="pill mid">上架 1 天</span> 无信号</td></tr>
+<tr><td colspan="8" class="dim">其余 20 个为相机滤镜、播放器、音乐、咖啡店点单、地图、IPTV 等流量型新品，评测量 0–92，无格子意义。</td></tr>
+</tbody>
+</table>
+
+<h3>值得单独说的三个</h3>
+
+<div class="card info">
+  <h4>① Хеликс（俄罗斯）—「化验单 AI 解读」形态已被验证，但只在俄罗斯</h4>
+  <div class="quote">
+    «Умный помощник: Экспертно подберет анализы и врачей по симптомам, доступно объяснит, что значит каждый показатель, и даст понятные ответы на любые медицинские вопросы.»<br>
+    «Подбор анализов по фото: Сфотографируйте назначение врача и получите готовую корзину с указанными анализами.»
+  </div>
+  <p>三个能力：<b>(a)</b> 按症状推荐检测项和医生 · <b>(b)</b> 通俗解释每项化验指标 · <b>(c)</b> <b>拍医生处方照片自动生成检测清单</b>。</p>
+  <p><b>为什么不是机会：</b>它是「在线预约检验 + 线下采样 + AI 解读」的<b>医疗服务平台</b>，需要医疗牌照和线下实验室网络，且 <code>анализы</code> 格子全六国只有它 1 个产品（样本 n=1）。<b>结论：形态验证成功，但格子不成立</b>——不要进。</p>
+</div>
+
+<div class="card good">
+  <h4>② Cashify（印度）— 真实存在但被误分类的「二手估值」格子</h4>
+  <p>Cashify: Buy &amp; Sell Old Phones（Manak Waste Management，印度，<b>76,154 评</b>），描述里明确写着 <b>「AI Price Evaluation — AI-based price calculator generates an instant price based on your device's condition」</b>。</p>
+  <p>它的形态是：<b>拍设备 → Vision 判断成色 → LLM 给出即时报价 → 线下回收</b>。这是「Vision + LLM 改造传统品类」的<b>教科书案例</b>，而且已经在跑通、评测量够大。</p>
+  <p><b>但它不是窗口</b>——它已经用上 AI 了（渗透 33.3%，池里唯一的 AI 产品就是这个）。<b>结论：这是一个「AI 改造已被验证」的样板，不是切入机会。</b>它的价值是<b>方法论参照</b>：证明「拍照 → 判断成色 → 出结论 → 线下履约」这条链在印度跑得通。而这恰好就是 P0 外勤取证的同一条链。</p>
+</div>
+
+<div class="card warn">
+  <h4>③ ZeroBooks Reader（印度）— AI OCR 电子书，但零评论</h4>
+  <p>「AI voices and AI-powered OCR」+ 多语言 + 笔记/引用/格式转换，11-05 首入 <b>paid</b> 榜，<b>0 条评论</b>，上架 2026-09-01。这是<b>首发冲榜</b>形态，<b>不能当作成熟需求</b>。但它说明「文档扫描 + AI」的组合正在被独立开发者反复尝试——文档扫描格子 36% 的渗透率<b>正在被推高</b>，进这个格子要快。</p>
+</div>
+
+<hr>
+
+<!-- ═══════════ 03 ═══════════ -->
+<h2 id="s3"><span class="num">03</span>掉榜信号：红海在洗牌，不是在固化</h2>
+
+<p>11-03 在榜、11-05 不在榜的共 <b>138 条</b>。挑出历史体量大的（≥30 天或跨 ≥3 国），看一个反直觉的事实：</p>
+
+<table>
+<thead><tr><th>国</th><th>产品</th><th>开发者</th><th class="num-c">历史在榜天</th><th>跨国家</th></tr></thead>
+<tbody>
+<tr><td>印度</td><td>SCRL: Photo Collage Maker</td><td>Appostrophe AB</td><td class="num-c">68</td><td class="dim">br,id,in,mx</td></tr>
+<tr><td>印度</td><td>TeamSpeak 3</td><td>TeamSpeak Systems</td><td class="num-c">68</td><td class="dim">六国全占</td></tr>
+<tr><td>越南</td><td>Change Video Speed for Safari</td><td>Yoshiko Sato</td><td class="num-c">68</td><td class="dim">ru,vn</td></tr>
+<tr><td>俄罗斯</td><td>Getcontact</td><td>GETVERIFY LDA</td><td class="num-c">68</td><td class="dim">id,ru</td></tr>
+<tr><td>俄罗斯</td><td>Discord</td><td>Discord Inc.</td><td class="num-c">68</td><td class="dim">五国</td></tr>
+<tr><td>俄罗斯</td><td><b>Image Eraser - Inpaint &amp; heal</b></td><td>丽譞 牛</td><td class="num-c">68</td><td class="dim">in,ru,vn</td></tr>
+<tr><td>俄罗斯</td><td>Dropbox</td><td>Dropbox, Inc.</td><td class="num-c">68</td><td class="dim">br,id,mx,ru</td></tr>
+<tr><td>墨西哥</td><td><b>YoungPhoto - Aesthetic Camera</b></td><td>Seungyun Kim</td><td class="num-c">68</td><td class="dim">六国全占</td></tr>
+<tr><td>墨西哥</td><td><b>LumaFusion</b></td><td>Luma Touch LLC</td><td class="num-c">68</td><td class="dim">六国全占</td></tr>
+<tr><td>墨西哥</td><td>Money Manager (Remove Ads)</td><td>Realbyte Inc.</td><td class="num-c">68</td><td class="dim">id,in,mx,vn</td></tr>
+<tr><td>印尼</td><td><b>FaceApp: Perfect Face Editor</b></td><td>FaceApp Technology</td><td class="num-c">68</td><td class="dim">br,id,in,mx,ru</td></tr>
+<tr><td>印度</td><td><b>Picsart IA: Editor de Fotos AI</b></td><td>PicsArt, Inc.</td><td class="num-c">67</td><td class="dim">六国全占</td></tr>
+<tr><td>越南</td><td><b>BerryFilm - Korean Style Cam</b></td><td>Seungyun Kim</td><td class="num-c">67</td><td class="dim">六国全占</td></tr>
+<tr><td>印尼</td><td><b>ShortMax - Short Dramas &amp; TV</b></td><td>SHORTTV LIMITED</td><td class="num-c">67</td><td class="dim">id,mx,ru</td></tr>
+<tr><td>印度</td><td>Astrotalk - Talk to Astrologer</td><td>Codeyeti</td><td class="num-c">66</td><td class="dim">in</td></tr>
+<tr><td>俄罗斯</td><td><b>iScanner - Сканер документов</b></td><td>BPMobile</td><td class="num-c">65</td><td class="dim">mx,ru</td></tr>
+</tbody>
+</table>
+
+<div class="card good">
+  <h4>💡 核心发现：红海在洗牌</h4>
+  <p>掉榜名单里密集出现 <b>Picsart IA（AI 修图）、FaceApp、LumaFusion、BerryFilm、ShortMax、YoungPhoto、Image Eraser</b>——全是「AI 滤镜 / AI 修图 / AI 短视频」赛道的成熟产品，全部在六国或五国上榜 67–68 天后掉出。</p>
+  <p><b>三条推论：</b></p>
+  <ol>
+    <li><b>这些格子在洗牌，不在固化。</b>头部产品的护城河是「流量位」而非「用户习惯」，排名会洗牌。→ 不必担心「进晚了」，但也<b>不能指望靠时间沉淀</b>。</li>
+    <li><b>AI 滤镜赛道的进入门槛在抬高。</b>头部掉榜意味着有新的 AI 玩家在顶上来。→ 视频编辑（54.5%）和图片编辑类格子<b>不要进</b>。</li>
+    <li><b>印尼 + 越南 + 印度三国的视频/图片工具位正在被重新分配。</b>→ 如果做 P0 外勤取证，<b>拍照 + 时间戳 + 位置</b>这个视觉品类本身是被验证过的流量入口，只是没人给它加 AI。</li>
+  </ol>
+</div>
+
+<div class="card warn">
+  <h4>⚠️ 掉榜 ≠ 破产</h4>
+  <p>TeamSpeak、Discord、Dropbox、Netflix 这些掉榜是<b>榜单类型轮换</b>（免费榜 ↔ 畅销榜 ↔ 付费榜换位）或<b>官方调整</b>，不是产品衰退。<b>不可解读为「这赛道崩了」。</b>本节的有效信号只有一条：<b>AI 滤镜/修图/短视频赛道的头部正在集体换位</b>。</p>
+</div>
+
+<hr>
+
+<!-- ═══════════ 04 ═══════════ -->
+<h2 id="s4"><span class="num">04</span>三个重点格子的窗口状态</h2>
+
+<h3>窗口一：外勤取证拍照 — 池 9 / AI 0 / 49.6 万评</h3>
+
+<div class="card good">
+  <h4>需求分布：印尼 + 越南 + 印度，墨西哥/俄罗斯/巴西为零</h4>
+  <table style="margin-bottom:0">
+  <thead><tr><th>国家</th><th class="num-c">池</th><th class="num-c">累计评测</th><th>说明</th></tr></thead>
+  <tbody>
+  <tr><td><b>印尼</b></td><td class="num-c">8</td><td class="num-c">495,566</td><td>几乎全部需求在这里</td></tr>
+  <tr><td><b>越南</b></td><td class="num-c">6</td><td class="num-c">282,023</td><td>Timemark 同时在印越两国</td></tr>
+  <tr><td>印度</td><td class="num-c">2</td><td class="num-c">183,903</td><td>只有 GPS Map Camera（另一个生意）</td></tr>
+  <tr><td>巴西</td><td class="num-c">1</td><td class="num-c">2</td><td>仅 Solocator，2 条评</td></tr>
+  <tr><td>墨西哥</td><td class="num-c">0</td><td class="num-c">0</td><td>—</td></tr>
+  <tr><td>俄罗斯</td><td class="num-c">0</td><td class="num-c">0</td><td>—</td></tr>
+  </tbody>
+  </table>
+</div>
+
+<div class="card info">
+  <h4>🔴 最关键的一次纠正：这里其实是两个不同的生意</h4>
+  <div class="grid g2">
+    <div class="card" style="margin:0">
+      <h4 style="color:#7ee787">Timemark — B 端工程取证</h4>
+      <p style="font-size:13.5px">281,779 评 · 印尼+越南 · 面向施工队/光纤/暖通/物业/保洁/安保团队</p>
+      <div class="quote" style="font-size:13px">
+        «the trusted photo documentation app <b>for teams in construction, fiber optic, cable &amp; telecom, HVAC, property management, cleaning, security</b>»<br>
+        «<b>Prevent disputes and get faster payment approvals</b>»<br>
+        «Photos prove when your crew arrived, what was done, and when they left»
+      </div>
+      <p style="font-size:13.5px"><b>价值锚点不是「记录施工日志」，是「加速工程款审批」。</b>这是 B 端效率工具，付费方是包工头/施工公司，不是工人。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h4 style="color:#e3b341">GPS Map Camera — C 端旅行打卡</h4>
+      <p style="font-size:13.5px">183,901 评 · 印尼+印度 · 个人消费者</p>
+      <div class="quote" style="font-size:13px">
+        «Regardless of whether It's <b>your moment recollections</b> or your visit at a specific destination»<br>
+        «add Date, time, Map, Latitude, Longitude, Altitude, Weather, Magnetic field, Compass»
+      </div>
+      <p style="font-size:13.5px"><b>是消费级地理水印相机。</b>用户拍旅行照发社交平台。<b>红海</b>——同类产品多、付费意愿低、与 B 端付费逻辑完全不同。</p>
+    </div>
+  </div>
+  <p><b>结论：值得做的是 Timemark 那一侧。</b>这直接决定了 P0 的产品形态（§05）。</p>
+</div>
+
+<div class="card good">
+  <h4>✅ 窗口状态确认：AI 渗透 0 / 9，且六国全池无 AI 玩家盯这个语义</h4>
+  <p>逐个复核 9 个产品（人工可查的逐条打印）：<b>Timemark（281,779）· GPS Map Camera（183,901）· Timestamp Camera Basic（29,762）· eZy Watermark（134）· Timestamp Camera Pro（61）· Timestamp Photo and Video pro（44）· GeoTag TM3°（14）· TimeFix Camera Pro（3）· Solocator - GPS Field Camera（2）</b>——<b>无一带现代 AI 能力</b>。</p>
+  <p>反向扫描「同时具备外勤/现场语义 + 现代 AI」的全池产品：<b>27 个命中全部是俄语 <code>ии</code> 子串误判</b>（<code>компании</code>、<code>производит</code> 等），修正边界后<b>真实命中为 0</b>。</p>
+  <p class="dim" style="font-size:13px">唯一一条近似信号 <code>Relatório de Campo Pro</code>（RedTracker LLC，巴西+印度，1 条评）经读完整描述后<b>排除</b>：它是<b>耶和华见证人的宗教事工报告表</b>（Jehovah's Witnesses field service report，葡语「Relatório de Campo」在巴西被宗教团体专用），与工程外勤无关。<b>假信号，已剔除。</b></p>
+</div>
+
+<h3>窗口二：宗教 / 诵经 — 池 19 / AI 2 / 21.8 万评</h3>
+
+<div class="card good">
+  <h4>头部产品的功能清单已经很全，缺的只有一样</h4>
+  <p>Al Quran Translation（PT Dalfindo Pustaka，印尼，<b>111,486 评</b>，68 天在榜）的完整功能：</p>
+  <p class="dim" style="font-size:13.5px">三语翻译（印尼/马来/英）· 逐词翻译 · 三语 Tafsir · Rasm 写法（IndoPak / Uthmani）· 拉丁转写 · 章节索引 · 30 Juz 音频（<b>8 位诵经者</b>）· 关键词搜索 · 礼拜时间表 + 通知 · 每日 Widget · Qibla 指南针 · 彩色 Tajweed · 离线可用 · 无广告</p>
+  <p><b>「Colored Tajweed」（彩色塔吉威德）只是把该拉长、该鼻音、该加重音的音节涂上颜色</b>——它教的是「怎么读」，<b>不教「读对了没有」</b>。</p>
+  <p><b>缺口：</b>用户对着颜色自己读，<b>没有人告诉他读对没有</b>。这正是现代 AI 能补的一环——录音 → 发音评估 → 指出「这个 makhraj 错了」。而且 App 里<b>已经有 30 Juz 的真人诵读音频</b>（8 位诵经者）可以做标准答案比对，<b>不需要自己标注语料</b>。</p>
+  <p class="dim" style="font-size:13px">国家分布：印度 8 · 巴西 8 · 印尼 6 · 墨西哥 3。AI 渗透 10.5%，两个 AI 产品分别是 <code>AI Bhagavad Gita For All</code>（印度，3,434 评）和 <code>Quranify</code>（印尼/印度，1,564 评）——<b>都是内容包装，不是能力</b>。</p>
+</div>
+
+<h3>窗口三（本轮新开）：健身 / 训练 — 池 28 / AI 4 / 77.2 万评</h3>
+
+<div class="card warn">
+  <h4>⚠️ 窗口比外勤取证大，但判据不同，需要单独验证</h4>
+  <p>修正后渗透率 14.3%（4/28），评测量 77.2 万，是三个窗口里最大的。头部是 TotalPass（32.9 万评）和 GymRats（14.8 万评）。</p>
+  <p><b>但我不把它排进 P0，理由有三：</b></p>
+  <ol>
+    <li><b>「健身」是两个生意。</b>TotalPass 是<b>健身器材订阅</b>（卖器械），GymRats 是<b>巴西健身社群/课程</b>（卖会员）。真正做「训练计划」工具的产品评测量很小（健身格子评量的 60%+ 在器械电商和社群上）。</li>
+    <li><b>AI 改造已被大厂占位。</b>池里 4 个 AI 产品里有 Strava（1.4 万评）、Aiko 等，健身计划类是最容易被 LLM 做成通用助手的功能——<b>没有专有数据壁垒</b>。</li>
+    <li><b>没有非英语/本地化壁垒。</b>健身内容是英语通吃的，不像宗教诵经有母语和教法壁垒。</li>
+  </ol>
+  <p><b>保留在观察名单</b>，等它在六国的头部结构稳定后再评估。</p>
+</div>
+
+<hr>
+
+<!-- ═══════════ 05 ═══════════ -->
+<h2 id="s5"><span class="num">05</span>P0 产品定义：印尼外勤取证 AI 记录员</h2>
+
+<p>基于 Timemark 的定位句反推：<b>价值锚点是「加速工程款审批」</b>，不是「记录施工日志」。这决定了产品必须解决的核心矛盾——</p>
+
+<div class="card bad">
+  <h4>🔴 核心矛盾</h4>
+  <p>包工头的痛点不是「拍不到照」，而是 <b>「甲方/监理不认我的照片，所以拖我的款」</b>。所以产品不能是「更好的相机」，必须是 <b>「能直接拿去跟甲方对账的证据链」</b>。</p>
+  <p>Timemark 已经用「防篡改时间戳 + 唯一照片码 + 角色权限 + 一键导出 PDF/Excel/KMZ」解决了<b>证据的真实性</b>。它没解决的是 <b>证据的可读性</b>——甲方收到 200 张带水印的图，仍然要人工翻找「哪张是 3 楼管道」。</p>
+</div>
+
+<h3>5.1 工序清单怎么建（印尼市场）</h3>
+
+<p>这是产品的地基。<b>没有工序清单，AI 无法把照片变成可对账的证据。</b>三条建法：</p>
+
+<div class="card">
+  <h4>建法 A：从 Timemark 的垂直行业反推（推荐主路径）</h4>
+  <p>Timemark 描述点名的行业：<b>construction（建筑）· fiber optic（光纤）· cable &amp; telecom（线缆通信）· HVAC（暖通空调）· property management（物业）· cleaning（保洁）· security（安保）</b>。</p>
+  <p>每个行业选 1 个高频工序，做成模板。以建筑业为例：</p>
+  <div class="flow">工序模板：楼栋 → 楼层 → 房间/区域 → 工种 → 具体作业项 → 验收标准
+
+示例（印尼住宅楼装修）：
+  Proyek:   hunian 3 lt /lt. 12  ← 楼栋-楼层
+  Area:     Ruang tamu / Kamar tidur  ← 区域
+  Pekerjaan: Pengecaten dinding, Pemasangan keramik  ← 工种
+  Item:     Pengecat tembok 3 sisi, Keramik 60x60 12 m2  ← 作业项
+  Standard: 2 lapis, warna sesuai contoh  ← 验收标准
+  Bukti:    ≥3 foto (sebelum / selama / sesudah)  ← 证据要求</div>
+  <p class="dim" style="font-size:13px"><b>为什么这样建：</b>工序清单是「先验的结构化知识」，AI 只负责把照片和文字<b>映射</b>到工序上、把工序<b>翻译</b>成甲方能看懂的话、把缺项<b>挑出来</b>。结构越明确，AI 越可靠；结构越松散，AI 越会编。</p>
+</div>
+
+<div class="card">
+  <h4>建法 B：通用工序 + 项目自定义（长尾覆盖）</h4>
+  <p>预置 8–12 个印尼常见工序包（砌砖/抹灰/贴砖/水电/油漆/吊顶/屋面防水/景观/清洁/安保巡查/光纤熔接/空调安装），项目方可在其上增删。参考印尼建筑规模：<b>这些工序的「已完成」判定标准是行业惯例，不是个人偏好</b>，写进模板即可复用。</p>
+</div>
+
+<div class="card">
+  <h4>建法 C：从已在用的 WhatsApp 群聊里长出来（最优但最难）</h4>
+  <p>印尼施工行业<b>大量依赖 WhatsApp 群组</b>派工与验收。工序清单若能从群消息里长出来（工程师发「okan plaster lantai 2 selesai」），就同时拿到了「工序词表」和「真实验收口径」。<b>这是护城河最深的一条路，但需要先做人工陪跑。</b></p>
+  <p class="dim" style="font-size:13px">验证方法：让 3–5 个印尼包工头导出 3 个月的群聊记录，人工标注工序词与验收口径。样本量小、成本低、能直接判断这条路可不可行。</p>
+</div>
+
+<h3>5.2 日报模板长什么样</h3>
+
+<p>日报是 Timemark「一键导出 closeout packages」的<b>升级版</b>：不是给甲方看的流水账，是<b>能直接进入结算流程的单据</b>。</p>
+
+<div class="card">
+  <h4>日报结构（7 个区块）</h4>
+  <div class="flow">┌─ HARIAN LAPORAN PEKERJAAN / 施工日报 ─────────────────┐
+│ 项目  Proyek        : Hunian 3 Lantai / Lt.12          │
+│ 日期  Tanggal       : 2026-11-06                        │
+│ 班组  Tim           : Tim A (3 tukang + 1 mandor)      │
+├─────────────────────────────────────────────────────────┤
+│ ① 工序完成情况  Progres Pekerjaan                        │
+│    ✅ Pengecatan dinding Lt.12 — 2 sisi, 14 m2 (target 15)│
+│    ⬜ Pengecatan lantai — belum mulai (SDM 2 orang)       │
+│    ⚠️ Keramik kamar 3 — 8/12 m2 (material kurang)       │
+├─────────────────────────────────────────────────────────┤
+│ ② 证据清单  Bukti Foto（每工序自动配图 + AI 校验）         │
+│    ✅ 3/3 foto  (①before ②during ③after) ✅ 时间地点已验  │
+│    ⬜ 2/3 foto  — foto "sesudah" kurang                  │
+│    🔍 AI: foto #7 timestamp 08:12, GPS matches area     │
+│    ⚠️ AI: foto #9 可能重复提交 (perceptual hash 92%)     │
+├─────────────────────────────────────────────────────────┤
+│ ③ 人员与工时  equipping  (印尼法定要求)                    │
+│    Tukang: 3 orang × 8 jam = 24 jam-orang                 │
+│    Mandor: 1 orang × 8 jam = 8 jam-orang                  │
+│    Total: 32 jam-orang  |  Akhir minggu: 0               │
+├─────────────────────────────────────────────────────────┤
+│ ④ 材料消耗  Material                                    │
+│    Cat tembok: 2 kaleng (sisa 1) | Keramik: 8 m2          │
+│    ⚠️ AI: stok keramik tidak cukup untuk 4 m2 tersisa   │
+├─────────────────────────────────────────────────────────┤
+│ ⑤ 阻塞与报修  Hambatan & Perbaikan                        │
+│    🚧 Akses atap tertutup material ceiling — 1 jam        │
+│    💬 Notifikasi: Owner perlu konfirmasi ganti warna      │
+├─────────────────────────────────────────────────────────┤
+│ ⑥ 明日计划  Rencana Besok  (AI 依进度重排)                 │
+│    Lanjut: lantai 12 m2 (target), 2 tukang tambahan perlu   │
+├─────────────────────────────────────────────────────────┤
+│ ⑦ 待甲方确认  Menunggu Persetujuan                      │
+│    ☐ Baikan guys: 14 m2 cat Lt.12                        │
+│    ☐ Penambahan biaya material: Rp 1.850.000             │
+│    [ Kirim WhatsApp ]  [ Unduh PDF ]  [ Tanda tangan ]    │
+└─────────────────────────────────────────────────────────┘</div>
+</div>
+
+<div class="card good">
+  <h4>🧠 三个必须由 AI 做的区块（不可用模板替代）</h4>
+  <ol>
+    <li><b>② 证据校验</b>：<b>「照片数量够不够」「是不是重复拍」「时间地点对不对」「这张到底拍的是哪道工序」</b>——传统 OCR 只能读字，判断不了「这张照片是不是 3 楼的墙」。</li>
+    <li><b>⑤ 阻塞的因果归因</b>：把群聊/备注里的「.material kurang」「closes akses」变成结构化的「阻塞项 + 影响的工序 + 需要谁决策」。这是<b>从 unstructured 到 structured</b> 的活，模板做不了。</li>
+    <li><b>⑥ 进度重排</b>：工序有依赖关系（刷墙没完不能贴砖），给定当前进度 + 阻塞 + 人数，AI 排明日计划并指出瓶颈工序。</li>
+  </ol>
+  <p class="dim" style="font-size:13px"><b>④ 材料消耗提醒</b>是第二个 AI 点：库存 + 剩余工序量 → 缺多少料 → 提前 2 天预警。这在印尼是<b>真痛点</b>（材料停工 = 违约扣款）。</p>
+</div>
+
+<h3>5.3 免费 / 订阅边界</h3>
+
+<div class="card">
+  <h4>边界划在「<b>能不能拿去对账</b>」，不在「拍多少张」</h4>
+  <table>
+  <thead><tr><th>层级</th><th>价格（印尼盾锚点）</th><th>给什么</th><th>为什么这么切</th></tr></thead>
+  <tbody>
+  <tr>
+    <td><b>Free</b><br><span class="dim">工人版</span></td>
+    <td class="num-c">Rp 0</td>
+    <td>每日 30 张带时间地点水印照片<br>手填工序 + 人员工时<br>导出基础日报（PDF）</td>
+    <td><b>免费版必须能独立产生价值</b>——工人不会为工具付费，但会为「不被拖欠工资」付费。<b>免费版是获客引擎</b>，也是工人口碑的来源（工人推荐给包工头）</td>
+  </tr>
+  <tr>
+    <td><b>Pro</b><br><span class="dim">包工头/施工方</span></td>
+    <td class="num-c">Rp 79.000 / 月<br><span class="dim">≈ $5</span></td>
+    <td>无限照片 + 无限项目<br><b>AI 工序识别 + 证据校验 + 缺项提醒</b><br>材料库存预警<br>多项目 / 多班组<br>甲方分享链接</td>
+    <td><b>AI 能力全部放这里</b>。它省的是「翻 200 张照片找 3 楼那一张」的时间，按包工头管理 3–8 个项目的规模算，值不值 5 美元一目了然</td>
+  </tr>
+  <tr>
+    <td><b>Team</b><br><span class="dim">施工公司 / 监理方</span></td>
+    <td class="num-c">Rp 399.000 / 月<br><span class="dim">≈ $25 / 站点</span></td>
+    <td>角色权限（工长/工人/甲方/监理）<br>多站点统一看板<br><b>结算对账模块</b>（进度 ↔ 证据 ↔ 工时 ↔ 变更单）<br>KMZ / 竣工档案导出<br>API</td>
+    <td><b>对账是甲方/监理方的刚需</b>——让监理方付钱，比让包工头付钱容易得多（钱从工程款里出）</td>
+  </tr>
+  </tbody>
+  </table>
+</div>
+
+<div class="card info">
+  <h4>💰 定价锚点：为什么不是「按张收费」</h4>
+  <p>印尼建筑业计件/包工，<b>「省下来的照片张数」对包工头没有价值</b>，但「提前 2 天知道缺料」值很多钱。<b>所以定价必须挂在「省下的管理时间」和「少被拖的款」上，不是用量上。</b></p>
+  <p class="dim" style="font-size:13px">印尼 SaaS 付费习惯偏弱，Pro 档 Rp 79.000（$5）是可接受的「不用思考」价位；Team 档由施工公司承担，走 B 端预算。参考锚点：印尼主流设计/施工类订阅工具集中在 Rp 50.000–150.000/月。<b>上线前需实测 10–15 个包工头的支付意愿，不要靠推理定价。</b></p>
+</div>
+
+<div class="card bad">
+  <h4>🚫 不做的三件事（避免做成 Timemark 的低配版）</h4>
+  <ol>
+    <li><b>不做防篡改取证体系。</b>网络校时、唯一照片码、离线签名——这是 Timemark 已占的位，且需要可信时间戳基础设施。做不成就不做，别做个假的。</li>
+    <li><b>不做纯相机 App。</b>用户可以继续用系统相机 + WhatsApp。相机只是入口，<b>价值全在日报和对账</b>。</li>
+    <li><b>不做纯聊天机器人。</b>「问 AI 今天干了啥」不是需求。<b>AI 必须嵌在「证据 → 工序 → 对账」的链上</b>，否则就是个没人用的聊天框。</li>
+  </ol>
+</div>
+
+<h3>5.4 落地路径（90 天）</h3>
+
+<table>
+<thead><tr><th>阶段</th><th>做什么</th><th>验证什么</th><th>通过标准</th></tr></thead>
+<tbody>
+<tr><td><b>D1–15</b><br><span class="dim">工序词库</span></td><td>人工陪跑 3–5 个印尼包工头，导出 3 个月 WhatsApp 群聊，人工标注工序词 + 验收口径 + 常见阻塞表达</td><td>工序清单能不能建成？词表够不够覆盖实际表达？</td><td><b>≥150 个工序项</b> + <b>≥40 种阻塞表达</b>；且至少 3 个包工头说「这就是我们用的说法」</td></tr>
+<tr><td><b>D16–30</b><br><span class="dim">可点击原型</span></td><td>做日报模板的真实交互原型（HTML/Flutter），含 7 个区块，不接 AI</td><td>包工头愿不愿意每天填？哪几个区块他真的看？</td><td><b>≥5 个包工头连续用 7 天</b>；且 ≥3 人主动说「发给我客户看」</td></tr>
+<tr><td><b>D31–60</b><br><span class="dim">接 AI</span></td><td>接 Vision + LLM 做三件事：工序识别 / 证据完整性校验 / 阻塞归因</td><td>AI 生成的日报，甲方/监理能不能直接用？</td><td><b>工序识别准确率 ≥85%</b>；<b>缺项/重复检出 ≥90%</b>；包工头<b>不再手工改日报</b>（这是最硬的指标）</td></tr>
+<tr><td><b>D61–90</b><br><span class="dim">收钱</span></td><td>上印尼 App Store，跑通支付（本地支付方式），Pro 档开放</td><td>包工头愿不愿意为「少被拖款」付 Rp 79.000？</td><td><b>≥10 个付费 Pro 用户</b>；<b>≥3 个主动要求开 Team 档</b></td></tr>
+</tbody>
+</table>
+
+<div class="card warn">
+  <h4>⚠️ 这个产品最可能死在哪里（提前标雷）</h4>
+  <ul>
+    <li><b>工序清单建不出来。</b>如果 15 天下来工序词库覆盖不了实际表达，AI 映射就是空中楼阁，整个方案失效。<b>这是第一道闸门，不通过就别往下走。</b></li>
+    <li><b>工人不填。</b>包工头要的是「少被拖款」，工人要的是「快点收工」——日报是额外负担。<b>解法：日报由 AI 从照片自动生成，人只做确认</b>，绝不能让人从零填表。</li>
+    <li><b>甲方不认。</b>如果监理方坚持要带时间戳防篡改的证据，Team 档的对账价值归零。<b>解法：早做 1 个甲方/监理方访谈，验证他们到底认什么。</b></li>
+    <li><b>大厂降维。</b>若 Procore / Archdaily / 印尼本地建工 SaaS 顺手加这个功能，窗口关闭。<b>但注意：它们在印尼的渗透极低（印尼建筑业数字化程度低、碎片化严重），这正是「AI + 本地工序知识」能切的口子。</b></li>
+  </ul>
+</div>
+
+<hr>
+
+<!-- ═══════════ 06 ═══════════ -->
+<h2 id="s6"><span class="num">06</span>行动排序与不做什么</h2>
+
+<table>
+<thead><tr><th>优先级</th><th>方向</th><th>依据</th><th>下一步</th></tr></thead>
+<tbody>
+<tr><td><span class="pill win">P0</span></td><td><b>印尼外勤取证 AI 记录员</b></td><td>池 9 / <b>AI 渗透 0%</b> / 49.6 万评 / 需求集中在印尼（8/9 池、49.5 万评）/ 六国全池无 AI 玩家盯这个语义 / 头部 Timemark 已验证付费意愿（28 万评）</td><td>跑 §05 的 D1–15 工序词库验证</td></tr>
+<tr><td><span class="pill mid">P1</span></td><td><b>印尼诵经发音纠音</b></td><td>池 19 / 10.5% / 21.8 万评 / 头部 11.1 万评已有 30 Juz 真人音频可作标准答案（无需自建语料）/ 缺口明确（彩色 Tajweed 不校验发音）</td><td>验证「录音 → 发音评估」在印尼用户的接受度；先做 1 个 Juz 的原型</td></tr>
+<tr><td><span class="pill mid">P2</span></td><td><b>合同 / 票据结构化</b></td><td>池 3 / 0% / 但评测量仅 2.4 万，体量不足<br><span class="dim">（第八版修正：v7 报告误记为 30.2 万，是被在线银行 Bradesco 污染的数字）</span></td><td>先补数据找真实体量</td></tr>
+<tr><td><span class="pill new">观察</span></td><td>健身 / 训练（14.3% / 77.2 万）</td><td>渗透率被本轮修正打开，但头部是器械电商+社群，真工具评测量小，且 AI 计划类无专有数据壁垒</td><td>等头部结构稳定</td></tr>
+<tr><td><span class="pill new">方法论</span></td><td>Cashify 的链</td><td>「拍照 → Vision 判断 → LLM 出结论 → 线下履约」在印度已跑通（7.6 万评），与 P0 同构</td><td>作为 P0 的形态验证</td></tr>
+</tbody>
+</table>
+
+<div class="card bad">
+  <h4>🚫 明确不做的（附理由）</h4>
+  <table style="margin-bottom:0">
+  <thead><tr><th>方向</th><th>不做的理由（数据）</th></tr></thead>
+  <tbody>
+  <tr><td>视频编辑 / 字幕</td><td>54.5% 渗透 + 412 万评，且 LumaFusion / BerryFilm / ShortMax 在掉榜名单里——赛道正在洗牌，新人必被顶掉</td></tr>
+  <tr><td>图片编辑 / 相机滤镜</td><td>Picsart IA / FaceApp / YoungPhoto / Image Eraser 集体掉榜，说明头部换位极快</td></tr>
+  <tr><td>语言学习 / 口语</td><td>修正后 40% 渗透（非 58%），但池里 10 个 AI 产品，且 EWA 19 万评已占位；<b>Supernova 的杀手是「用母语解释英语」，不是模型</b>——需要母语语料壁垒</td></tr>
+  <tr><td>语音 / 会议记录</td><td>55.6% 渗透，且评测量仅 4,198 —— Plaud（AI Note Taker）已跨五国在榜，真需求但池已被占</td></tr>
+  <tr><td>化验 / 报告解读</td><td>池只有 1 个产品（Хеликс），且它是持医疗牌照的服务平台，非独立工具</td></tr>
+  <tr><td>俄罗斯方向</td><td>11-04/05 新入榜的 AI 产品 4 个里 3 个在俄罗斯，但全是套壳助手/修图/批发目录；俄罗斯套壳窗口在关闭（第六版已验证）</td></tr>
+  </tbody>
+  </table>
+</div>
+
+<hr>
+
+<!-- ═══════════ 07 ═══════════ -->
+<h2 id="s7"><span class="num">07</span>口径、局限与可复现脚本</h2>
+
+<h3>口径（七版迭代至今，每一处都改过结论）</h3>
+<ol>
+  <li><b>AI ≠ 名字带 AI。</b>2026 年「AI」已是描述里的通用修饰词——六国非游戏 App 中 43.8% 的描述含 AI 词。<b>只认「用了现代 AI 能力」</b>：LLM 名 + 理解/生成型动词。传统 OCR / 滤镜不算（扫描 App 天生用 OCR）。</li>
+  <li><b>任务归属只看名称或描述前 250 字符</b>（产品定位句）。用整段描述匹配会把 CNH do Brasil（农机金融）、Lojas Renner（服装零售）、Spin by OXXO（便利店）混进扫描池——池子从 746 收到 155，每条都是真工具。</li>
+  <li><b>必须剔除线下服务客户端</b>（银行/电商/打车/外卖/运营商/政府/流媒体/约会）——它们是服务入口不是产品，AI 改造空间为零。</li>
+  <li><b>格子之间要互斥排除</b>：宗教类不计入翻译格子（经文翻译 ≠ 口语互译）；在线药店不计入医疗格子（药品电商 = 服务入口，会让该格子评测量虚高 20 倍）。</li>
+  <li><b>俄语 AI 词必须用完整西里尔边界</b>（<code>а-я</code> 两侧），否则 <code>компании</code> 里的 <code>ии</code> 会被误判——本轮修正 217 个产品的 AI 标记。</li>
+  <li><b>verbose 正则（<code>(?x)</code>）里量词前必须用 <code>\s?</code></b>，不能写「空格+?」——verbose 下空格是字面空格。</li>
+  <li><b>游戏判定必须用 <code>category_id == "6014"</code></b>，不能看 <code>category</code> 字段（后者按国家本地化，如俄语「Игры」）。</li>
+</ol>
+
+<h3>局限（必须写进决策）</h3>
+<ul>
+  <li><b>评测量 ≠ 用户数 ≠ 收入。</b>本报告用累计评论数代理「需求体量」，它对留存和付费没有直接解释力。7.6 万评的 Cashify 实际用户可能远低于此。</li>
+  <li><b>「已用现代 AI」是文本判定，不是能力判定。</b>描述里写 AI 不等于 AI 真的好用；反之（Хеликс 用「умный помощник」而非「AI」）也可能被漏——本轮已补词，但要承认这是文本代理的固有误差。</li>
+  <li><b>只覆盖 free/paid/grossing 三榜的榜上产品</b>，无法看到长尾和刚上架产品。11-04/05 有 13 个新入场者评量为 0，属于首发冲榜噪声。</li>
+  <li><b>外勤取证格子的 0% 渗透基于 9 个产品。</b>池子小，置信区间宽。但「六国全池无 AI 玩家做外勤取证语义」这一独立交叉验证支持了这个结论。</li>
+  <li><b>68 天窗口不足以判断长期趋势。</b>健身格子从 29.6% 掉到 14.3% 是修正所致，不是趋势变化——<b>不要把方法修正读成市场变化</b>。</li>
+</ul>
+
+<h3>可复现脚本</h3>
+<table>
+<thead><tr><th>脚本</th><th>作用</th><th>关键产出</th></tr></thead>
+<tbody>
+<tr><td><code>six_ai_task_matrix.py</code></td><td>v7 原始任务矩阵（13 类，有池≥8 阈值）</td><td>155 池 / 40 已用现代 AI</td></tr>
+<tr><td><code>six_68_matrix.py</code></td><td>68 天 vs 66 天同源 diff + 新入场 + 掉榜</td><td><code>data/six_matrix_68d.json</code></td></tr>
+<tr><td><code>six_final_cells.py</code></td><td><b>定稿 16 类格子表</b>（无阈值 + 污染已剔除 + 机会分）</td><td><code>data/six_final_cells.json</code></td></tr>
+<tr><td><code>six_ai_players.py</code></td><td>外勤取证格子的 AI 玩家监控（逐条打印可复核）</td><td>AI 渗透 0/9</td></tr>
+<tr><td><code>six_newcells.py</code></td><td>化验解读 / 二手估值两个新格子探测</td><td>Хеликс / Cashify</td></tr>
+<tr><td><code>six_window_check.py</code></td><td>三个格子的国家分布 + 头部业务定性</td><td>印尼 8/9 池、49.5 万评</td></tr>
+</tbody>
+</table>
+
+<footer>
+  App Store 出海选品 · 第八版 · 数据窗口 2026-08-27 ~ 2026-11-05（68 天）· 六国 1,482 份快照 · 非游戏池 2,216<br>
+  口径经七版迭代，每一处修正都改过结论 —— 本版修正 3 处（俄语 AI 边界 / verbose 正则 / 池阈值），第七版部分数字已作废，请以本版为准。
+</footer>
+
+</div>
+</body>
+</html>

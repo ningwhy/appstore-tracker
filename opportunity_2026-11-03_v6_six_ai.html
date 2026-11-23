@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六国 AI 需求地图 · 印度/越南/俄罗斯/巴西/墨西哥/印尼 · 2026-11-03</title>
+<style>
+:root{--ink:#15171c;--ink2:#3d424d;--ink3:#6b7280;--line:#e6e4df;--bg:#fbfaf7;--card:#fff;
+--accent:#9a5b28;--accent2:#1f5e56;--hot:#b3261e;--ok:#1f6b3a;--blue:#2b4f8a;--purple:#5b3ea8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding:56px 28px 96px}
+header{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+h1{font-size:36px;line-height:1.25;margin:12px 0 10px;letter-spacing:-.5px;font-weight:800}
+.sub{color:var(--ink2);font-size:15px;max-width:80ch}
+h2{font-size:22px;margin:54px 0 6px;letter-spacing:-.2px;font-weight:750;padding-top:26px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:10px}
+h3{font-size:17px;margin:32px 0 4px;font-weight:730}
+p{margin:10px 0}
+.lead{font-size:16px;color:var(--ink2)}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:780px){.g4,.g3,.g2{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat .v{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat .k{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.stat .v small{font-size:13px;font-weight:600;color:var(--ink3)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background:var(--card);
+border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{background:#f4f2ed;text-align:left;padding:10px 12px;font-weight:700;font-size:12.5px;
+color:var(--ink2);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f0eee9;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.t-gap{background:#fdf0ef;color:var(--hot)}
+.t-ok{background:#e9f5ec;color:#1a6b38}
+.t-mid{background:#f0f0f5;color:#4b4a63}
+.t-util{background:#eaf1fb;color:var(--blue)}
+.t-prod{background:#f2eefa;color:var(--purple)}
+.t-warn{background:#fdf6e8;color:#8a5a12}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:18px 22px;margin:22px 0}
+.box.alert{border-left-color:var(--hot);background:#fdf6f5}
+.box.ok{border-left-color:var(--ok);background:#f5faf6}
+.box.info{border-left-color:var(--blue);background:#f6f8fc}
+.box.warn{border-left-color:#c58a1a;background:#fdfaf2}
+.box h4{margin:0 0 8px;font-size:15px;font-weight:800}
+.box p:last-child{margin-bottom:0}
+.bar{height:8px;background:#eeece7;border-radius:4px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bar i.hi{background:var(--hot)}
+.bar i.lo{background:var(--ok)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--ink2)}
+.foot{margin-top:60px;padding-top:22px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
+ul{margin:10px 0;padding-left:22px}li{margin:5px 0}
+.hl{background:linear-gradient(transparent 62%, #fbe6c9 62%);font-weight:650}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<div class="kicker">App Store 出海选品 · 第六版 · 六国 × AI 需求</div>
+<h1>六国 AI 需求地图</h1>
+<p class="sub">印度 / 越南 / 俄罗斯 / 巴西 / 墨西哥 / 印尼。不看「谁是 AI 产品」，只看<b>哪个人人都缺的服务还没被 AI 替代</b>。数据源：opening 站 66 天（2026-08-27 ~ 11-03）全部快照 + iTunes 逐条描述。</p>
+</header>
+
+<h2><span class="n">00</span>先把方法说清楚：为什么不能按「AI」关键词筛</h2>
+
+<p class="lead">六国非游戏 App 共 <b>2,184</b> 个，其中描述里出现「AI」相关词的 <b>956 个（43.8%）</b>。<span class="hl">「AI」在 2026 年已经是描述里的通用修饰词，不是产品属性。</span>直接按关键词筛，等于把四成样本都算进「AI 机会」。</p>
+
+<div class="grid g4">
+<div class="stat"><div class="v">2,184</div><div class="k">六国非游戏 App（66 天去重）</div></div>
+<div class="stat"><div class="v">956 <small>43.8%</small></div><div class="k">描述含 AI 词 —— 营销噪声</div></div>
+<div class="stat"><div class="v">118</div><div class="k">名字里就带 AI 词 = 定位即 AI</div></div>
+<div class="stat"><div class="v" style="color:var(--accent)">88</div><div class="k">再剔除大厂与牌照壁垒后的真实池</div></div>
+</div>
+
+<div class="box info">
+<h4>三个口径决定（不是随口定的）</h4>
+<p><b>① AI-native 判定 = 名字里有 AI 词。</b>「AI」写进 App 名字，说明它是产品定位而不是卖点修饰。用描述判会混进 TickTick、Ozon fresh 这类「顺手提了一句 AI」的产品。</p>
+<p><b>② AI 词必须多语言。</b>第一轮只用英文 `AI`，把俄语 <span class="mono">ИИ / нейросеть</span>、西葡语 <span class="mono">IA</span>、印尼语 <span class="mono">kecerdasan buatan</span>、越南语 <span class="mono">trí tuệ nhân tạo</span> 全漏了 —— 俄罗斯 42 个 AI 产品里有相当一部分会消失。</p>
+<p><b>③ 剔大厂 + 剔牌照。</b>Google / Meta / Yandex / Meitu / Lightricks / SNOW / Bending Spoons 的产品在榜不等于机会；VPN、借贷、信用分、短剧、流媒体属于不可解壁垒（见第五版结论）。</p>
+</div>
+
+<h2><span class="n">01</span>六国 AI 全景：渗透率是反着的</h2>
+
+<p class="lead">把「AI-native 数量 ÷ 该品类总产品数」算成渗透率，得到一张与直觉相反的图：<b>渗透率最高的是红海，渗透率最低的反而产出了最大的产品。</b></p>
+
+<table>
+<thead><tr><th>品类（六国合计）</th><th class="num">池内总数</th><th class="num">AI-native</th><th class="num">渗透率</th><th style="width:150px"> </th><th>判读</th></tr></thead>
+<tbody>
+<tr><td>Productivity 效率</td><td class="num">76</td><td class="num">21</td><td class="num" style="color:var(--hot);font-weight:700">27.6%</td><td><div class="bar"><i class="hi" style="width:100%"></i></div></td><td><span class="tag t-gap">红海</span> 主要是俄罗斯套壳 AI 助手堆出来的</td></tr>
+<tr><td>Photo / Video</td><td class="num">88</td><td class="num">18</td><td class="num" style="color:var(--hot);font-weight:700">20.5%</td><td><div class="bar"><i class="hi" style="width:74%"></i></div></td><td><span class="tag t-gap">红海</span> Meitu/SNOW/Picsart/Lightricks 四层夹击</td></tr>
+<tr><td>Lifestyle</td><td class="num">41</td><td class="num">5</td><td class="num">12.2%</td><td><div class="bar"><i style="width:44%"></i></div></td><td>混杂，约会类占大头</td></tr>
+<tr><td>Utilities</td><td class="num">85</td><td class="num">8</td><td class="num">9.4%</td><td><div class="bar"><i style="width:34%"></i></div></td><td>清理类被 Cleanup 系垄断</td></tr>
+<tr><td>Entertainment</td><td class="num">46</td><td class="num">4</td><td class="num">8.7%</td><td><div class="bar"><i style="width:31%"></i></div></td><td>AI 陪伴在印尼/越南起量但有合规风险</td></tr>
+<tr><td>Education 教育</td><td class="num">73</td><td class="num">6</td><td class="num" style="color:var(--ok);font-weight:700">8.2%</td><td><div class="bar"><i class="lo" style="width:29%"></i></div></td><td><span class="tag t-ok">最大错配</span> 渗透最低但产出 3 个巨头</td></tr>
+<tr><td>Health 健康</td><td class="num">42</td><td class="num">3</td><td class="num" style="color:var(--ok);font-weight:700">7.1%</td><td><div class="bar"><i class="lo" style="width:25%"></i></div></td><td><span class="tag t-ok">真空</span> 需求已验证，AI 几乎没进</td></tr>
+<tr><td>Finance 财务</td><td class="num">43</td><td class="num">3</td><td class="num" style="color:var(--ok);font-weight:700">7.0%</td><td><div class="bar"><i class="lo" style="width:25%"></i></div></td><td><span class="tag t-ok">真空</span> 但一半是牌照类，可做面窄</td></tr>
+</tbody>
+</table>
+
+<div class="box alert">
+<h4>反直觉结论：渗透率低 ≠ 没机会，恰恰相反</h4>
+<p>Education 渗透率只有 <b>8.2%</b>，却是六国 AI 产出巨头最多的品类：Gauth <b>139,301 评</b>、Learna AI <b>77,902 评</b>、Supernova AI <b>44,753 评</b>。</p>
+<p>而渗透率 27.6% 的 Productivity，跨国成功的只有 Dola 一个（62,522 评），其余全是俄罗斯套壳助手，零评论、靠冲榜。</p>
+<p><b>判据：渗透率低 + 头部产品评测量大 = 需求远未被满足。</b>渗透率高 + 头部全是零评论新品 = 虚假繁荣，说明大家在做但用户不买。</p>
+</div>
+
+<h3>各国 AI-native 数量与偏科</h3>
+<table>
+<thead><tr><th>国家</th><th class="num">非游戏池</th><th class="num">AI-native</th><th class="num">渗透率</th><th>最偏科目类</th><th>结构性原因</th></tr></thead>
+<tbody>
+<tr><td><b>俄罗斯</b></td><td class="num">352</td><td class="num" style="font-weight:700">42</td><td class="num">11.9%</td><td>Productivity 12 个（30.0%）</td><td>ChatGPT / Claude 在俄受限，<b>本地俄语 AI 助手是刚需</b></td></tr>
+<tr><td><b>巴西</b></td><td class="num">123</td><td class="num">20</td><td class="num" style="color:var(--hot)">16.3%</td><td>Photo/Video 8 个（30.8%）</td><td>拉美社交内容创作密度高，修图 AI 最先饱和</td></tr>
+<tr><td><b>印度</b></td><td class="num">185</td><td class="num">19</td><td class="num">10.3%</td><td>Photo/Video 6 + Productivity 5</td><td>内容创作者多、教育与英语焦虑最重</td></tr>
+<tr><td><b>墨西哥</b></td><td class="num">103</td><td class="num">17</td><td class="num" style="color:var(--hot)">16.5%</td><td>Photo/Video 4 + Education 3</td><td>西语市场被巴西/西班牙开发者覆盖，AI 靠进口</td></tr>
+<tr><td><b>印尼</b></td><td class="num">164</td><td class="num">13</td><td class="num" style="color:var(--ok)">7.9%</td><td>Productivity 4 + Entertain 2</td><td>2.8 亿人口但 AI 产品最少之一，本地化门槛最高</td></tr>
+<tr><td><b>越南</b></td><td class="num">140</td><td class="num" style="color:var(--ok);font-weight:700">11</td><td class="num" style="color:var(--ok)">7.9%</td><td>Productivity 3 + Education 3</td><td><b>六国最少</b>，但英语学习需求是全六国最强</td></tr>
+</tbody>
+</table>
+
+<h2><span class="n">02</span>核心公式：跨国活下来的 AI 产品，做的都是同一件事</h2>
+
+<p class="lead">六国 88 个 AI-native 里，跨 <b>3 国以上</b>同时在榜的只有 <b>6 个</b>。逐条读它们的描述，会发现它们不是在做「AI 功能」，而是在做<span class="hl">「替代一个本国买不起、找不到的专业服务」</span>。</p>
+
+<table>
+<thead><tr><th>产品</th><th class="num">跨</th><th class="num">在榜</th><th class="num">评测</th><th>它替代的真人服务</th><th>关键设计</th></tr></thead>
+<tbody>
+<tr><td><b>Learna AI</b><br><span class="mono">DEEP FLOW SOFTWARE · 2024-09</span></td><td class="num">4 国<br>br,mx,ru,vn</td><td class="num">66 天</td><td class="num">77,902</td><td><b>英语外教</b></td><td>AI 虚拟对话角色 + 实时纠音纠语法</td></tr>
+<tr><td><b>Dola: Smart AI Assistant</b><br><span class="mono">SPRING SG · 2023-08</span></td><td class="num">4 国<br>br,id,mx,vn</td><td class="num">66 天</td><td class="num">62,522</td><td><b>助理 / 翻译 / 设计师</b></td><td>写、译、生图、摘要全塞一个入口</td></tr>
+<tr><td><b>Gauth: AI Study Companion</b><br><span class="mono">GAUTHTECH PTE · 2020-12</span></td><td class="num">3 国<br>id,mx,vn</td><td class="num">50 天</td><td class="num">139,301</td><td><b>家教 / 作业辅导</b></td><td>拍照解题 + AI 语音白板讲题</td></tr>
+<tr><td><b>Loora AI</b><br><span class="mono">Loora A.I · 2021-04</span></td><td class="num">3 国<br>br,mx,ru</td><td class="num">48 天</td><td class="num">828</td><td><b>英语外教</b></td><td>定价话术直接对标：<b>「月订阅比一小时真人课便宜」</b></td></tr>
+<tr><td><b>Plaud: AI Note Taker</b><br><span class="mono">PLAUD LLC · 2023-10</span></td><td class="num">5 国<br>br,id,in,mx,ru</td><td class="num">66 天</td><td class="num">253</td><td><b>速记员</b></td><td>硬件配套，纯软件不可复制</td></tr>
+<tr><td><b>AI Catch</b><br><span class="mono">2024-12</span></td><td class="num">3 国<br>br,id,mx</td><td class="num">17 天</td><td class="num">2,176</td><td><b>视频剪辑师</b></td><td>已在掉榜，不进候选</td></tr>
+</tbody>
+</table>
+
+<div class="box ok">
+<h4>6 个跨国样本里，3 个在抢同一个需求：AI 英语口语</h4>
+<p>Learna AI、Loora AI、Supernova AI —— 三家不同公司、不同国家、同一件事：<b>替代真人外教</b>。这不是巧合，是这六国的结构性事实：</p>
+<ul>
+<li>印度、印尼、越南、巴西、墨西哥、俄罗斯 —— 六个国家<b>全是母语非英语</b>，英语是阶层跃迁的硬通货</li>
+<li>真人外教在六国<b>贵到普通人买不起</b>，Loora 直接把这句话写进产品描述当卖点</li>
+<li>AI 口语陪练的成本结构是「一次训练，无限复制」，<b>对真人服务是降维打击，不是竞争</b></li>
+</ul>
+<p>所以真正的机会不在「做一个 AI 英语 App」（那里已经有 Gauth 级别的玩家），而在于：<b>这套「AI 替代稀缺专业服务」的公式，还能套到哪些六国本土的、大厂不会做的服务上。</b></p>
+</div>
+
+<h3>Supernova 的杀手细节，值得单拎出来</h3>
+<p>印度市场的 <b>Supernova AI Spoken English</b>（2025-09-11 上架，63 天在榜，44,753 评 4.67★）描述里有一句关键：</p>
+<div class="box" style="border-left-color:var(--purple);background:#f9f7fd">
+<p style="font-style:italic;color:var(--ink2)">"Learn English in Your Mother Tongue — we offer full support in <b>Hindi, Tamil, Telugu, Bengali</b>, and more."</p>
+</div>
+<p><b>它卖的不是「AI 教英语」，是「用印地语解释英语」。</b>这一步把英语教学从「英语能力」降门槛成「母语能力」，覆盖了印度 80% 说不出完整英语句子的人。同一逻辑在越南是 <b>Hala: Speak English with AI</b>（Bui Khoi，2025-04，3,326 评 4.72★）—— 越南人做的越南语版。</p>
+<p class="lead"><span class="hl">壁垒不在模型，在「用哪种语言解释」。这是单人团队唯一干得过大厂的护城河。</span></p>
+
+<h2><span class="n">03</span>三个「需求已验证、AI 完全为零」的格子</h2>
+
+<p class="lead">这是本报告最有价值的部分。判定条件是硬的：<b>该品类里有非 AI 产品拿到海量真实评测（需求为真），而 AI-native 数量为 0（供给为零）</b>。</p>
+
+<h3>格子 A · 外勤拍照取证 —— 印尼 / 越南 / 印度</h3>
+<div class="grid g3">
+<div class="stat"><div class="v">495,506</div><div class="k">印尼「拍照取证」池累计评测（5 个产品）</div></div>
+<div class="stat"><div class="v">281,977</div><div class="k">越南同池累计评测（4 个产品）</div></div>
+<div class="stat"><div class="v" style="color:var(--hot)">0</div><div class="k">AI-native 数量 —— 三个国家全是零</div></div>
+</div>
+
+<table>
+<thead><tr><th>产品</th><th class="num">评测</th><th class="num">星级</th><th>形态</th><th>覆盖</th></tr></thead>
+<tbody>
+<tr><td><b>Timemark: Photo Proof for Work</b></td><td class="num">281,779</td><td class="num">4.79★</td><td>工作照自动加时间地点水印</td><td>印尼 / 越南</td></tr>
+<tr><td><b>GPS Map Camera : Geo Timestamp</b></td><td class="num">183,901</td><td class="num">4.54★</td><td>经纬度 + 地图 + 天气叠在照片上</td><td>印尼 / 印度</td></tr>
+</tbody>
+</table>
+
+<div class="box">
+<h4>为什么这是六国最干净的一个 AI 切口</h4>
+<p>这两个产品解决的是<b>「证明我来过 / 我做过」</b>—— 外勤销售打卡、工程施工验收、保险定损、物流签收、房产中介带看、保安巡逻。这是六国 <b>数千万级</b>的非坐班劳动人口的真实日常，而且是<b>刚性的、非娱乐的、愿意付费的</b>需求。</p>
+<p>但它们的形态停留在 2015 年：<b>只是把时间地点烧进像素</b>。AI 能加的增量极其明确：</p>
+<ul>
+<li><b>自动识别场景填表</b>：拍一张工地照，AI 认出是「防水层施工」，自动填验收单对应项</li>
+<li><b>OCR 单据并入档</b>：工程单 / 送货单 / 发票拍完自动提取字段，附在照片记录上</li>
+<li><b>自动生成日报</b>：一天 30 张带水印照 → 一份可直接发老板/客户的图文报告</li>
+<li><b>异常检测</b>：同类工位前后对比，标出「这里少了东西 / 这里裂了」</li>
+</ul>
+<p><b>一句话定位：不是「AI 相机」，是「外勤人员的 AI 记录员」。</b>相机只是入口，交付物是那份报告。</p>
+</div>
+
+<h3>格子 B · 伊斯兰宗教工具 —— 印尼</h3>
+<table>
+<thead><tr><th>产品</th><th class="num">评测</th><th class="num">星级</th><th>AI-native 数量</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><b>Al Quran Translation</b></td><td class="num">111,486</td><td class="num">4.92★</td><td class="num" rowspan="1" style="color:var(--hot);font-weight:700">0</td><td>印尼伊斯兰工具池里唯一的高评测单品，其余全部低于 1,000 评</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+<h4>这是六国里最大的「文化壁垒型真空」，也是最需要谨慎的一个</h4>
+<p><b>需求的量级：</b>印尼 2.4 亿穆斯林，是全球最大穆斯林国家。Al Quran Translation 单个产品 111,486 评 4.92★ —— 这个评测量在印尼非游戏品类里属于顶尖。<b>而整个伊斯兰工具池里 AI-native 是 0。</b></p>
+<p><b>与英语口语完全同构的机会：AI 纠正诵经发音（tajweed）。</b>穆斯林诵经有严格的发音规则，读错在教义上是实质性错误。现在学 tajweed 必须找真人老师（ustadz），在印尼同样贵且稀缺 —— 这和「真人外教贵」是<b>同一个结构性缺口</b>，只是换成宗教场景。</p>
+<p><b>其他可做的 AI 增量：</b>教法问答（figh Q&amp;A，需权威源约束）、礼拜时间与朝向的个性化、阿拉伯语经文的逐词语法拆解、斋月期间的个性化计划。</p>
+<p><b>⚠️ 三条硬约束，做不到就别碰：</b>① 必须有本地宗教学者背书或引用公认权威源，AI 自由发挥在这类产品上是灾难；② 内容审核成本高，印尼对宗教内容敏感；③ 不能做「AI 替代阿訇裁决」，只能做「学习辅助」。</p>
+</div>
+
+<h3>格子 C · 汽车诊断 —— 俄罗斯</h3>
+<table>
+<thead><tr><th>产品</th><th class="num">评测</th><th class="num">在榜</th><th>形态</th><th>AI</th></tr></thead>
+<tbody>
+<tr><td><b>Car Scanner ELM OBD2</b></td><td class="num">64,837</td><td class="num">66 天</td><td>OBD 诊断仪配套，读故障码</td><td class="num" style="color:var(--hot)">0</td></tr>
+<tr><td><b>BimmerCode</b></td><td class="num">—</td><td class="num">24 天</td><td>宝马刷隐藏功能</td><td class="num">0</td></tr>
+<tr><td><b>BimmerLink</b></td><td class="num">—</td><td class="num">24 天</td><td>宝马实时诊断</td><td class="num">0</td></tr>
+</tbody>
+</table>
+<p>俄罗斯汽车保有量巨大、本土维修生态发达、西欧品牌撤出后本地修车需求更集中。现有产品只做「把故障码翻译成人话」，<b>不做「所以我现在该怎么办、大概要花多少钱、能不能自己修」</b>。这个断层就是 AI 的位置：读码 → 判断严重性 → 给出维修方案与配件价格 → 判断能否继续开。</p>
+<p class="mono">注：同类机会在巴西也出现（OBD Fusion 130 评，池子小），但俄罗斯的证据强度高一个量级。</p>
+
+<h2><span class="n">04</span>必须警告的事：AI 新品在这六国几乎全死</h2>
+
+<p class="lead">2025-06 之后上架的 AI-native 有 <b>35 个</b>。逐个数在榜天数，绝大多数是 <b>1–7 天</b> —— 首发冲榜，然后消失。真正活下来并起量的只有 <b>4 个</b>。</p>
+
+<table>
+<thead><tr><th>产品</th><th class="num">国</th><th class="num">在榜</th><th class="num">评测</th><th>上架</th><th>活下来的原因</th></tr></thead>
+<tbody>
+<tr><td><b>Supernova AI Spoken English</b></td><td class="num">in</td><td class="num">63 天</td><td class="num">44,753</td><td class="mono">2025-09-11</td><td><span class="tag t-ok">真实需求</span> 用母语教英语，覆盖非英语人群</td></tr>
+<tr><td><b>Scalio - AI Videos &amp; Photos</b></td><td class="num">in</td><td class="num">59 天</td><td class="num">3,727</td><td class="mono">2025-11-18</td><td><span class="tag t-ok">真实需求</span> 小商户广告片，替代拍摄团队</td></tr>
+<tr><td>Whispy AI: Cozy Chat</td><td class="num">id,in</td><td class="num">49 天</td><td class="num">81（★1.3）</td><td class="mono">2026-09-10</td><td><span class="tag t-warn">投放</span> 高星差评 + 低评测，疑似买量维持</td></tr>
+<tr><td>PromptGen: AI промпты</td><td class="num">in,ru</td><td class="num">66 天</td><td class="num">0</td><td class="mono">2026-05-29</td><td><span class="tag t-warn">冲榜</span> 中国团队（恒盛 程），零评论零互动</td></tr>
+</tbody>
+</table>
+
+<div class="box alert">
+<h4>结论：AI 新品在这六国只有两种活法，中间态不存在</h4>
+<p><b>活法一：解决一个真实存在、且付费意愿明确的缺口</b> → 靠自然增长起量（Supernova 44,753 评、Scalio 3,727 评）。</p>
+<p><b>活法二：纯流量生意</b> → 靠投放维持榜位，评测数与星级都撑不住（Whispy ★1.3 / 81 评仍能上榜 49 天，PromptGen 零评论天天在榜）。</p>
+<p>其余 31 个新品全部在 1–7 天内掉出榜单。<span class="hl">「AI」这个标签本身在六国不带来任何留存，只带来首发的榜位。</span></p>
+</div>
+
+<h3>顺带一条：俄罗斯的「套壳 AI 助手」窗口正在关闭</h3>
+<p>俄罗斯是六国 AI-native 最多的（42 个），Productivity 渗透率 30%——因为 ChatGPT / Claude 在俄不可用，本地俄语 AI 助手是刚需。但仔细看这条赛道的构成：</p>
+<table>
+<thead><tr><th>产品</th><th class="num">评测</th><th class="num">在榜</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>ChatOn: Чат-бот с ИИ（AIBY）</td><td class="num">41,003</td><td class="num">66 天</td><td>已建立，2023 年起</td></tr>
+<tr><td>Русский ИИ Чат-бот · Genie AI</td><td class="num">34,742</td><td class="num">66 天</td><td>已建立，2022 年起</td></tr>
+<tr><td>DeepSeek - AI Ассистент</td><td class="num">9,927</td><td class="num">66 天</td><td>原厂进入</td></tr>
+<tr><td>Qwen - Asisten AI Alibaba</td><td class="num">1,492</td><td class="num">6 天</td><td>原厂进入</td></tr>
+<tr><td>ChatGTP: русский ИИ ассистент</td><td class="num">0</td><td class="num">21 天</td><td><span class="tag t-gap">套壳</span> 零评论</td></tr>
+<tr><td>Claude AI — ИИ ассистент</td><td class="num">0</td><td class="num">14 天</td><td><span class="tag t-gap">套壳</span> 零评论</td></tr>
+<tr><td>Claydo AI: Smart Chat</td><td class="num">0</td><td class="num">8 天</td><td><span class="tag t-gap">套壳</span> 零评论</td></tr>
+</tbody>
+</table>
+<p><b>看结构：</b>2022–2023 年进场的那批已经有数万评测的护城河，2025 年后新进的套壳产品<b>全部零评论、在榜天数递减（21 → 14 → 8 → 1 天）</b>。同时 DeepSeek、Qwen 这些原厂已经开始直接上架俄语版。</p>
+<p class="lead"><b>这不是机会，是正在收口的流量生意。</b>不建议作为方向。</p>
+
+<h2><span class="n">05</span>六国逐个拆：各自的真空在哪</h2>
+
+<h3>印尼 —— 最被低估的市场</h3>
+<p>非游戏池 164 个，AI-native 只有 13 个（7.9%）。2.8 亿人口、全球最大穆斯林国家、平均年龄 30 岁，<b>但 AI 产品密度是六国最低档</b>。</p>
+<ul>
+<li><b>已验证需求：</b>工作拍照取证（池 5 个累计 495,506 评，AI 0）；伊斯兰宗教（Al Quran Translation 111,486 评，AI 0）</li>
+<li><b>正在起量：</b>AI 陪伴（Whispy AI 49 天、MochiChat 43 天），但形态偏娱乐，付费弱、合规敏感</li>
+<li><b>为什么不建议先做：</b>印尼语本地化成本高、ARPU 低，需要靠量。适合做<b>文化壁垒型</b>（宗教、取证）而不是通用工具</li>
+</ul>
+
+<h3>越南 —— 六国 AI 最少，但需求最集中</h3>
+<p>AI-native 只有 <b>11 个</b>，六国最少。但越南的教育支出占家庭支出比例在东南亚居前，英语是硬指标。</p>
+<ul>
+<li><b>已验证：</b>英语学习（ELSA Speak 283,561 评独大，AI 只有 1 个；ELSA 47 天在榜）</li>
+<li><b>本土开发者已动手：</b>Hala: Speak English with AI（Bui Khoi，2025-04，3,326 评 4.72★）—— 越南人做越南语版</li>
+<li><b>完全空白：</b>Photo/Video 池 22 个 AI 为 <b>0</b>；Utilities 池 16 个 AI 为 <b>0</b></li>
+<li><b>判读：</b>越南是「英语 AI 的第二战场」—— 印度已有 Supernova，越南还没有同等级玩家</li>
+</ul>
+
+<h3>印度 —— 内容创作与小商户是最大的两个缺口</h3>
+<ul>
+<li><b>Scalio（59 天，3,727 评）</b>验证了「小商户 AI 广告片」：不是给创作者做特效，是给<b>卖货的店主</b>做能投放的视频</li>
+<li><b>Supernova（63 天，44,753 评）</b>验证了「母语教英语」，且它的量级证明印度能养出 AI 教育巨头</li>
+<li><b>完全空白：</b>Finance 池 11 个 AI 0（但一半是 UPI 支付类，不可做）；Music 池 13 个 AI 0；Lifestyle 池 9 个 AI 0</li>
+<li><b>注意：</b>Oolka AI: Check Credit Score（2026-09，23 天，印度）属征信类，需牌照，不做</li>
+</ul>
+
+<h3>巴西 / 墨西哥 —— 照片 AI 已饱和，教育刚起步</h3>
+<ul>
+<li>巴西 Photo/Video 渗透率 <b>30.8%</b>（8/26），墨西哥 22.2% —— <b>这是六国最卷的格子</b>，Meitu / SNOW / Picsart / Photoroom / Lensa / Bending Spoons 全在这里</li>
+<li>两国的 Education 渗透率却分别只有 22.2% 和 33.3%，但池子小（9 个）—— 说明还没形成规模</li>
+<li><b>有信号的新品：</b>MIU AI - Gerador de foto IA（巴西，25 天，3,154 评）；Retake AI（DEEP FLOW，62 天，br+mx，11,946 评 —— 与 Learna 同一家公司）</li>
+<li><b>判读：</b>巴西/墨西哥更适合<b>验证</b>而不适合<b>首发</b> —— 竞争密度最高，且西语/葡语市场会被本地大开发者快速复制</li>
+</ul>
+
+<h3>俄罗斯 —— 唯一的「AI 助手真空」，但正在关闭</h3>
+<ul>
+<li>AI-native 42 个，Productivity 渗透率 30%，但新增套壳产品在榜天数递减（21→14→8→1）</li>
+<li><b>真正的空白在健康与汽车，不在助手：</b>Yazio 133,071 评 + fatsecret 97,888 评（卡路里记账），AI 只有 2 个；Car Scanner ELM OBD2 64,837 评，AI 为 0</li>
+<li><b>俄语食物库是天然壁垒</b>：俄餐（борщ / пельмени / блины）在国际食物数据库里数据稀疏，拍照识别俄餐必须先自建库 —— 大厂不做，本地人做才有优势</li>
+</ul>
+
+<h2><span class="n">06</span>行动建议：按「单人 30 天可交付」排序</h2>
+
+<div class="box ok">
+<h4>P0 · 外勤拍照取证 AI（印尼 / 越南 / 印度）</h4>
+<p><b>为什么排第一：</b>需求证据最硬（三国合计近 50 万评测，两个产品各拿 28 万 / 18 万）、AI 渗透 <b>确认为 0</b>、形态十年未变、单人可交付、无牌照无版权、工作场景付费意愿明确。</p>
+<p><b>交付形态：</b>带水印相机（复用现有能力）+ 场景识别 + 单据 OCR + 一键生成日报/验收单。相机是入口，<b>报告是产品</b>。</p>
+<p><b>首发顺序：</b>印尼 → 越南 → 印度。印尼池子最深且有 GPS Map Camera 与 Timemark 双重验证。</p>
+<p><b>风险：</b>这两个头部产品会加 AI 功能。窗口取决于它们的迭代速度，不在你的速度。</p>
+</div>
+
+<div class="box ok">
+<h4>P0 · 越南版 AI 英语口语（母语解释路线）</h4>
+<p><b>为什么排第二：</b>Supernova 在印度用这一招拿到 44,753 评，越南本土只有 Hala（3,326 评）在试，<b>ELSA 独大（283,561 评）但没有做越南语讲解</b>。</p>
+<p><b>差异化点必须是：用越南语解释英语，不是用英语教英语。</b>ELSA 的强项是发音评分（技术壁垒高），你的强项应该是「越南人学英语的典型错误 + 越南语对照讲解」（本地知识壁垒）。</p>
+<p><b>定价参考：</b>Loora 的一句文案可以直接借 —— 「月订阅比一小时真人课便宜」。</p>
+</div>
+
+<div class="box">
+<h4>P1 · 伊斯兰诵经 AI（印尼）</h4>
+<p>需求量级最大（2.4 亿人，Al Quran Translation 111,486 评）、AI 渗透 0、文化壁垒最高（大厂不会碰）。<b>但执行难度也最高</b>：需要宗教权威源约束、内容审核、本地合作。建议先做「诵经发音纠正」这个单一功能验证，不要一上来做全功能宗教 App。</p>
+</div>
+
+<div class="box">
+<h4>P1 · 俄语拍照记账卡路里（俄罗斯）</h4>
+<p>Yazio 133,071 + fatsecret 97,888 证明需求，AI 只有 2 个。核心壁垒是<b>自建俄餐食物图像库</b>—— 这是个体力活，但正因如此大厂不做。可复用 P0 的 OCR 与拍照管线。</p>
+</div>
+
+<div class="box alert">
+<h4>明确不建议的方向</h4>
+<ul>
+<li><b>俄罗斯套壳 AI 助手</b>：新增产品在榜天数 21→14→8→1 递减，原厂（DeepSeek / Qwen）已直接进场，是正在关门的流量生意</li>
+<li><b>巴西 / 墨西哥照片 AI</b>：渗透率 30.8% / 22.2%，六国最卷，四层大厂夹击</li>
+<li><b>印尼 / 越南 AI 陪伴聊天</b>：Whispy（★1.3 / 81 评）说明这个形态在靠投放撑，且未成年人合规风险高</li>
+<li><b>任何借贷 / 征信 / VPN / 短剧类</b>：牌照与版权壁垒，单人不可解</li>
+</ul>
+</div>
+
+<h2><span class="n">07</span>口径与局限（不要跳过）</h2>
+
+<div class="box warn">
+<h4>这份报告的四个已知局限</h4>
+<p><b>① 六国快照只覆盖 66 天（2026-08-27 ~ 11-03），不是全周期。</b>所以「在榜天数」是 66 天窗口内的天数，早期产品的真实持续力会被低估（例如上架于 2024 年的 Learna AI 显示 66 天 = 窗口内全在榜，但实际更长）。</p>
+<p><b>② AI-native 判定用「名字带 AI 词」，会漏掉一部分真 AI 产品。</b>比如 <span class="mono">swayp - очистка галереи</span>（俄语相册清理，59 天在榜）实际用 AI 做相似图识别，但名字里没有 AI 词。这类「AI 是功能而非定位」的产品不在本报告的 88 个池子里。</p>
+<p><b>③ 评测数来自 iTunes 各市场，不是六国总和。</b>同一个 App 在巴西和墨西哥的评测数可能不同，本报告取的是首次命中的市场，绝对值有偏差，但用于「需求为真」的定性判断足够。</p>
+<p><b>④ 36 个 App 拉不到描述</b>（已下架或区域限制），未参与 AI 判定。占 345 个新品的 10.4%。</p>
+</div>
+
+<h3>数据可复现</h3>
+<p class="mono">
+服务器 /www/wwwroot/opening/：<br>
+&nbsp;&nbsp;six_ai_scan.py &nbsp;&nbsp;&nbsp;— 第一阶段：六国聚合<br>
+&nbsp;&nbsp;six_ai_stage2.py &nbsp;— 第二阶段：新品描述 + AI 判定<br>
+&nbsp;&nbsp;six_ai_stage3.py &nbsp;— 第三阶段：全量 × 多语言 AI 词<br>
+&nbsp;&nbsp;data/six_ai_stage3.json &nbsp;— 2.4 MB，956 条含描述
+</p>
+
+<div class="foot">
+报告生成 2026-11-03 · 数据窗口 2026-08-27 ~ 2026-11-03（66 天）· 六国：印度 in / 越南 vn / 俄罗斯 ru / 巴西 br / 墨西哥 mx / 印尼 id<br>
+样本：1,446 份快照 → 4,025 App → 2,184 非游戏 → 956 含 AI 词 → 118 名字含 AI → 88 非大厂去壁垒<br>
+判定规则与数字均可用上方脚本在服务器复现。所有「在榜天数」均为 66 天窗口内计数。
+</div>
+
+</div>
+</body>
+</html>

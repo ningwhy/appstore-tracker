@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Antizuck Smart Glasses Scanner · 单品深度研究</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; margin:0; background:#f5f6f8; color:#1f2329; line-height:1.65; }
+.wrap { max-width:920px; margin:0 auto; padding:26px 18px 70px; }
+h1 { font-size:22px; margin:0; }
+.sub { color:#8a8f99; font-size:12px; margin:4px 0 16px; }
+.hero { background:linear-gradient(135deg,#3b5bdb,#5c7cfa); color:#fff; border-radius:14px; padding:20px 22px; margin-bottom:18px; }
+.hero h2 { margin:0 0 6px; font-size:17px; color:#fff; }
+.hero p { margin:4px 0; font-size:13px; opacity:.95; }
+.sec { background:#fff; border-radius:12px; padding:16px 18px; margin:14px 0; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+.sec h3 { margin:0 0 10px; font-size:16px; display:flex; align-items:center; gap:8px; }
+.kv { display:grid; grid-template-columns:120px 1fr; gap:6px 12px; font-size:13px; }
+.kv b { color:#5b6b8a; font-weight:600; }
+.tag { font-size:11px; padding:2px 8px; border-radius:6px; }
+.tag.green { background:#e6fcf5; color:#0c8599; } .tag.red { background:#ffe3e3; color:#c92a2a; } .tag.yellow { background:#fff3bf; color:#e67700; }
+.card { border-left:4px solid #5c7cfa; background:#f8f9fb; border-radius:8px; padding:11px 13px; margin:9px 0; }
+.card.red { border-left-color:#c92a2a; } .card.green { border-left-color:#0c8599; } .card.yellow { border-left-color:#e67700; }
+.card h4 { margin:0 0 4px; font-size:14px; } .card p { margin:3px 0; font-size:12.5px; color:#343a40; }
+ul { margin:6px 0; padding-left:18px; font-size:13px; } li { margin:4px 0; }
+.note { font-size:11px; color:#8a8f99; margin-top:6px; }
+.foot { color:#8a8f99; font-size:11px; margin-top:22px; text-align:center; }
+a { color:#3b5bdb; }
+
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:start-->
+
+/* ── 专题页：断言 / 跟踪 / 节奏（第六轮新增）──────────────── */
+.tk { margin:14px 0 0; border:1px solid #e4e8f0; border-radius:12px;
+  background:#fff; overflow:hidden; }
+.tk-h { background:#f8f9fb; border-bottom:1px solid #e4e8f0; padding:11px 15px;
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.tk-h h3 { margin:0; font-size:15px; color:#364fbd; }
+.tk-h .tk-tag { font-size:11px; background:#eef2ff; color:#3b5bdb;
+  padding:2px 8px; border-radius:6px; }
+.tk-h .tk-rhythm { margin-left:auto; font-size:11px; color:#8a8f99; }
+.tk-b { padding:13px 15px; }
+.tk-row { display:grid; grid-template-columns:82px 1fr; gap:8px 12px;
+  font-size:13px; line-height:1.7; }
+.tk-row > b { color:#5b6b8a; font-weight:600; }
+.tk-claim { color:#1f2329; }
+.tk-metric { color:#343a40; }
+.tk-read { color:#5b636e; font-size:12.5px; }
+.tk-track { margin-top:11px; padding-top:11px; border-top:1px dashed #e4e8f0; }
+.tk-tstate { display:inline-block; padding:2px 9px; border-radius:7px;
+  font-size:12px; font-weight:600; }
+.tk-st-held { background:#e6fcf5; color:#0c8599; }
+.tk-st-strengthened { background:#e7f5ff; color:#1971c2; }
+.tk-st-refine { background:#fff4e6; color:#d9480f; }
+.tk-st-misread { background:#ffe3e3; color:#c92a2a; }
+.tk-st-unknown { background:#f1f3f5; color:#5b636e; }
+.tk-meta { font-size:11.5px; color:#8a8f99; margin-top:5px; }
+.tk-hist { margin-top:8px; font-size:12px; }
+.tk-hist li { margin:3px 0; color:#495057; }
+.tk-err { color:#c92a2a; font-size:12.5px; }
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:end-->
+</style></head><body><div class="wrap">
+<h1>Antizuck Smart Glasses Scanner · 单品深度研究</h1>
+<div class="sub">App Store 榜单研究官 · 2026-08-25 · 数据来源：Apple 公开 RSS/Lookup + 公开报道（Fortune / Gizmodo / Lifehacker / DigitalTrends / PetaPixel / Decrypt）</div>
+
+<div class="hero">
+  <h2>一句话结论：蹭「Meta 智能眼镜隐私丑闻」时事热点爆发的单功能工具，是病毒式流量尖峰，不是可长期经营的业务。</h2>
+  <p>独立开发者作品 · 纯本地蓝牙扫描 · 一次性 $4.99 买断 · 无账户/无广告/无数据上传。</p>
+  <p>2026-07 随「pervert glasses（变态眼镜）」媒体风暴冲上付费榜前列，但技术天花板（无法判断是否正在录制）+ 新闻周期绑定性 + 极薄护城河，决定它是「抓一波热度」而非「蓝海赛道」。</p>
+</div>
+
+<div class="sec">
+  <h3>📱 应用档案</h3>
+  <div class="kv">
+    <b>名称</b><span>Antizuck Smart Glasses Scanner（"AntiZuck" = 反 Meta/Mark Zuckerberg 的谐音梗）</span>
+    <b>开发者</b><span>Albert Pariente Cohen（独立开发者，单人）</span>
+    <b>价格</b><span>起价 $2.99 → 现 $4.99（随热度提价，典型独立开发者策略）</span>
+    <b>评分</b><span>4.86（评价数 Apple 未公开，极新）</span>
+    <b>上架</b><span>2026-07-14 · 版本 1.0.2 · iOS 18.0+ · 内容分级 4+</span>
+    <b>分类</b><span>Utilities / Travel · 体积 ~2.9MB</span>
+    <b>平台</b><span>仅 iPhone/iPad（Android 已有免费开源竞品，见竞争格局）</span>
+    <b>榜单表现</b><span>US 付费榜 #41 · GB 付费榜 #95（双市场进榜，高峰期曾冲到付费总榜 #3）</span>
+  </div>
+</div>
+
+<div class="sec">
+  <h3>🔧 它是什么 / 怎么工作</h3>
+  <p style="font-size:13px;color:#343a40">用 iPhone 本地扫描附近蓝牙广播，识别疑似智能眼镜设备的信号（Ray-Ban Meta、Snap Spectacles、Amazon Echo Frames、RayNeo 等），靠近时推送本地提醒，并展示大致距离、可信度、重复出现记录。</p>
+  <ul>
+    <li>实时信号雷达（blip 显示 + 大致距离 + 置信度）</li>
+    <li>后台/锁屏小组件、控制中心开关、可绑定 Action Button</li>
+    <li>"Your Circle"：把自己拥有的眼镜登记，避免自家设备误报</li>
+    <li>纯本地、无账户、无广告、不上传任何信号历史（隐私合规友好）</li>
+  </ul>
+  <div class="card red"><h4>⚠️ 根本性技术局限</h4><p>眼镜只在<b>开机 / 配对 / 开充电盒</b>时短暂广播蓝牙，日常佩戴/录制时<b>不持续广播</b>。因此 App <b>无法判断某人是否正在录制</b>，只能在设备刚开机/充电的瞬间提示。密集人群里"附近有眼镜"几乎无可操作信息（Gizmodo 评："potentially pointless"）。</p></div>
+</div>
+
+<div class="sec">
+  <h3>🌊 它为何起势（时事驱动）</h3>
+  <div class="card yellow"><h4>2026 = "变态眼镜"隐私丑闻年</h4>
+  <p>Ray-Ban Meta 被曝在公共场所偷拍女性并上传社媒（BBC 1月 / Wired 3月）→ 肯尼亚外包审核员接触极度私密录像 → 集体诉讼 + 德州总检察长调查 + ACLU 等 75 组织反对人脸识别 → Instagram 7/28 封禁相关偷拍内容 → Comic-Con / DEF CON / 苏格兰警方禁用。眼镜获绰号"pervert glasses"。</p></div>
+  <ul>
+    <li><b>装机量暴涨</b>：无显示智能眼镜 2026 Q1 出货同比 <b>+167%</b> 至约 225 万台，Meta 占 69.2% → 被偷拍的潜在受害者基数同步扩大，催生"反制"需求。</li>
+    <li><b>情绪红利</b>：App 名字本身就是可传播的 meme（AntiZuck），为零成本社媒自传播提供钩子。</li>
+    <li><b>时机</b>：7/14 上架，正好踩中 7 月下旬隐私风暴峰值，数周内冲到付费榜 #3。</li>
+  </ul>
+</div>
+
+<div class="sec">
+  <h3>⚔️ 竞争格局</h3>
+  <div class="card"><h4>Android 已有先发免费竞品</h4><p><b>Nearby Glasses</b>（开发者 Yves Jeanrenaud，2026-02 发布，免费 + 开源），Google Play 下载已 <b>超 10 万</b>。即 Android 侧该需求已被免费开源方案满足。</p></div>
+  <div class="card"><h4>iPhone 侧空白被 Antizuck 填补</h4><p>Android 领先 5 个月，Antizuck 是 iOS 首个同类爆款——这也是它能冲榜的原因（iOS 用户无替代）。</p></div>
+  <div class="card red"><h4>护城河极薄</h4><p>本质是对 CoreBluetooth 广播的轻量封装，技术门槛低、易复制；Meta 自身、或任一开发者都可在数周内克隆。先发者优势仅来自"名字 + 时机 + 媒体曝光"，无网络效应、无数据壁垒。</p></div>
+</div>
+
+<div class="sec">
+  <h3>📊 我们的榜单数据印证</h3>
+  <ul>
+    <li>跨市场验证：<b>US + GB 双市场</b>进入付费榜（#41 / #95），属当日 11 款跨市场 App 之一 → 需求在英美同时被验证。</li>
+    <li>分类：Utilities，全类仅 4 款新晋，且它是唯一跨市场者 → 类目极稀疏、竞争极低（这也是它被研判为"蓝海候选"的由来）。</li>
+    <li>但付费榜 + 极新 + 评价未公开 → 典型"热点尖峰"形态，非稳态需求。</li>
+  </ul>
+</div>
+
+<div class="sec">
+  <h3>⚠️ 风险清单</h3>
+  <ul>
+    <li><span class="tag red">高</span> <b>新闻周期绑定</b>：需求由隐私丑闻驱动。一旦 Meta 改善指示灯/治理、争议降温，需求可能断崖。</li>
+    <li><span class="tag red">高</span> <b>技术天花板</b>：无法判断"是否在录制"，实用价值有限，留存与口碑天花板低。</li>
+    <li><span class="tag yellow">中</span> <b>平台政策风险</b>：依赖 iOS 后台蓝牙扫描，Apple 持续收紧权限，核心功能可能被削弱。</li>
+    <li><span class="tag yellow">中</span> <b>变现天花板</b>：一次性 $4.99、无订阅无 IAP → LTV 封顶，无法做成持续业务，只能赚一波。</li>
+    <li><span class="tag yellow">中</span> <b>可复制</b>：无壁垒，后来者/巨头可快速克隆，先发优势短暂。</li>
+  </ul>
+</div>
+
+<div class="sec">
+  <h3>🎯 研判与建议</h3>
+  <div class="card red"><h4>结论：病毒式流量尖峰，不是蓝海赛道，不值得作为长期方向投入</h4>
+  <p>作为"可进入赛道"研判：它印证了 <b>「反智能眼镜监控」是一个被时事点亮的真实需求窗口</b>，但窗口由媒体周期决定、技术价值有限、护城河为零。适合"轻量试水抓一波热度"，不适合"建团队长期经营"。</p></div>
+  <ul>
+    <li><b>若想快速复制验证</b>：2 周出 MVP（iOS 本地 BLE 扫描 + 反 Meta 叙事），趁当前热度收一次性买断，预期是"短期现金流"而非"资产"。</li>
+    <li><b>更优打法</b>：把底层技术（本地环境蓝牙/设备感知）迁移到更持久场景——如"周围设备隐私哨兵""智能家居/办公环境感知"，脱离单一新闻周期。</li>
+    <li><b>战略契合度低</b>：此工具属隐私实用类，与你现有 SoLink（AI 陪伴）/ 游戏工作室资产不协同，不建议作为主线方向。</li>
+  </ul>
+</div>
+
+</div>
+
+<div class="tk">
+<div class="tk-h"><h3>🧭 可证伪断言 · 持续跟踪</h3>
+<span class="tk-tag">跟踪中</span>
+<span class="tk-rhythm">新专题：同主题在候选池攒够信号时触发（见首页机制看板）· 本篇：每日自动复核实测值</span></div>
+<div class="tk-b">
+  <div class="tk-row">
+    <b>断言</b><div class="tk-claim">蹭「Meta 智能眼镜隐私丑闻」的单功能工具是病毒式流量尖峰，不是可长期经营的赛道 —— 该模式无法被独立开发者复制。</div>
+    <b>观察指标</b><div class="tk-metric">30 天内大市场上「扫描/检测」类独立开发者 App 数</div>
+    <b>怎么读</b><div class="tk-read">若 ≥5 个独立开发者同时做扫描/检测类 App 并进大市场榜，说明存在可复制市场，本结论被推翻（判「观点被加强」）；若长期只有 0–1 个，则结论成立（判「信号误读」）。</div>
+  </div>
+  <div class="tk-track">
+    <b style="font-size:13px;color:#5b6b8a">跟踪记录</b>
+    <div id="tk-track-body" data-topic="research_antizuck.html" data-claim="antizuck_viral_spike"
+         style="margin-top:6px"><div class="tk-meta">正在加载…</div></div>
+  </div>
+</div>
+</div>
+
+<div class="foot">单品深度研究 · 数据来自 Apple 公开接口与公开报道 · 研究结论，不构成投资建议</div>
+</div>
+
+<!--topic-kit-js:start-->
+<script>
+(function(){
+function boot(){
+  var el = document.getElementById('tk-track-body');
+  if (!el){
+    // 再试一次（DOMContentLoaded 之后仍拿不到 → 页面本身没这块）
+    if (el === null && !document.getElementById('tk-track-body')){
+      console.warn('[topic-kit] 未找到 #tk-track-body，跳过跟踪渲染');
+    }
+    return;
+  }
+  var topic = el.getAttribute('data-topic');
+  var cid = el.getAttribute('data-claim');
+  // 🔴 根目录优先（data/ 被 nginx 屏蔽 → 404）；再退回 data/（本地开发用）
+  var urls = ['topic_tracking.json', 'data/topic_tracking.json',
+              '../topic_tracking.json'];
+  function show(html){ el.innerHTML = html; }
+  function label(s){ return ({held:'结论仍成立', strengthened:'观点被加强',
+    refine:'需修正措辞', misread:'信号误读'})[s] || s; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function tryLoad(i){
+    if (i >= urls.length){
+      show('<div class="tk-err">跟踪数据暂不可用（JSON 未生成）—— ' +
+           '结论本身不受影响，待下一次每日复核后恢复。</div>');
+      return;
+    }
+    fetch(urls[i]).then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+      .then(function(j){
+        var vs = (j.verdicts||[]).filter(function(v){ return v.id === cid; });
+        if (!vs.length){
+          show('<div class="tk-err">本篇尚未登记断言跟踪 —— ' +
+               '需在 data/_topic_claims.json 中登记后才纳入复核。</div>');
+          return;
+        }
+        var v = vs[0];
+        var st = v.state || 'held';
+        var h = '<div><span class="tk-tstate tk-st-' + esc(st) + '">' +
+          esc(label(st)) + '</span></div>';
+        h += '<div class="tk-meta">最近复核日 ' + esc(j.meta.data_date||'—') +
+          ' · 指标「' + esc(v.metric||'') + '」实测 <b>' + esc(v.value) +
+          '</b> / 阈值 <b>' + esc(v.threshold) + '</b> · 回看 ' +
+          esc(v.window_days) + ' 天</div>';
+        var hist = (j.history && j.history[cid]) || [];
+        if (hist.length){
+          h += '<div class="tk-hist"><b>跟踪记录</b><ul>';
+          hist.slice(-6).forEach(function(x){
+            h += '<li>' + esc(x.date) + ' → ' + esc(label(x.state)) +
+                 '（实测 ' + esc(x.value) + ' / 阈值 ' + esc(x.threshold) + '）</li>';
+          });
+          h += '</ul></div>';
+        }
+        show(h);
+      })
+      .catch(function(){ tryLoad(i+1); });
+  }
+  tryLoad(0);
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+})();
+</script>
+<!--topic-kit-js:end-->
+</body></html>

@@ -1,0 +1,110 @@
+# 🔴🔴🔴 appstore-tracker .gitignore
+# ─────────────────────────────────────────────────────────────
+# 设计原则（源自本项目部署铁律的 git 版延伸）：
+#   「传静态页源码 ≠ 传静态页产物」—— git 同理。
+#   仓库里只放**能重新生成一切的东西**（生成器源码 + 手写静态页源文件），
+#   不放**能被生成出来的东西**（日报产物、快照数据、大体积中间件）。
+#
+#   一句话判据：删掉这个文件，能不能靠仓库里剩下的东西重新造出来？
+#     能   → 不进 git（产物）
+#     不能 → 进 git（源码/源文件）
+#
+# 🔴 唯一红线：含真实密钥的文件永不入库。
+
+# ── 🔴 密钥（红线，永不入库）──────────────────────────────────
+api_keys.txt
+*.key
+*.pem
+*.secret
+.env
+.env.*
+!.env.example
+
+# ── 采集快照与派生数据（170MB / 610 文件，全部可由 collect 重新生成）──
+data/
+exports/
+outputs/
+true_opp_history/
+_bt_cache/
+
+# ── 备份目录（服务器 _bak_<date>/ 与本地镜像）──────────────────
+_bak_*/
+_bak_*/
+
+# ── 一次性运维脚本与部署记录（临时产物，非源码）────────────────
+_deploy_*.md
+_resume_*.sh
+_verify_after_recover.sh
+recover_after_restart.sh
+resume_after_reboot.sh
+# 🔴 上面这些 shell 是**事故现场的一次性脚本**（resume/verify/recover），
+#    已被 watchdog_recover.sh / setup_cron.sh 取代，
+#    留在仓库里只会让人误以为是活跃代码 → 排除。
+# 🔴 watchdog_recover.sh 与 setup_cron.sh 是**长期活跃**的运维脚本
+#    （服务器 cron 每 5 分钟调用前者）→ **必须入库**，见下方「活跃运维脚本」。
+
+# ── 活跃运维脚本（长期使用，必须入库）────────────────────────
+!watchdog_recover.sh
+!setup_cron.sh
+
+# ── 备份副本（源码的历史快照，不是当前代码）────────────────────
+*.bak
+*.bak-*
+*.bak-local-old
+build_index.py.bak-local-old
+
+# ── CDP 截图产物（探针运行时抓的图，非代码）──────────────────
+tools/_shot_*.png
+tools/_shot_*.jpg
+tools/shot_*.png
+
+# ── 生成产物：日报 HTML（由 generate_*.py / build_index.py 产出）────
+#    🔴 注意：index.html / report.html / analysis.html / raw.html /
+#       true_opportunity.html / social_breakout.html / entry_age_trend.html
+#       全部是**生成产物** → 不入库（源在 .py 里）。
+#    🔴 但 topic_*.html / research_*.html / opportunity_*.html 是
+#       **手写静态页源文件**（上传即生效，不需跑生成任务）→ 必须入库！
+analysis.html
+analysis_*.html
+report.html
+report_*.html
+raw.html
+raw_*.html
+index.html
+true_opportunity.html
+social_breakout.html
+entry_age_trend.html
+backtest_opportunity.html
+backtest_rising.html
+momentum.html
+last30days.html
+l30days.html
+
+# ── 生成产物：数据 JSON（fragments / summary / data 快照）────────
+analysis_fragments_*.json
+analysis_summary_*.json
+report_fragments_*.json
+summary_*.json
+true_opportunity_data.json
+social_breakout_data.json
+backtest_opportunity.json
+entry_age_data.json
+entry_age_data.json.bak-v1
+app_media.json
+social_evidence.json
+# 🔴 保留（入库）：
+#   genre_map.json      —— 二级分类静态映射，是「事实源」，不是产物
+#   topic_candidates.json —— 候选池快照（小，21KB，日更，保留便于追溯）
+#   topic_tracking.json   —— 四态裁决快照（小，4.5KB，保留便于追溯）
+
+# ── 第三方依赖 / 构建缓存 ────────────────────────────────────
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# ── 打包与压缩产物 ───────────────────────────────────────────
+*.gz
+*.zip
+*.tar

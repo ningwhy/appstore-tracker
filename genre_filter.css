@@ -1,0 +1,29 @@
+/* genre_filter.css — 全站二级分类筛选器样式（11-22）
+ * 与 genre_filter.js 配套。各页面用 <link rel="stylesheet" href="genre_filter.css?v=...">
+ * 单一来源：改样式只改这里，全站生效。
+ * 排版原则（MEMORY 铁律）：筛选器**压在一行**内，不换行挤掉首屏数据。
+ */
+
+/* 筛选条容器：贴住内容顶部，紧凑 */
+#gff-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  margin: 0 0 12px; padding: 7px 10px;
+  background: #f3f6ff; border: 1px solid #dde4f7; border-radius: 8px;
+  font-size: 12px; line-height: 1.4;
+}
+#gff-bar .gff-lb { color: #5a6478; font-weight: 700; flex: none; }
+#gff-bar select {
+  flex: 0 1 auto; min-width: 132px; max-width: 190px;
+  padding: 3px 6px; font-size: 12.5px; font-weight: 600;
+  color: #1f2329; background: #fff;
+  border: 1px solid #c5d0f5; border-radius: 6px; cursor: pointer;
+}
+#gff-bar .gff-cnt { color: #8a8f99; font-size: 11.5px; margin-left: auto; flex: none; white-space: nowrap; }
+
+/* 深色模式：跟随 IDE 主题时用变量覆盖（若页面提供） */
+@media (prefers-color-scheme: dark) {
+  /* 站点当前为浅色设计，此处保留钩子，不强制切换 */
+}
+
+/* 筛选后被隐藏的单元 */
+#gff-bar ~ * .gff-hidden { display: none !important; }

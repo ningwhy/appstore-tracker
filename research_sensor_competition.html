@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>传感器小工具 · App Store 竞争度校准报告</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; margin:0; background:#f5f6f8; color:#1f2329; line-height:1.65; }
+.wrap { max-width:960px; margin:0 auto; padding:26px 18px 70px; }
+h1 { font-size:22px; margin:0; }
+.sub { color:#8a8f99; font-size:12px; margin:4px 0 16px; }
+.hero { background:linear-gradient(135deg,#c92a2a,#e8590c); color:#fff; border-radius:14px; padding:20px 22px; margin-bottom:18px; }
+.hero h2 { margin:0 0 6px; font-size:17px; color:#fff; }
+.hero p { margin:4px 0; font-size:13px; opacity:.96; }
+.sec { background:#fff; border-radius:12px; padding:16px 18px; margin:14px 0; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+.sec h3 { margin:0 0 10px; font-size:16px; display:flex; align-items:center; gap:8px; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; margin:8px 0; }
+th,td { border:1px solid #e9ecef; padding:7px 8px; text-align:center; }
+th { background:#f1f3f5; color:#5b6b8a; font-weight:600; }
+td.name { text-align:left; font-weight:600; }
+.tag { font-size:11px; padding:2px 8px; border-radius:6px; }
+.tag.green { background:#e6fcf5; color:#0c8599; } .tag.red { background:#ffe3e3; color:#c92a2a; } .tag.yellow { background:#fff3bf; color:#e67700; } .tag.blue { background:#e7f5ff; color:#1c7ed6; } .tag.purple { background:#f3f0ff; color:#5f3dc4; }
+.card { border-left:4px solid #e8590c; background:#f8f9fb; border-radius:8px; padding:11px 13px; margin:9px 0; }
+.card.red { border-left-color:#c92a2a; } .card.green { border-left-color:#0c8599; } .card.yellow { border-left-color:#e67700; } .card.blue { border-left-color:#1c7ed6; } .card.purple { border-left-color:#5f3dc4; }
+.card h4 { margin:0 0 4px; font-size:14px; } .card p { margin:3px 0; font-size:12.5px; color:#343a40; }
+.ev { font-size:11.5px; color:#495057; background:#f8f9fa; border:1px solid #e9ecef; border-radius:6px; padding:8px 10px; margin:5px 0; }
+.ev b { color:#c92a2a; }
+ul { margin:6px 0; padding-left:18px; font-size:13px; } li { margin:4px 0; }
+.win { background:#fff9db; border:1px solid #ffe066; border-radius:8px; padding:10px 12px; margin:8px 0; font-size:13px; }
+.note { font-size:11px; color:#8a8f99; margin-top:6px; }
+.foot { color:#8a8f99; font-size:11px; margin-top:22px; text-align:center; }
+
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:start-->
+
+/* ── 专题页：断言 / 跟踪 / 节奏（第六轮新增）──────────────── */
+.tk { margin:14px 0 0; border:1px solid #e4e8f0; border-radius:12px;
+  background:#fff; overflow:hidden; }
+.tk-h { background:#f8f9fb; border-bottom:1px solid #e4e8f0; padding:11px 15px;
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.tk-h h3 { margin:0; font-size:15px; color:#364fbd; }
+.tk-h .tk-tag { font-size:11px; background:#eef2ff; color:#3b5bdb;
+  padding:2px 8px; border-radius:6px; }
+.tk-h .tk-rhythm { margin-left:auto; font-size:11px; color:#8a8f99; }
+.tk-b { padding:13px 15px; }
+.tk-row { display:grid; grid-template-columns:82px 1fr; gap:8px 12px;
+  font-size:13px; line-height:1.7; }
+.tk-row > b { color:#5b6b8a; font-weight:600; }
+.tk-claim { color:#1f2329; }
+.tk-metric { color:#343a40; }
+.tk-read { color:#5b636e; font-size:12.5px; }
+.tk-track { margin-top:11px; padding-top:11px; border-top:1px dashed #e4e8f0; }
+.tk-tstate { display:inline-block; padding:2px 9px; border-radius:7px;
+  font-size:12px; font-weight:600; }
+.tk-st-held { background:#e6fcf5; color:#0c8599; }
+.tk-st-strengthened { background:#e7f5ff; color:#1971c2; }
+.tk-st-refine { background:#fff4e6; color:#d9480f; }
+.tk-st-misread { background:#ffe3e3; color:#c92a2a; }
+.tk-st-unknown { background:#f1f3f5; color:#5b636e; }
+.tk-meta { font-size:11.5px; color:#8a8f99; margin-top:5px; }
+.tk-hist { margin-top:8px; font-size:12px; }
+.tk-hist li { margin:3px 0; color:#495057; }
+.tk-err { color:#c92a2a; font-size:12.5px; }
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:end-->
+</style></head><body><div class="wrap">
+<h1>传感器小工具 · App Store 竞争度校准报告</h1>
+<div class="sub">App Store 榜单研究官 · 2026-08-25 · 在「市场焦虑」研判基础上叠加 App Store 真实竞争度（品类级 blueocean + 关键词级竞品密度）· 数据：fetch_appstore.py blueocean + iTunes Search API（US/CN, limit=200）</div>
+
+<div class="hero">
+  <h2>一句话结论：叠加 App Store 真实竞争度后，排名大反转。①噪声/听力从「最强」降级为红海（Decibel X 美区 16 万 / 国区 22 万评分碾压，免费 4.6–4.8★）；③手部震颤与②姿态/颈椎才是真蓝海——中国手部震颤近乎真空（仅 18 个结果、唯一相关 App 0 评分）。只看市场焦虑会误判，必须叠竞争度。</h2>
+  <p>修正后优先级：③手部震颤（新晋最强蓝海）＞ ②姿态/颈椎（强蓝海·尤其国区）＞ ④光照/生物钟（半蓝）＞ ⑥驾驶(CN 缺口) ＞ ①噪声（降级红海）＞ ⑤打鼾 / ⑦HRV（红海排除）。</p>
+</div>
+
+<div class="sec">
+  <h3>🔧 方法：两层竞争度取证</h3>
+  <ul>
+    <li><b>品类级</b>：用技能脚本 <code>blueocean</code> 拉健康健身(6013)/医疗(6020)/工具(6002)/生活(6012) 四大相关分类 → 得 HHI、头部份额、评分缺口、蓝海分（均为「灰域 60–61」）。</li>
+    <li><b>关键词级</b>：用 iTunes Search API（公开、无需 key）按细分子赛道关键词搜 US + CN（limit=200），取<b>实际返回条数 n</b>（相对拥挤度代理，接近 200=极拥挤）与<b>头部 App 评分/评分人数</b>（需求满足度 + 头部强度代理）。</li>
+    <li><b>判定逻辑</b>：n 高 + 头部 App 评分人数 10 万级 + 免费高星 = 红海；n 低（CN 尤甚）+ 头部 0 评分/数百评分 = 真蓝海。</li>
+  </ul>
+  <div class="note">注：iTunes Search 关键词匹配偏松（如"姿势"会召回成人内容、"护耳"召回题库），故 n 仅作相对拥挤度参考，<b>头部 App 的质量与评分人数才是真空白的核心判据</b>。</div>
+</div>
+
+<div class="sec">
+  <h3>📊 竞争密度总表（真实 App Store 数据）</h3>
+  <table>
+    <tr><th>机会</th><th>US 返回数 n</th><th>US 头部最强(评分人数)</th><th>CN 返回数 n</th><th>CN 头部最强(评分人数)</th><th>竞争判定</th></tr>
+    <tr><td class="name">① 噪声/听力</td><td>184–192</td><td>Decibel X 4.65★(161K) / White Noise 274K</td><td>142–174</td><td>分贝仪 4.85★(<b>224K</b>)</td><td><span class="tag red">红海</span></td></tr>
+    <tr><td class="name">② 姿态/颈椎</td><td>126–188</td><td>UPRIGHT 4.61★(3.9K,硬件) / PosturePal 1评分</td><td>52–184</td><td>体态评估大师 4.45★(29) / 顶瓜瓜 151</td><td><span class="tag green">蓝海</span></td></tr>
+    <tr><td class="name">③ 手部震颤</td><td>36–162</td><td>Steady Hands 4.59★(133)</td><td><b>1–18</b></td><td>手抖测量仪 <b>0 评分</b></td><td><span class="tag green">蓝海(最空)</span></td></tr>
+    <tr><td class="name">④ 光照/生物钟</td><td>167–173</td><td>Lumenate 4.62★(9.3K) / 晨光闹钟仅 3.5★</td><td>157–169</td><td>照度计 LM-3000 4.75★(2.6K)</td><td><span class="tag yellow">半蓝</span></td></tr>
+    <tr><td class="name">⑤ 打鼾/睡眠</td><td>179–187</td><td>ShutEye 4.76★(<b>349K</b>) / SleepWatch 328K</td><td>68–191</td><td>潮汐 4.85★(151K)</td><td><span class="tag red">红海</span></td></tr>
+    <tr><td class="name">⑥ 驾驶行为</td><td>144–156</td><td>State Farm 4.79★(<b>1.25M</b>,保险)</td><td>11–123</td><td>驾驶行为仅 OEM/车队(n=11)</td><td><span class="tag yellow">US红/CN缺口</span></td></tr>
+    <tr><td class="name">⑦ HRV/压力</td><td>186–189</td><td>Welltory 4.74★(<b>132K</b>) / StressWatch 23K</td><td>43–152</td><td>StressWatch 4.81★(173K) / Grow 297K</td><td><span class="tag red">红海</span></td></tr>
+  </table>
+</div>
+
+<div class="sec">
+  <h3>🔍 逐类研判</h3>
+
+  <div class="card green"><h4>③ 手部震颤/稳定度 — 真·蓝海（最空）</h4>
+  <p>美国"steady hand"仅 <b>36</b> 个结果，头部 Steady Hands 才 133 评分；中国"手抖测试" <b>18</b> 个结果且唯一相关 App「手抖测量仪」<b>0 评分</b>，"手部稳定"更只有 <b>1</b> 个。近乎真空，无高质量在位者。焦虑为中等（趣味+实用双驱动），但竞争真空足以让一款打磨好的产品快速占坑。适合做"钩子型"引流产品。</p></div>
+
+  <div class="card green"><h4>② 姿态/颈椎哨兵 — 强蓝海（尤其中国）</h4>
+  <p>中国"体态矫正"仅 <b>52</b> 个结果，头部多为 0 评分 App；"颈椎"头部 NeckGo 才 369 评分。美国手表原生层：<b>PosturePal（1 评分/免费）</b>已占位但极稚嫩，UPRIGHT 是硬件绑定（3935 评分）。即"手表原生驼背报警"在两国都无强在位者，且焦虑为高（45% 青年有短信颈）。蓝海成立。</p></div>
+
+  <div class="card yellow"><h4>④ 光照/生物钟 — 半蓝海</h4>
+  <p>"晨光/唤醒灯"子类头部评分仅 3.5–3.6★（需求未被满足的信号），Lumenate 9K 是最大在位者但非巨头。竞争中等，焦虑中等，可做"晨光疗法教练"错位，但优先级低于 ②③。</p></div>
+
+  <div class="card yellow"><h4>⑥ 驾驶行为 — 美国红海 / 中国有缺口</h4>
+  <p>美国被保险公司 App 垄断（State Farm 125 万评分），个人开发者无机会。中国"驾驶行为"仅 11 个结果且全是车企/车队 OEM App，消费级空白——但使用场景偏弱（保险/雇主语境），仅作观察。</p></div>
+
+  <div class="card red"><h4>① 噪声/听力 — 红海（关键降级！）</h4>
+  <p>美国 Decibel X 16.1 万评分、中国分贝仪 22.4 万评分，均免费、4.6–4.8★。麦克风 dB 表层已被免费巨头完全满足，我之前假设的"剂量追踪/教练"空白不成立——在位者随时可加同类功能。除非切极细分（如"演唱会剂量模式+家庭共享"）且做出品牌，否则不建议作为独立方向。</p></div>
+
+  <div class="card red"><h4>⑤ 打鼾/睡眠 & ⑦ HRV/压力 — 红海（确认排除）</h4>
+  <p>⑤ ShutEye 35 万、潮汐 15 万评分；⑦ Welltory 13 万、StressWatch 中美各 10 万+。两类均被健康巨头占满，护城河=0，确认排除。</p></div>
+</div>
+
+<div class="sec">
+  <h3>🎯 竞争校准后 · 最终排名</h3>
+  <table>
+    <tr><th>优先级</th><th>机会</th><th>焦虑分(前)</th><th>竞争判定</th><th>变化</th><th>结论</th></tr>
+    <tr><td class="name">1</td><td>③ 手部震颤</td><td>21</td><td><span class="tag green">蓝海(最空)</span></td><td><span class="tag green">↑↑ 新晋最强</span></td><td>竞争真空，快速占坑</td></tr>
+    <tr><td class="name">2</td><td>② 姿态/颈椎</td><td>25</td><td><span class="tag green">蓝海</span></td><td><span class="tag green">↑ 维持强</span></td><td>高焦虑+真空白，手表原生优先</td></tr>
+    <tr><td class="name">3</td><td>④ 光照/生物钟</td><td>21</td><td><span class="tag yellow">半蓝</span></td><td>→</td><td>错位"晨光教练"可做</td></tr>
+    <tr><td class="name">4</td><td>⑥ 驾驶(CN)</td><td>20</td><td><span class="tag yellow">CN缺口</span></td><td>→</td><td>观察，场景偏弱</td></tr>
+    <tr><td class="name">5</td><td>① 噪声/听力</td><td>26</td><td><span class="tag red">红海</span></td><td><span class="tag red">↓↓ 降级</span></td><td>巨头碾压，不建议独立做</td></tr>
+    <tr><td class="name">—</td><td>⑤ 打鼾 / ⑦ HRV</td><td>19/19</td><td><span class="tag red">红海</span></td><td>—</td><td>排除</td></tr>
+  </table>
+  <div class="win">✅ <b>核心修正</b>：前一份「市场焦虑」报告把 ① 噪声排第一；叠加 App Store 竞争度后，① 实为空红海，真正的蓝海是 <b>③ 手部震颤（竞争最空）</b> 与 <b>② 姿态/颈椎（高焦虑+真空白）</b>。这正说明「焦虑大 ≠ 机会大」，竞争度是必须的校准维度。</div>
+</div>
+
+<div class="sec">
+  <h3>🚀 行动建议（竞争校准版）</h3>
+  <ul>
+    <li><b>第一优先 · ③ 手部震颤（钩子型，1–2 周 MVP）</b>：陀螺仪测手部稳定度，出"稳定分"+ 可分享卡片。中国近乎真空、美国稀疏 → 极易冲榜占坑；作为"腕上健康哨兵"套件的流量钩子，自传播拉新。</li>
+    <li><b>第二优先 · ② 姿态/颈椎（主力，2–3 周 MVP）</b>：手表加速度计倾角检测 + 驼背轻震提醒 + 每日挺拔评分。主攻<b>中国区</b>（空白明显）+ 美国手表原生层（PosturePal 仅 1 评分）。免费核心 + $2.99 买断去广告 / 订阅趋势。</li>
+    <li><b>可叠加 · ④ 光照/生物钟</b>：晨光暴露记录 + "上午补光"提醒，错位"晨光疗法"叙事；作为套件附能，不独立立项。</li>
+    <li><b>放弃 · ① 噪声/听力</b>：Decibel X/分贝仪已免费碾压，除非切极细分且无在位者，否则不投入。</li>
+    <li><b>排除 · ⑤⑦</b>：打鼾/HRV 红海确认。</li>
+    <li><b>套件化</b>：③震颤(钩子) + ②姿态(主力) + ④光照(附能) 打包"腕上健康哨兵"，摊薄获客、提升订阅留存，破解 Antizuck 变现封顶。</li>
+  </ul>
+</div>
+
+</div>
+
+<div class="tk">
+<div class="tk-h"><h3>🧭 可证伪断言 · 持续跟踪</h3>
+<span class="tk-tag">跟踪中</span>
+<span class="tk-rhythm">新专题：同主题在候选池攒够信号时触发（见首页机制看板）· 本篇：每日自动复核实测值</span></div>
+<div class="tk-b">
+  <div class="tk-row">
+    <b>断言</b><div class="tk-claim">传感器类小工具看起来热，但叠加真实竞争度后已是红海 —— 「市场焦虑」会系统性高估机会。</div>
+    <b>观察指标</b><div class="tk-metric">30 天内大市场上传感器/追踪类独立开发者 App 数</div>
+    <b>怎么读</b><div class="tk-read">若 ≥6 个独立开发者做传感器/追踪类工具并进大市场榜，说明竞争度被高估、本结论有误（判「观点被加强」）；若持续 ≤2 个，红海判断成立（判「需修正措辞」→ 实际更红海）。</div>
+  </div>
+  <div class="tk-track">
+    <b style="font-size:13px;color:#5b6b8a">跟踪记录</b>
+    <div id="tk-track-body" data-topic="research_sensor_competition.html" data-claim="sensor_tool_red_ocean"
+         style="margin-top:6px"><div class="tk-meta">正在加载…</div></div>
+  </div>
+</div>
+</div>
+
+<div class="foot">传感器小工具竞争度校准 · 数据来自 fetch_appstore.py blueocean 与 iTunes Search API（US/CN）· 研究结论，不构成投资建议</div>
+</div>
+
+<!--topic-kit-js:start-->
+<script>
+(function(){
+function boot(){
+  var el = document.getElementById('tk-track-body');
+  if (!el){
+    // 再试一次（DOMContentLoaded 之后仍拿不到 → 页面本身没这块）
+    if (el === null && !document.getElementById('tk-track-body')){
+      console.warn('[topic-kit] 未找到 #tk-track-body，跳过跟踪渲染');
+    }
+    return;
+  }
+  var topic = el.getAttribute('data-topic');
+  var cid = el.getAttribute('data-claim');
+  // 🔴 根目录优先（data/ 被 nginx 屏蔽 → 404）；再退回 data/（本地开发用）
+  var urls = ['topic_tracking.json', 'data/topic_tracking.json',
+              '../topic_tracking.json'];
+  function show(html){ el.innerHTML = html; }
+  function label(s){ return ({held:'结论仍成立', strengthened:'观点被加强',
+    refine:'需修正措辞', misread:'信号误读'})[s] || s; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function tryLoad(i){
+    if (i >= urls.length){
+      show('<div class="tk-err">跟踪数据暂不可用（JSON 未生成）—— ' +
+           '结论本身不受影响，待下一次每日复核后恢复。</div>');
+      return;
+    }
+    fetch(urls[i]).then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+      .then(function(j){
+        var vs = (j.verdicts||[]).filter(function(v){ return v.id === cid; });
+        if (!vs.length){
+          show('<div class="tk-err">本篇尚未登记断言跟踪 —— ' +
+               '需在 data/_topic_claims.json 中登记后才纳入复核。</div>');
+          return;
+        }
+        var v = vs[0];
+        var st = v.state || 'held';
+        var h = '<div><span class="tk-tstate tk-st-' + esc(st) + '">' +
+          esc(label(st)) + '</span></div>';
+        h += '<div class="tk-meta">最近复核日 ' + esc(j.meta.data_date||'—') +
+          ' · 指标「' + esc(v.metric||'') + '」实测 <b>' + esc(v.value) +
+          '</b> / 阈值 <b>' + esc(v.threshold) + '</b> · 回看 ' +
+          esc(v.window_days) + ' 天</div>';
+        var hist = (j.history && j.history[cid]) || [];
+        if (hist.length){
+          h += '<div class="tk-hist"><b>跟踪记录</b><ul>';
+          hist.slice(-6).forEach(function(x){
+            h += '<li>' + esc(x.date) + ' → ' + esc(label(x.state)) +
+                 '（实测 ' + esc(x.value) + ' / 阈值 ' + esc(x.threshold) + '）</li>';
+          });
+          h += '</ul></div>';
+        }
+        show(h);
+      })
+      .catch(function(){ tryLoad(i+1); });
+  }
+  tryLoad(0);
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+})();
+</script>
+<!--topic-kit-js:end-->
+</body></html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>68 天 × 7 信号 · 可进入产品（第三版）</title>
+<style>
+:root{--ink:#15171c;--ink2:#3d424d;--ink3:#6b7280;--line:#e6e4df;--bg:#fbfaf7;--card:#fff;
+--accent:#9a5b28;--accent2:#1f5e56;--hot:#b3261e;--ok:#1f6b3a;--blue:#2b4f8a;--purple:#5b3ea8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding:56px 28px 96px}
+header{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+h1{font-size:36px;line-height:1.25;margin:12px 0 10px;letter-spacing:-.5px;font-weight:800}
+.sub{color:var(--ink2);font-size:15px;max-width:78ch}
+h2{font-size:22px;margin:54px 0 6px;letter-spacing:-.2px;font-weight:750;padding-top:26px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:10px}
+p{margin:10px 0}
+.lead{font-size:16px;color:var(--ink2)}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:780px){.g4,.g3{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat .v{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat .k{font-size:12.5px;color:var(--ink3);margin-top:2px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background:var(--card);
+border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{background:#f4f2ed;text-align:left;padding:10px 12px;font-weight:700;font-size:12.5px;
+color:var(--ink2);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f0eee9;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.t-free{background:#eaf1fb;color:var(--blue)}
+.t-gross{background:#fdf0e6;color:var(--accent)}
+.t-paid{background:#f1f0f5;color:#4b4a63}
+.t-ai{background:#f2eefa;color:var(--purple)}
+.t-risk{background:#fdf0ef;color:var(--hot)}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:18px 22px;margin:22px 0}
+.box.alert{border-left-color:var(--hot);background:#fdf6f5}
+.box.ok{border-left-color:var(--ok);background:#f5faf6}
+.box.info{border-left-color:var(--blue);background:#f6f8fc}
+.box h4{margin:0 0 8px;font-size:15px;font-weight:800}
+.box p:last-child{margin-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+.card h4{margin:0 0 2px;font-size:17px;font-weight:800;letter-spacing:-.2px}
+.card .meta{font-size:12.5px;color:var(--ink3);margin-bottom:12px}
+.kv{display:grid;grid-template-columns:78px 1fr;gap:5px 14px;font-size:13.5px;margin:10px 0}
+.kv dt{color:var(--ink3);font-weight:600}
+.kv dd{margin:0;color:var(--ink2)}
+ul{margin:8px 0;padding-left:20px}li{margin:5px 0}
+code{font:12.5px/1.5 ui-monospace,Menlo,monospace;background:#f2f0eb;padding:1px 5px;border-radius:4px;color:#3a3d45}
+.mono{font:12.5px ui-monospace,Menlo,monospace;color:var(--ink3)}
+.foot{margin-top:70px;padding-top:20px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
+strong{font-weight:700}
+.hi{background:linear-gradient(transparent 62%,#f7e6c8 62%);font-weight:700}
+</style>
+</head>
+<body><div class="wrap">
+
+<header>
+  <div class="kicker">App Store 出海选品 · 第三版 · 68 天全周期多信号</div>
+  <h1>7 个独立算法跑 68 天，重排可进入产品</h1>
+  <p class="sub">数据源：opening 站自己的原始快照 <code>/www/wwwroot/opening/data/snapshot_*.json</code>，
+  <b>2026-08-25 → 2026-11-03 共 68 个采集日 × 17 国 × 3 榜 = 4145 份</b>，去重 10,175 个 App（非游戏 6,368）。
+  之前两版分别只用了「30 天研判聚合」和「11-03 单日快照」，本版是全周期、多算法。</p>
+</header>
+
+<h2><span class="n">00</span>七个独立信号</h2>
+<p>不做单一阈值过滤。每个信号单独可解释、单独可证伪，最后才合成。</p>
+
+<table>
+<thead><tr><th class="num">#</th><th>信号</th><th>定义</th><th>回答什么</th></tr></thead>
+<tbody>
+<tr><td class="num">A1</td><td><b>持续性</b> Stickiness</td><td>68 天里在榜多少天</td><td>是不是一时冲榜</td></tr>
+<tr><td class="num">A2</td><td><b>广度</b> Breadth</td><td>覆盖多少个国家的榜</td><td>是不是地域性孤岛</td></tr>
+<tr><td class="num">A3</td><td><b>扩散速度</b> Spread</td><td>首 7 天国家数 → 末 7 天国家数</td><td>正在变宽还是在收窄</td></tr>
+<tr><td class="num">A4</td><td><b>榜种迁移</b> Migration</td><td>paid→free/grossing 的跳跃</td><td>小切口有没有长成规模</td></tr>
+<tr><td class="num">A5</td><td><b>排名动量</b> Momentum</td><td>首周均名 − 末周均名</td><td>在往上走还是往下掉</td></tr>
+<tr><td class="num">A6</td><td><b>收入信号</b> Revenue</td><td>畅销榜在榜天数 + 最佳名次</td><td>有没有真金白银</td></tr>
+<tr><td class="num">A7</td><td><b>竞争空白</b> Gap</td><td>同品类在最新快照的席位占比</td><td>这个格子挤不挤</td></tr>
+</tbody>
+</table>
+
+<h2><span class="n">01</span>三个只有跑全周期才看得见的事实</h2>
+
+<div class="grid g4" style="margin:22px 0">
+  <div class="stat"><div class="v">4,145</div><div class="k">原始快照份数</div></div>
+  <div class="stat"><div class="v">10,175</div><div class="k">去重 App</div></div>
+  <div class="stat"><div class="v">6,368</div><div class="k">非游戏</div></div>
+  <div class="stat"><div class="v">4 秒</div><div class="k">全量扫描耗时</div></div>
+</div>
+
+<p><b>事实一：AI 短剧已经不是「新兴品类」，是「已跑通的赢家品类」。</b>
+综合分第一的不是任何工具类，是 <b>BlinkDrama（90.1 分）</b>：66 天在榜、13 国、<b>畅销榜 310 天次</b>、
+扩散 +10 国、动量 +57 位、美国区 <b>28,669 条评分 4.82★</b>。
+同一赛道 <b>VibeShort</b>（2026-02 上架）68 天 17 国在榜、畅销 927 天次、美国区 <b>57,460 条评分 4.71★</b>。
+这是唯一「半年内新玩家能做到数万评分 + 十几国畅销榜」的品类。</p>
+
+<p><b>事实二：付费榜里藏着「一个人 × 十几个国家」的真实模板，但都靠自带流量。</b>
+<b>Seungyun Kim</b> 一个人做了两个相机 App：<code>BerryFilm</code>（14 国、90 评 4.91★、$1.99）与
+<code>YoungPhoto</code>（15 国、$1.99）。两个都不是靠算法推荐，而是<b>「Instagram 创作者把自己的滤镜风格做成 App」</b>
+——Berry 在自我介绍里写明是韩国滤镜创作者，YoungPhoto 自称有 40 万粉丝。
+这解释了反常现象：<b>评论数与上榜国数完全不成比例</b>（粉丝直接下载、不写评论）。</p>
+
+<p><b>事实三：真正稀缺的不是「多国上榜」，是「多国上榜 + 榜种迁移」。</b>
+6,368 个非游戏里，只有 <b>344 个</b>出现过榜种迁移（paid→free/grossing 或 free→grossing），
+而这 344 个里绝大多数是大厂。非大厂且真迁移的不到 30 个，且集中在 AI 短剧、语言学习、AI 影像三条线。</p>
+
+<h2><span class="n">02</span>10 款（多信号排序）</h2>
+
+<table>
+<thead><tr><th class="num">#</th><th>方向</th><th>对标（AppID）</th><th class="num">在榜</th><th class="num">国</th><th class="num">畅销<br>天次</th><th class="num">免费<br>天次</th><th class="num">US 评分</th><th>榜源</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><b>AI 生成短剧</b></td><td>VibeShort <code>6758667154</code> / BlinkDrama <code>6768593043</code></td><td class="num">68 / 66</td><td class="num"><b>17 / 13</b></td><td class="num">927 / 310</td><td class="num">422 / 190</td><td class="num">57,460 / 28,669</td><td><span class="tag t-free">免费</span><span class="tag t-gross">畅销</span></td></tr>
+<tr><td class="num">2</td><td><b>AI 图生视频</b></td><td>Shots <code>6745820631</code></td><td class="num">50</td><td class="num">13</td><td class="num">145</td><td class="num">132</td><td class="num">18,505</td><td><span class="tag t-free">免费</span><span class="tag t-gross">畅销</span></td></tr>
+<tr><td class="num">3</td><td><b>AI 口语陪练</b></td><td>YayTalk <code>6743074605</code></td><td class="num">66</td><td class="num">6</td><td class="num">149</td><td class="num">70</td><td class="num">11,259</td><td><span class="tag t-free">免费</span><span class="tag t-gross">畅销</span></td></tr>
+<tr><td class="num">4</td><td><b>神经多样性任务拆解</b></td><td>Goblin Tools <code>6449003064</code></td><td class="num">65</td><td class="num">10</td><td class="num">—</td><td class="num">—</td><td class="num">3,056</td><td><span class="tag t-paid">付费 $0.99</span></td></tr>
+<tr><td class="num">5</td><td><b>创作者风格相机</b></td><td>BerryFilm <code>6741474933</code> / YoungPhoto <code>6763737180</code></td><td class="num">68 / 68</td><td class="num">14 / 15</td><td class="num">—</td><td class="num">—</td><td class="num">90 / 4</td><td><span class="tag t-paid">付费 $1.99</span></td></tr>
+<tr><td class="num">6</td><td><b>音乐视觉化乐器</b></td><td>play_music_theory <code>6800616114</code></td><td class="num">62</td><td class="num"><b>17</b></td><td class="num">—</td><td class="num">—</td><td class="num">70</td><td><span class="tag t-paid">付费 $1.99</span></td></tr>
+<tr><td class="num">7</td><td><b>Watch 健康产品矩阵</b></td><td>AutoSleep <code>1164801111</code> / HeartWatch <code>1062745479</code></td><td class="num">68 / 67</td><td class="num">17 / 12</td><td class="num">—</td><td class="num">—</td><td class="num">43,375 / 3,249</td><td><span class="tag t-paid">付费</span></td></tr>
+<tr><td class="num">8</td><td><b>跨设备遥控工具</b></td><td>atvTools <code>1661419573</code></td><td class="num">68</td><td class="num">14</td><td class="num">—</td><td class="num">—</td><td class="num">188</td><td><span class="tag t-paid">付费 $0.99</span></td></tr>
+<tr><td class="num">9</td><td><b>Safari 扩展小工具</b></td><td>Noir <code>1581140954</code></td><td class="num">66</td><td class="num">13</td><td class="num">—</td><td class="num">—</td><td class="num">1,366</td><td><span class="tag t-paid">付费 $2.99</span></td></tr>
+<tr><td class="num">10</td><td><b>设备安全自查</b></td><td>iVerify Basic <code>1466120520</code></td><td class="num">31</td><td class="num">9</td><td class="num">—</td><td class="num">—</td><td class="num">2,408</td><td><span class="tag t-paid">付费 $0.99</span></td></tr>
+</tbody>
+</table>
+<p class="mono">「在榜」= 68 个采集日里出现天数；「国」= 覆盖国家数；「天次」= 该榜的国家×天数累计。「US 评分」= iTunes 美国区 userRatingCount。</p>
+
+<h2><span class="n">03</span>逐条拆解</h2>
+
+<div class="card">
+  <h4>1 · AI 生成短剧 <span class="tag t-ai" style="vertical-align:2px">综合分第一，且无真人版权依赖</span></h4>
+  <div class="meta"><b>VibeShort: AI Short Dramas</b> <code>6758667154</code> · AGILE QUADRANT MEDIA · 免费 · 2026-02-25 · 154 MB · <b>57,460 评 4.71★</b><br>
+  <b>BlinkDrama - Short Dramas</b> <code>6768593043</code> · Atlas Ventures · 免费 · 2026-05-29 · 153 MB · <b>28,669 评 4.82★</b> · 综合分 <b>90.1</b>（全场第一）</div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>VibeShort：68 天里 <b>17 国</b>在榜、畅销榜 927 天次、免费榜 422 天次。<br>
+    BlinkDrama：66 天 13 国、畅销 310 天次、<b>扩散 +10 国</b>、<b>动量 +57 位</b>——两项增长信号都在全场前 1%。</dd>
+    <dt>关键区别</dt><dd>BlinkDrama 走的是「独家内容库」，<b>需要采买或制作真人短剧，有内容成本</b>；<br>
+    VibeShort 明确写「AI-generated tales」——<b>内容由 AI 生成，没有真人拍摄的版权负担</b>。后者才是可进入的那条路。</dd>
+    <dt>为什么是机会</dt><dd>这个品类同时满足：①畅销榜验证了收入（927 / 310 天次）；②半年内新玩家能做到 2.8–5.7 万评分，说明格局未固化；③AI 生成内容把「版权」这个最大壁垒拆掉了。三条同时成立，在 6,368 个非游戏里只有这一条。</dd>
+    <dt>风险</dt><dd>内容审核风险最高的一类（AI 生成 + 情感剧情）；留存依赖持续产出，算力成本随 DAU 线性上升；已有 8 家平台混战，进场必须有明确的内容风格差异（例：只做悬疑 / 只做职场 / 只做中文 IP 改编）。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>2 · AI 图生视频</h4>
+  <div class="meta"><b>Shots: Photo &amp; Video Generator</b> <code>6745820631</code> · DeePix AI · 免费 · 2025-06-04 · 109 MB · <b>18,505 评 4.46★</b></div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>50 天在榜、13 国、畅销 145 天次 + 免费 132 天次——<b>双榜几乎等量</b>，说明变现与拉新同步成立。扩散 +3 国。</dd>
+    <dt>为什么可进</dt><dd>一端接照片/文字、一端出视频，是当前 AI 消费级需求最直接的形态。技术上是调用模型 API + 排队管理 + 模板化编排，工程门槛低于自研模型。</dd>
+    <dt>风险</dt><dd>算力成本是第一杀手（免费额度设计决定生死）；DeePix AI 已经有 1.8 万评的先发优势。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>3 · AI 口语陪练</h4>
+  <div class="meta"><b>YayTalk: Learn &amp; Speak English</b> <code>6743074605</code> · IdeaLabs · 免费 · 2025-04-28 · 125 MB · <b>11,259 评 4.75★</b></div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>66 天在榜、6 国、畅销 149 天次 + 免费 70 天次、扩散 +3 国、<b>动量 +21.7 位</b>。同赛道 Speak &amp; Learn English（DEEP FLOW）10 国、畅销 548 天次、77,889 评。</dd>
+    <dt>为什么可进</dt><dd>语言学习是少数「免费榜 + 畅销榜长期双榜」的品类，且订阅单价高、续费率高。AI 口语纠音正好是 LLM + 语音能力的直接产品化。6 国上榜说明不是单地域需求。</dd>
+    <dt>风险</dt><dd>获客成本高（教育类 CPI 高）；巨头（Duolingo 18 国 68 天全在榜）压制；需要真人口语评测语料做质量底线。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>4 · 神经多样性任务拆解（ADHD 辅助）</h4>
+  <div class="meta"><b>Goblin Tools</b> <code>6449003064</code> · Skyhook · $0.99 · 2023-05-31 · 34 MB · <b>3,056 评 4.76★</b></div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>65 天在榜、<b>10 国</b>、扩散 +4 国、动量 +10.6。付费 $0.99 一次性买断，无订阅。</dd>
+    <dt>为什么可进</dt><dd>「把一件让人崩溃的大事拆成能动手的小步」——这是 LLM 的天然任务，产品化极轻（34 MB）。它验证了<b>「神经多样性 / 执行功能障碍」是一个肯付费、跨 10 国、且没有大厂进入的细分市场</b>。</dd>
+    <dt>风险</dt><dd>有同名山寨 App 分流（官方描述里专门写了 "Beware of unofficial"）；$0.99 天花板低，需要靠细分场景做矩阵。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>5 · 创作者风格相机 <span class="tag t-risg" style="vertical-align:2px">模式最值得抄，但有前提</span></h4>
+  <div class="meta"><b>BerryFilm - Korean Style Cam</b> <code>6741474933</code> · Seungyun Kim · $1.99 · 2025-02-27 · 77 MB · 90 评 4.91★ · 14 国<br>
+  <b>YoungPhoto - Aesthetic Camera</b> <code>6763737180</code> · Seungyun Kim · $1.99 · 2026-06-26 · 156 MB · 15 国</div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>两个 App 都是 <b>68 天全周期在榜</b>（一天没掉），覆盖 14 / 15 国，落点极小、起伏极低——这是「稳定吃存量」的形态，不是冲榜型。</dd>
+    <dt>真正的洞察</dt><dd>反常点：14 国在榜但只有 90 条评分。原因是<b>流量来自创作者本人</b>——Berry 是韩国 Instagram 滤镜创作者（@berryveryloveyou），YoungPhoto 自称 40 万粉丝。粉丝直接下载，不写评论。<br>
+    <b>所以这不是「产品赢」，是「分发赢」。</b></dd>
+    <dt>可复制的部分</dt><dd>产品侧极简单：一套固定色调 LUT + 构图辅助线 + 水印模板。真正要复制的是分发——<b>与已有中小创作者合作分成</b>，而不是自己做滤镜。</dd>
+    <dt>风险</dt><dd>没有粉丝基数直接照抄，会得到「一个没人用的滤镜 App」。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>6 · 音乐视觉化乐器</h4>
+  <div class="meta"><b>play_music_theory</b> <code>6800616114</code> · TALA RAE SCHLOSSBERG · $1.99 · 2026-08-19 · <b>9 MB</b> · 70 评 4.26★</div>
+  <dl class="kv">
+    <dt>多信号</dt><dd><b>17 国在榜</b>、62 天、付费榜 509 天次、扩散 +5 国、<b>动量 +70.4 位</b>（全场动量第 5，且是唯一同时具备 17 国广度的）。"Listen to your drawings" —— 画图即发声。</dd>
+    <dt>为什么值得看</dt><dd>9 MB、无内容成本、无版权、无后端。一个艺术家用极小体量做到了 17 国付费榜。<b>这是「付费榜物种能达到的最大广度」的样本</b>——比同类的 Duo 小众工具（1–2 国）高一个数量级。</dd>
+    <dt>风险</dt><dd>艺术向产品难规模化；作者本人是艺术家（品牌即产品），复制品容易失去灵魂。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>7 · Apple Watch 健康产品矩阵</h4>
+  <div class="meta"><b>Tantsissa</b>（同一开发者）· <code>AutoSleep</code> 1164801111（17 国 / 43,375 评）· <code>HeartWatch</code> 1062745479（12 国 / 3,249 评）· <code>AutoSnore</code> 6746705608（12 国 / 427 评）</div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>三款产品全部 68 天全周期在榜，覆盖 12–17 国，落点稳定。HeartWatch 动量 <b>+24.1</b>。</dd>
+    <dt>为什么值得看</dt><dd>这是「<b>一个小团队在一个垂直硬件上做产品矩阵</b>」的完整样本：同一个数据源（HealthKit）、同一套审美、不同的身体指标（睡眠 / 心率 / 鼾声）。单品天花板有限，矩阵加起来就是稳定收入。<b>你已经在 ZenBeads 里做过 HealthKit 多维接入（T01–T06）</b>，这套能力可以直接复用。</dd>
+    <dt>风险</dt><dd>医疗健康类审核严；Apple 自家 Health App 随时可能吃掉单一功能。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>8 · 跨设备遥控工具</h4>
+  <div class="meta"><b>atvTools</b> <code>1661419573</code> · Oleksandr Hamlii（个人）· $0.99 · 2023-01-08 · 72 MB · 188 评 4.83★</div>
+  <dl class="kv">
+    <dt>多信号</dt><dd><b>68 天全在榜</b>、<b>14 国</b>、付费榜 366 天次、扩散 +3 国、动量 +11.9。</dd>
+    <dt>为什么可进</dt><dd>「用 iPhone 控制 Android TV、侧载 APK、遥控设备」——纯协议实现、无内容成本、无版权。$0.99 卖 3 年，188 条评分 4.83★，说明用户满意度极高且竞争极小。<b>这是「系统能力缺口工具」在真实数据里的最佳样本</b>，比我上一版举的 .7z 解压强得多。</dd>
+    <dt>风险</dt><dd>受众窄（需要同时有 iPhone 和 Android TV）；协议兼容性维护成本高。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>9 · Safari 扩展小工具</h4>
+  <div class="meta"><b>Noir - Dark Mode for Safari</b> <code>1581140954</code> · Jeffrey Kuiken（个人）· $2.99 · 2021-09-20 · 20 MB · <b>1,366 评 4.56★</b></div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>66 天在榜、<b>13 国</b>、扩散 +4 国、动量 +10.4、付费榜 320 天次。</dd>
+    <dt>为什么可进</dt><dd>Safari 扩展是<b>被严重低估的分发位</b>：一旦用户装上，每天都会被用到，留存天然高；开发成本极低（20 MB），且能一次性买断收费。一个深色模式就撑起 13 国 + 1,366 条评分。</dd>
+    <dt>风险</dt><dd>功能单一容易被系统吸收（Safari 已内置阅读器深色模式）；需要持续维护网页兼容性。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>10 · 设备安全自查</h4>
+  <div class="meta"><b>iVerify Basic</b> <code>1466120520</code> · iVerify · $0.99 · 2019-11-08 · 55 MB · <b>2,408 评 4.64★</b></div>
+  <dl class="kv">
+    <dt>多信号</dt><dd>31 天在榜、9 国、<b>扩散 +7 国</b>（在 A3 扩散榜排前列）、动量缺席（进榜晚）。</dd>
+    <dt>为什么可进</dt><dd>它是企业级 EDR 产品的「个人版入口」，说明<b>「我的手机是不是被入侵了」是真实的付费需求</b>，而不是纯技术人员才关心的事。个人版 $0.99 做漏斗、企业版做收入，是可持续的商业结构。</dd>
+    <dt>风险</dt><dd>安全类产品需要可信度背书（无品牌难获信任）；误报会严重伤害口碑。</dd>
+  </dl>
+</div>
+
+<h2><span class="n">04</span>这一版和前两版的差别</h2>
+
+<table>
+<thead><tr><th>版本</th><th>数据</th><th>算法</th><th>主要偏差</th></tr></thead>
+<tbody>
+<tr><td>第一版</td><td>30 天研判 + <b>11-03 单日</b>快照</td><td>单一过滤（付费榜优先）</td><td>系统性偏向买断制小工具，9/10 只在付费榜</td></tr>
+<tr><td>第二版</td><td>11-03 单日 + 3 个时点</td><td>按榜源分组过滤</td><td>看到两榜的结构，但仍是「某一天快照」，抓不到趋势</td></tr>
+<tr><td><b>第三版</b></td><td><b>68 天 × 4145 份全量</b></td><td><b>7 个独立信号合成</b></td><td>能看到扩散、动量、榜种迁移——这三样单日快照永远看不到</td></tr>
+</tbody>
+</table>
+
+<div class="box ok">
+  <h4>只有全周期才能得出的三个判断</h4>
+  <p><b>①「在榜天数」比「榜位」重要得多。</b> Deck-Man 单日看是「15 国付费榜 best 11」，很亮眼；但它在 68 天里只出现 13 天——是刚上架的新品，还没证明能留住。
+  而 BerryFilm 单日看只是「14 国付费榜不起眼的位置」，但它 <b>68 天一天没掉</b>。后者才是稳的生意。</p>
+  <p><b>②「榜种迁移」是最强的成长信号。</b> 6,368 个非游戏里只有 344 个出现过迁移，非大厂不到 30 个。付费榜起家、后来长到免费榜/畅销榜的产品，才是「小切口长成规模」的真样本。</p>
+  <p><b>③「评论数与上榜国数不成比例」几乎一定意味着外部分发。</b> BerryFilm（14 国 / 90 评）、play_music_theory（17 国 / 70 评）、YoungPhoto（15 国 / 4 评）都是这个形态——它们靠创作者粉丝或社群，不靠 App Store 自然流量。想复制，就得复制分发，不是复制界面。</p>
+</div>
+
+<h2><span class="n">05</span>如果你只做一件事</h2>
+<div class="box">
+  <h4>做 AI 短剧的内容层，不做平台层</h4>
+  <p>理由：这是 6,368 个非游戏里<b>唯一同时满足「畅销榜验证收入 + 半年内新玩家能起量 + 版权壁垒被 AI 拆掉」</b>的品类。</p>
+  <p>但不要做「又一个短剧 App」——8 家平台已经在混战（DramaBox 16 国、NetShort 15 国、DramaWave 14 国、ReelShort 14 国、VibeShort 17 国…），
+  进场必须有内容风格上的绝对差异。可行切口：只做单一题材（悬疑 / 职场 / 年代）、只做单一语言市场的本土 IP 改编、或只做「互动分支」这种平台方还没做的形态。</p>
+  <p><b>次选两条</b>：<b>跨设备遥控工具</b>（atvTools 证明 68 天全在榜 14 国只需 188 条评分，壁垒在协议不在内容，最适合一个人做）；
+  <b>Watch 健康矩阵</b>（Tantsissa 三款铺 12–17 国，你的 HealthKit 能力可直接复用）。</p>
+</div>
+
+<h2><span class="n">06</span>口径与局限</h2>
+<ul>
+<li><b>68 天不等于足够</b>。榜单季节性强，两个多月覆盖不了完整年度周期；「持续 68 天在榜」不代表全年成立。</li>
+<li><b>「天次」会偏向长期在榜的老产品</b>。AutoSleep（2016）、Noir（2021）、iVerify（2019）天次高，是因为活得久，不是因为最近在涨。<b>扩散（A3）与动量（A5）就是用来纠正这个偏差的</b>。</li>
+<li><b>评论数取 iTunes 美国区</b>，与快照里某国店面的数字不同（例：BlinkDrama 快照 2,591、美国区 28,669）。以美国区为准更接近全量。</li>
+<li><b>大厂过滤是关键词匹配 + 人工核对</b>，可能仍有漏判。</li>
+<li><b>app_id 去重口径</b>：同一 App 在不同国家可能用同一 id，已按 id 合并；换过 id 的会算两次。</li>
+<li><b>不能从本报告推收入绝对值。</b> 畅销榜是相对排名，同一名次在不同国家差两个数量级。</li>
+</ul>
+
+<div class="foot">
+数据源：opening（<code>opening.yan.pub</code>）原始快照 <code>/www/wwwroot/opening/data/snapshot_*.json</code>，
+2026-08-25 → 2026-11-03，68 个采集日 × 51 段 = 4,145 份；元数据取自 <code>lookup_cache.json</code> + <code>lookup_2026-11-03.json</code>。
+扫描脚本 <code>/tmp/multi_signal.py</code>（流式处理，峰值内存=单日 51 份）。评分说明见 §00。生成于 2026-11-03。
+</div>
+
+</div></body></html>

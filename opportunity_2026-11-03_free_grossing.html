@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>免费榜 × 畅销榜 · 10 款可进入产品（修正版）</title>
+<style>
+:root{--ink:#15171c;--ink2:#3d424d;--ink3:#6b7280;--line:#e6e4df;--bg:#fbfaf7;--card:#fff;
+--accent:#9a5b28;--accent2:#1f5e56;--hot:#b3261e;--ok:#1f6b3a;--blue:#2b4f8a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:56px 28px 96px}
+header{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+h1{font-size:36px;line-height:1.25;margin:12px 0 10px;letter-spacing:-.5px;font-weight:800}
+.sub{color:var(--ink2);font-size:15px;max-width:76ch}
+h2{font-size:22px;margin:54px 0 6px;letter-spacing:-.2px;font-weight:750;padding-top:26px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:10px}
+p{margin:10px 0}
+.lead{font-size:16px;color:var(--ink2)}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:760px){.g4,.g3{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat .v{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat .k{font-size:12.5px;color:var(--ink3);margin-top:2px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background:var(--card);
+border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{background:#f4f2ed;text-align:left;padding:10px 12px;font-weight:700;font-size:12.5px;
+color:var(--ink2);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f0eee9;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.t-free{background:#eaf1fb;color:var(--blue)}
+.t-gross{background:#fdf0e6;color:var(--accent)}
+.t-paid{background:#f1f0f5;color:#4b4a63}
+.t-risk{background:#fdf0ef;color:var(--hot)}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:18px 22px;margin:22px 0}
+.box.alert{border-left-color:var(--hot);background:#fdf6f5}
+.box.ok{border-left-color:var(--ok);background:#f5faf6}
+.box.info{border-left-color:var(--blue);background:#f6f8fc}
+.box h4{margin:0 0 8px;font-size:15px;font-weight:800}
+.box p:last-child{margin-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+.card h4{margin:0 0 2px;font-size:17px;font-weight:800;letter-spacing:-.2px}
+.card .meta{font-size:12.5px;color:var(--ink3);margin-bottom:12px}
+.kv{display:grid;grid-template-columns:80px 1fr;gap:5px 14px;font-size:13.5px;margin:10px 0}
+.kv dt{color:var(--ink3);font-weight:600}
+.kv dd{margin:0;color:var(--ink2)}
+ul{margin:8px 0;padding-left:20px}li{margin:5px 0}
+code{font:12.5px/1.5 ui-monospace,Menlo,monospace;background:#f2f0eb;padding:1px 5px;border-radius:4px;color:#3a3d45}
+.mono{font:12.5px ui-monospace,Menlo,monospace;color:var(--ink3)}
+.foot{margin-top:70px;padding-top:20px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
+strong{font-weight:700}
+.hi{background:linear-gradient(transparent 62%,#f7e6c8 62%);font-weight:700}
+</style>
+</head>
+<body><div class="wrap">
+
+<header>
+  <div class="kicker">App Store 出海选品 · 修正版（免费榜 × 畅销榜主轴）</div>
+  <h1>10 款可进入产品 · 换榜重扫</h1>
+  <p class="sub">上一版以付费榜为主轴，系统性地偏向「一个人能靠产品力单点取胜」的买断制小工具，规模全部偏小。
+  本版改为 <b>免费榜（规模）+ 畅销榜（收入）</b> 双主轴，付费榜只作参照。数据点：2026-11-03 全量快照（51 段 / 2981 App），
+  免费榜新进入者对比 2026-10-04 → 11-03，畅销榜 top150 全量拆解。</p>
+</header>
+
+<h2><span class="n">00</span>先认一个错</h2>
+<div class="box alert">
+  <h4>上一版 10 个候选里，9 个是纯付费榜物种</h4>
+  <p>逐条核对三榜实际位置后：Foldometer / Foldmeter / Duo Fold Counter / Duopaper / Flipcorder / TypeDraw /
+  Auday / ROLLIE'S / 2AM CAM / SharpStop / Silo / Unzippy / Teevy / play_music_theory / Deck-Man ——
+  <b>全部只在 paid 榜出现，free 与 grossing 均为空</b>。唯一例外是 Chromagraph Camera（畅销榜 G71 + 付费榜 17 国 best 2）。</p>
+  <p>这不是巧合。付费榜是「产品力单点取胜」的榜，它能出现大量个人开发者，正是因为<b>那里不需要牌照、版权和资本</b>。
+  而以付费榜为主轴筛出来的东西，天然就是小体量的买断制工具。</p>
+</div>
+
+<h2><span class="n">01</span>但换榜之后，真相更值得说</h2>
+<p>我把免费榜和畅销榜拉开看，得到两个不太舒服、但很硬的结构事实。</p>
+
+<div class="grid g4" style="margin:22px 0">
+  <div class="stat"><div class="v">27/32</div><div class="k">免费榜新进入者里是游戏</div></div>
+  <div class="stat"><div class="v">5</div><div class="k">非游戏新进入者（跨≥2国）</div></div>
+  <div class="stat"><div class="v">404</div><div class="k">畅销榜 top150 非游戏 App</div></div>
+  <div class="stat"><div class="v">79</div><div class="k">其中 Entertainment 品类占第一</div></div>
+</div>
+
+<p><b>事实一：免费榜对独立开发者几乎是关着的。</b>
+2026-10-04 到 11-03 这 30 天里，跨 ≥2 国新进免费榜 top100 的 App 一共 32 个，
+其中 <b>27 个是游戏</b>。剩下 5 个非游戏是：Reverse Audio（F21）、Genora AI（F48）、
+Wallcraft 壁纸（F66）、CoinDrama 短剧（F75）、Tinder（F85）——三个工具、一个短剧、一个巨头。</p>
+
+<p>免费榜前列被三类东西占死：<b>VPN</b>（多国榜内被俄语 VPN 刷屏，需牌照且市场受制裁）、
+<b>本地银行与电信</b>（MoMo PSB、bob World、Bank Al Habib、Starbucks PH——需本地资质）、
+<b>短剧与影视</b>（BlinkDrama、HotShort、Movie Box、LokBox——需内容版权）。
+这三类都不是产品能力问题，是准入问题。</p>
+
+<p><b>事实二：畅销榜的「小团队区」只剩三条缝。</b>
+把畅销榜 top150 的非游戏 404 个 App 按开发者规模切开，大厂（Meta/X/Amazon/Telegram/短剧平台矩阵）
+锁死 G1–G30；<b>G38–G100 这一段才是小团队能进的地方</b>，而这一段里反复出现的只有三类：
+AI 陪伴聊天、AI 互动故事/短剧、VPN。再加上零星工具（IPTV 播放器、扫码头、家庭定位、语言学习）。</p>
+
+<div class="box info">
+  <h4>这解释了为什么付费榜名单「看起来热闹但都小」</h4>
+  <p>免费榜和畅销榜本身并没有更多「可进入」的位置——它们只是把<b>准入壁垒</b>换了一种形式：
+  付费榜的壁垒是「用户凭什么为你付费」（产品力问题，你能解决）；
+  免费榜的壁垒是「牌照/资质/版权」（准入问题，你解决不了）；
+  畅销榜的壁垒是「资本+内容库+买量」（资源问题，你也解决不了）。</p>
+  <p>所以正确的用法不是「只在免费/畅销榜找」，而是：<b>用免费榜和畅销榜确认「哪个方向真的有钱有量」，
+  再用付费榜确认「这个方向里有没有一个人能做的切口」。</b>本版就按这个逻辑重排。</p>
+</div>
+
+<h2><span class="n">02</span>10 款（按榜源标注）</h2>
+
+<table>
+<thead><tr><th class="num">#</th><th>方向</th><th>榜源验证</th><th>对标（AppID）</th><th class="num">榜位</th><th class="num">国</th><th class="num">评论</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><b>AI 陪伴 / 角色聊天（订阅）</b></td><td><span class="tag t-gross">畅销</span></td><td>WHIF Romance AI Chat <code>6753713932</code></td><td class="num">G38</td><td class="num">1</td><td class="num">1,652</td></tr>
+<tr><td class="num">2</td><td><b>AI 互动故事 / 视觉小说</b></td><td><span class="tag t-gross">畅销</span></td><td>Whispy AI <code>6770413766</code> · VerseVoyage <code>6769396161</code> · Felveria <code>6784058421</code></td><td class="num">G53 / G64 / G95</td><td class="num">3 / 1 / 2</td><td class="num">89 / 0 / 2</td></tr>
+<tr><td class="num">3</td><td><b>录音硬件配套 + AI 转写</b></td><td><span class="tag t-gross">畅销</span></td><td>Plaud <code>6450364080</code></td><td class="num">G19</td><td class="num"><b>4</b></td><td class="num">1,050</td></tr>
+<tr><td class="num">4</td><td><b>短剧「发现层」聚合（非内容）</b></td><td><span class="tag t-free">免费</span> <span class="tag t-gross">畅销</span></td><td>BlinkDrama <code>6768593043</code></td><td class="num">F5 · G27</td><td class="num"><b>6</b></td><td class="num">2,591</td></tr>
+<tr><td class="num">5</td><td><b>IPTV / M3U 播放器</b></td><td><span class="tag t-free">免费</span> <span class="tag t-gross">畅销</span></td><td>CarTV - M3U IPTV Player <code>6800211040</code></td><td class="num">F42 · G94</td><td class="num">3</td><td class="num">141</td></tr>
+<tr><td class="num">6</td><td><b>AI 影像生成器</b></td><td><span class="tag t-free">免费</span> <span class="tag t-gross">畅销</span></td><td>Shots: Photo &amp; Video Generator <code>6745820631</code></td><td class="num">F31 · G58</td><td class="num">2</td><td class="num">3,039</td></tr>
+<tr><td class="num">7</td><td><b>通用 AI 助手聚合</b></td><td><span class="tag t-free">免费</span> <span class="tag t-gross">畅销</span></td><td>Genora AI Chat Bot <code>6741363138</code></td><td class="num">F48 · G44</td><td class="num">3</td><td class="num">1,352</td></tr>
+<tr><td class="num">8</td><td><b>反向音频 / 唱歌玩法</b></td><td><span class="tag t-free">免费</span></td><td>Reverse Audio: Sing Fun <code>6754755473</code></td><td class="num">F21</td><td class="num">2</td><td class="num">1,533</td></tr>
+<tr><td class="num">9</td><td><b>影视资源浏览器</b> <span class="tag t-risk">高版权风险</span></td><td><span class="tag t-free">免费</span></td><td>Movie Box <code>6793054307</code>（单人开发）</td><td class="num"><b>F11</b></td><td class="num">3</td><td class="num">144</td></tr>
+<tr><td class="num">10</td><td><b>欧洲餐食计划</b></td><td><span class="tag t-free">免费</span></td><td>mise – Essensplaner <code>6777471316</code></td><td class="num">F31</td><td class="num">1 (DE)</td><td class="num">1,670</td></tr>
+</tbody>
+</table>
+<p class="mono">F = 免费总榜最高名次，G = 畅销总榜最高名次，「国」= 出现在该榜的国家数。全部为 2026-11-03 单日快照实测。</p>
+
+<h2><span class="n">03</span>为什么是这 10 个</h2>
+
+<div class="card">
+  <h4>1 · AI 陪伴 / 角色聊天 <span class="tag t-gross" style="vertical-align:2px">最该做的一条</span></h4>
+  <div class="meta"><b>WHIF: Romance AI Chat</b> <code>6753713932</code> · bunkerkids · 畅销 G38 · 1,652 评 · 2025-10-29
+  &nbsp;|&nbsp; <b>Amar</b> <code>6746920883</code> G54 · 2 国 · 1,085 评 &nbsp;|&nbsp;
+  <b>YFan</b> <code>6755224649</code> G75 &nbsp;|&nbsp; <b>Peach</b> <code>6781126648</code> G87 &nbsp;|&nbsp; <b>MochiChat</b> <code>6760747498</code> G65 · 2 国</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>畅销榜 G38–G87 之间<b>同时挤进 5 个 2025-09 之后上架的新产品</b>，且开发者全不是大厂（bunkerkids、HELLOSPACE、TARHAN、1CREATORS、跃动引擎）。这是畅销榜上唯一「小团队批量进入」的品类。</dd>
+    <dt>为什么强</dt><dd>订阅制，客单价按年算；内容是 LLM 生成，<b>没有版权成本也没有版权风险</b>；不需要买量到百万级，靠小众情感需求就能撑起 G50 左右的位置。这三条正好避开了免费榜/畅销榜的三大准入壁垒。</dd>
+    <dt>与你的关系</dt><dd>你在 agent-hub 上做的情感陪伴框架、人格系统、场景一致性、召回机制，<b>是这条赛道上最稀缺的能力</b>。榜上这 5 个产品的评价普遍集中在「角色崩人设」「忘记前文」——正是你已经解决过的问题。</dd>
+    <dt>风险</dt><dd>App Store 对「AI 伴侣」审核趋严，需明确年龄分级与内容边界；国内主体上架海外需注意合规声明。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>2 · AI 互动故事 / 视觉小说</h4>
+  <div class="meta"><b>Whispy AI: Create Your Story</b> <code>6770413766</code> · NEXBASE TECH · 畅销 G53 · <b>3 国</b> · 89 评 · 2026-09-01
+  &nbsp;|&nbsp; <b>VerseVoyage</b> <code>6769396161</code> G64 &nbsp;|&nbsp; <b>Felveria</b> <code>6784058421</code> G95 · 2 国</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>Whispy 上架<b>仅 2 个月</b>就进 3 国畅销榜 G53。同月还有 VerseVoyage、Felveria 两个同类跟进。</dd>
+    <dt>为什么强</dt><dd>它是短剧的「零版权替代」——观众要的是「追更的爽感」，不一定是真人拍摄。AI 生成分镜 + 文字互动，把短剧的内容成本砍到接近零，同时吃到了同一批用户。短剧在畅销榜前 25 占了十几个位置（DramaBox 16 国 G8、NetShort 15 国 G8、DramaWave 14 国 G5），说明这个需求池极大。</dd>
+    <dt>风险</dt><dd>留存难做（故事消费完就走）；素材生成成本会随用户量线性上升，需控制免费额度。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>3 · 录音硬件配套 + AI 转写</h4>
+  <div class="meta"><b>Plaud: Companheiro de trabalho</b> <code>6450364080</code> · PLAUD LLC · 畅销 <b>G19</b> · <b>4 国</b> · 1,050 评</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>一个<b>硬件厂商的配套 App</b>，靠 4 国畅销榜 G19 站住位置。评分数 1,050 说明真实用户在持续付费（订阅转写服务）。</dd>
+    <dt>为什么重要</dt><dd>它替我做了一次交叉验证：上一版我推的「Apple Watch 全天录音」方向，其付费意愿<b>在畅销榜层面是被证实过的</b>——只不过 Plaud 走的是卖硬件（$100+ 挂件）的路。而 Apple Watch 是用户已经拥有的硬件，同样需求可以用纯软件承接。</dd>
+    <dt>切入</dt><dd>不做硬件，做「手表即录音笔」：watchOS 后台长录 + 端上转写 + 结构化整理。榜上同类竞品 WristMemo 只有 2.5★，改进空间明确。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>4 · 短剧「发现层」聚合（不做内容）</h4>
+  <div class="meta"><b>BlinkDrama - Short Dramas</b> <code>6768593043</code> · Atlas Ventures · <b>免费 F5 · 畅销 G27</b> · <b>6 国</b> · 2,591 评 · 2026-05-29</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd><b>本轮最快的新玩家</b>：2026-05-29 上架，5 个月做到 6 国畅销榜 G27、免费榜 F5，评分数还只有 2,591（同榜的 DramaBox 是 485、NetShort 是 60,886——说明还在爬坡）。</dd>
+    <dt>结构性机会</dt><dd>现在的短剧格局是 <b>DramaBox / NetShort / DramaWave / ReelShort / GoodShort / FlickReels / ShortMax / MoboReels 八家混战</b>，用户同时装 3–6 个 App。没有任何一个做「跨平台追剧管理」——哪个剧在哪家、看到第几集、什么时候更新，全靠脑子记。</dd>
+    <dt>可进入方式</dt><dd>做<b>追剧管理器</b>而不是短剧平台：跨 App 的剧集索引 + 进度同步 + 上新提醒 + 口碑榜。零版权（只索引元数据、只做跳转），但直接吃 8 家平台买量带来的用户红利。</dd>
+    <dt>风险</dt><dd>平台方可能封跳转；元数据抓取有法律灰区，需只做公开信息索引。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>5 · IPTV / M3U 播放器</h4>
+  <div class="meta"><b>CarTV - M3U IPTV Player &amp; Cast</b> <code>6800211040</code> · Lyntra Technology Ltd · <b>免费 F42 · 畅销 G94</b> · 3 国 · 仅 141 评 · 2026-08-16</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>上线 2 个半月，<b>同时站上免费榜和畅销榜</b>，评分数才 141——典型的「产品还没起量但变现已经跑通」。</dd>
+    <dt>为什么可进</dt><dd>播放器本身是合法工具：<b>源（订阅地址）由用户自己提供</b>，App 只负责解码与投屏。它没有内容库里最重的版权包袱，却能吃到 IPTV 用户的付费。3 国上榜也说明不是单点需求。</dd>
+    <dt>风险</dt><dd>App Store 对此类播放器审核敏感，必须在文案与引导上彻底切断「自带源」的暗示；各市场对 IPTV 的法规差异大。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>6 · AI 影像生成器</h4>
+  <div class="meta"><b>Shots: Photo &amp; Video Generator</b> <code>6745820631</code> · DeePix AI · <b>免费 F31 · 畅销 G58</b> · 2 国 · 3,039 评
+  &nbsp;|&nbsp; <b>Chromagraph Camera</b> <code>6803329435</code> 畅销 G71 + 付费榜 <b>17 国 best 2</b></div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>Shots 双榜 2 国，3,039 评论说明已有稳定用户盘子。Chromagraph 是本轮唯一同时上了畅销榜（G71）和付费榜（17 国 best 2）的产品——<b>它是「付费榜物种也能长成畅销榜物种」的唯一实证</b>。</dd>
+    <dt>为什么可进</dt><dd>AI 影像的成本随模型降价持续下降，而用户付费意愿已被验证（G58 的位置意味着月流水级别可观）。</dd>
+    <dt>风险</dt><dd>算力成本与免费额度是最难的设计题；同赛道极其拥挤。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>7 · 通用 AI 助手聚合</h4>
+  <div class="meta"><b>Genora AI – Chat Bot Assistant</b> <code>6741363138</code> · MOBIWAYS LTD · <b>免费 F48 · 畅销 G44</b> · <b>3 国</b> · 1,352 评</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>免费榜和畅销榜双榜、跨 3 国 —— 在免费榜里这是<b>极少数非游戏、非牌照、非版权的多国产品</b>。</dd>
+    <dt>为什么可进</dt><dd>纯套壳 + 订阅，工程成本最低。能站住 G44 说明用户为「一个入口用多个模型」付费。</dd>
+    <dt>风险</dt><dd>壁垒最低、随时被平台方（模型厂商自建 App）清场；Grok 已在 14 国畅销榜 G13，Apple/OpenAI 的官方 App 随时收口。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>8 · 反向音频 / 唱歌玩法</h4>
+  <div class="meta"><b>Reverse Audio: Sing Fun</b> <code>6754755473</code> · VarMeta · 免费 <b>F21</b> · 2 国 · 1,533 评 · 2025-10-31</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>免费榜 F21、跨 2 国、1,533 评论，开发者是个人（VarMeta）。在「免费榜几乎被游戏和牌照类占死」的前提下，这是<b>极少数纯玩法型非游戏产品</b>。</dd>
+    <dt>为什么可进</dt><dd>内容是<b>用户自己唱的</b>，零版权；玩法新鲜（反向播放 + 跟唱），短视频传播天然。UI 极简，1 人 2 周可做。</dd>
+    <dt>风险</dt><dd>玩法型产品生命周期短，容易火一波就掉；需要有第二次玩法迭代。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>9 · 影视资源浏览器 <span class="tag t-risk" style="vertical-align:2px">高版权风险，仅供观察</span></h4>
+  <div class="meta"><b>Movie Box : Movies &amp; TV Series</b> <code>6793054307</code> · <b>Rayyan Ansari（单人）</b> · 免费 <b>F11</b> · 3 国 · 仅 144 评 · 2026-07-30</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>一个<b>个人开发者</b>、上架 3 个月、评分数只有 144，就把产品做到了 3 国免费榜 <b>F11</b>。这是本轮「单人体量 × 榜位」比值最高的样本。</dd>
+    <dt>为什么列进来</dt><dd>它证明了一件事：<b>在小市场（BR / EG / NG 等），免费榜前 20 的位置远比美区容易拿</b>，一个人三个国家 F11 是可能的。这个「市场选择」的结论比产品本身有价值。</dd>
+    <dt>为什么不建议做</dt><dd>影视聚合是明确的版权侵权高风险区，随时被下架、随时被诉。列在这里只作「小市场免费榜可拿位」的证据，不作为方向推荐。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h4>10 · 欧洲餐食计划</h4>
+  <div class="meta"><b>mise – Essensplaner</b> <code>6777471316</code> · TEGS LABS LTD · 免费 F31（德国） · 1,670 评 · 2026-06-10</div>
+  <dl class="kv">
+    <dt>榜上证据</dt><dd>德语区免费榜 F31、1,670 评论，上架 5 个月。属于「本地化深耕型」产品——只做德国，但做得够深。</dd>
+    <dt>为什么可进</dt><dd>餐食计划（备餐 + 采购清单 + 营养）是<b>无版权、无牌照、可纯软件实现</b>的刚需，且德语区付费能力高。同类逻辑可复制到北欧、荷兰、日本。</dd>
+    <dt>风险</dt><dd>本地化成本高（食材库、计量单位、超市对接）；单国天花板明确。</dd>
+  </dl>
+</div>
+
+<h2><span class="n">04</span>如果你只做一件事</h2>
+<div class="box ok">
+  <h4>做 AI 陪伴，而且是带着 agent-hub 的能力去做</h4>
+  <p>理由不是「榜上热」，而是<b>它是唯一同时满足下面四条的品类</b>：</p>
+  <ul>
+    <li><b>畅销榜验证了收入</b>：G38–G87 挤着 5 个 2025 年后上架的新玩家，全不是大厂</li>
+    <li><b>没有准入壁垒</b>：不需要牌照（不像 VPN）、不需要版权（不像短剧）、不需要本地资质（不像银行）</li>
+    <li><b>没有资本壁垒</b>：不需要百万级买量，靠细分情感需求就能到 G50 附近</li>
+    <li><b>你的能力正好是它的核心难点</b>：角色一致性、长程记忆、场景召回——榜上产品被差评骂的就是这三件事，而你在 agent-hub 里已经解决过</li>
+  </ul>
+  <p>次选是 <b>AI 互动故事</b>（同一条技术栈，内容成本更低，但留存更难）与 <b>Watch 全天录音</b>
+  （Plaud 用 4 国 G19 证明付费成立，而 Apple Watch 是用户已经拥有的硬件）。</p>
+</div>
+
+<h2><span class="n">05</span>口径与局限</h2>
+<ul>
+<li><b>免费榜/畅销榜的「榜位」≠ 绝对量</b>。畅销榜是收入排名的相对值；同一 G50，在 US 和 NG 是天壤之别。本报告只用于判断<b>品类是否成立</b>，不用于估算收入。</li>
+<li><b>「国家数」是当日出现在几个国家榜内</b>，不是上架地区数。1 国上榜 ≠ 只在一个国家可售。</li>
+<li><b>免费榜新进入者统计只有 3 个时点</b>（10-04 / 10-19 / 11-03）。受 2 核机 I/O 限制，没有逐日扫 30 天；结论方向可靠，但具体数字会随口径变。</li>
+<li><b>大厂过滤是关键词匹配</b>，可能漏判（例如某些母公司名与产品名不同）。名单里每条都人工核对过开发者名。</li>
+<li><b>上一版报告仍然有效</b>，但它回答的是另一个问题——「一个人靠产品力能立刻做出来的东西」。本版回答的是「钱和量在哪」。两份要合起来看。</li>
+</ul>
+
+<div class="foot">
+数据源：appstore-tracker · 2026-11-03 全量快照（17 国 × 3 榜 / 51 段 / 2981 App）+ 2026-10-04、10-19 对照快照。
+AppID 可在 <code>https://www.qimai.cn/app/baseinfo/appid/&lt;id&gt;/country/us</code> 复核。生成于 2026-11-03。
+</div>
+
+</div></body></html>

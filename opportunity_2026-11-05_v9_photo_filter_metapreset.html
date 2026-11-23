@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>相机滤镜原理 · 元滤镜可行性 · 拍照辅助需求包全景</title>
+<style>
+:root{
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1c2128; --line:#30363d;
+  --tx:#e6edf3; --tx2:#9198a1; --tx3:#6e7681;
+  --grn:#3fb950; --red:#f85149; --amber:#d29922; --blue:#58a6ff; --pur:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue",sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 28px 100px}
+header{border-bottom:1px solid var(--line);padding-bottom:32px;margin-bottom:44px}
+.kicker{font-size:12px;letter-spacing:.18em;color:var(--tx3);text-transform:uppercase;margin-bottom:14px}
+h1{font-size:36px;font-weight:650;letter-spacing:-.02em;margin-bottom:14px;line-height:1.25}
+.sub{color:var(--tx2);font-size:15px}
+.meta{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:12px;padding:4px 11px;border-radius:20px;background:var(--bg3);color:var(--tx2);border:1px solid var(--line)}
+.tag.hot{background:rgba(248,81,73,.13);color:#ff9d96;border-color:rgba(248,81,73,.3)}
+.tag.ok{background:rgba(63,185,80,.13);color:#7ee787;border-color:rgba(63,185,80,.3)}
+.tag.warn{background:rgba(210,153,34,.13);color:#e3b341;border-color:rgba(210,153,34,.3)}
+h2{font-size:25px;font-weight:620;margin:56px 0 8px;letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+h2 .num{font-size:13px;color:var(--tx3);font-weight:400;font-family:ui-monospace,monospace}
+h3{font-size:18px;font-weight:600;margin:32px 0 12px;color:#f0f6fc}
+p{color:var(--tx2);margin-bottom:14px}
+p strong,li strong{color:var(--tx);font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em;background:var(--bg3);padding:2px 6px;border-radius:4px;color:#a5d6ff}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin:22px 0}
+.card.warn{border-left:3px solid var(--amber)}
+.card.bad{border-left:3px solid var(--red)}
+.card.good{border-left:3px solid var(--grn)}
+.card.info{border-left:3px solid var(--blue)}
+.card h4{font-size:15px;font-weight:620;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13.5px}
+th{text-align:left;padding:11px 12px;background:var(--bg3);color:var(--tx2);font-weight:600;font-size:12px;letter-spacing:.04em;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid rgba(48,54,61,.55);vertical-align:top}
+tr:hover td{background:rgba(255,255,255,.02)}
+.num-c{font-family:ui-monospace,monospace;text-align:right;white-space:nowrap}
+.win{color:#7ee787;font-weight:600}.sea{color:#ff9d96}.mid{color:#e3b341}.dim{color:var(--tx3)}
+ul,ol{margin:12px 0 16px 22px;color:var(--tx2)}
+li{margin-bottom:8px}
+.pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:5px;font-weight:600}
+.pill.win{background:rgba(63,185,80,.15);color:#7ee787}
+.pill.sea{background:rgba(248,81,73,.15);color:#ff9d96}
+.pill.mid{background:rgba(210,153,34,.15);color:#e3b341}
+.pill.new{background:rgba(88,166,255,.15);color:#79c0ff}
+.grid{display:grid;gap:16px;margin:20px 0}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:860px){.g2,.g3{grid-template-columns:1fr}}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.stat .v{font-size:26px;font-weight:660;font-family:ui-monospace,monospace;letter-spacing:-.02em;margin-bottom:4px}
+.stat .l{font-size:12.5px;color:var(--tx2);line-height:1.5}
+.stat .d{font-size:11.5px;color:var(--tx3);margin-top:6px}
+hr{border:0;border-top:1px solid var(--line);margin:44px 0}
+.flow{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:20px;margin:18px 0;font-family:ui-monospace,monospace;font-size:12.5px;line-height:2;overflow-x:auto;white-space:pre}
+.quote{border-left:3px solid var(--blue);padding:6px 0 6px 18px;margin:16px 0;color:var(--tx2);font-size:14px;font-style:italic}
+.quote b{color:var(--tx);font-style:normal}
+.toc{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:18px 24px;margin:28px 0}
+.toc a{color:var(--tx2);text-decoration:none;font-size:13.5px;display:block;padding:4px 0}
+.toc a:hover{color:var(--blue)}
+footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);color:var(--tx3);font-size:12.5px}
+
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:start-->
+
+/* ── 专题页：断言 / 跟踪 / 节奏（第六轮新增）──────────────── */
+.tk { margin:14px 0 0; border:1px solid #e4e8f0; border-radius:12px;
+  background:#fff; overflow:hidden; }
+.tk-h { background:#f8f9fb; border-bottom:1px solid #e4e8f0; padding:11px 15px;
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.tk-h h3 { margin:0; font-size:15px; color:#364fbd; }
+.tk-h .tk-tag { font-size:11px; background:#eef2ff; color:#3b5bdb;
+  padding:2px 8px; border-radius:6px; }
+.tk-h .tk-rhythm { margin-left:auto; font-size:11px; color:#8a8f99; }
+.tk-b { padding:13px 15px; }
+.tk-row { display:grid; grid-template-columns:82px 1fr; gap:8px 12px;
+  font-size:13px; line-height:1.7; }
+.tk-row > b { color:#5b6b8a; font-weight:600; }
+.tk-claim { color:#1f2329; }
+.tk-metric { color:#343a40; }
+.tk-read { color:#5b636e; font-size:12.5px; }
+.tk-track { margin-top:11px; padding-top:11px; border-top:1px dashed #e4e8f0; }
+.tk-tstate { display:inline-block; padding:2px 9px; border-radius:7px;
+  font-size:12px; font-weight:600; }
+.tk-st-held { background:#e6fcf5; color:#0c8599; }
+.tk-st-strengthened { background:#e7f5ff; color:#1971c2; }
+.tk-st-refine { background:#fff4e6; color:#d9480f; }
+.tk-st-misread { background:#ffe3e3; color:#c92a2a; }
+.tk-st-unknown { background:#f1f3f5; color:#5b636e; }
+.tk-meta { font-size:11.5px; color:#8a8f99; margin-top:5px; }
+.tk-hist { margin-top:8px; font-size:12px; }
+.tk-hist li { margin:3px 0; color:#495057; }
+.tk-err { color:#c92a2a; font-size:12.5px; }
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:end-->
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">专题研究 · 滤镜原理与元滤镜可行性</div>
+  <h1>相机滤镜的原理，以及「元滤镜」到底能不能做</h1>
+  <div class="sub">附：拍照过程中的其他需求包全景 · 六国 68 天真实榜单数据</div>
+  <div class="meta">
+    <span class="tag hot">结论：元滤镜别做</span>
+    <span class="tag ok">真空白在拍摄现场辅助</span>
+    <span class="tag warn">制作层与分发层均已被占满</span>
+    <span class="tag">数据：六国 1,482 份快照 · 非游戏池 2,216</span>
+  </div>
+</header>
+
+<div class="toc">
+  <a href="#s1">01 · 相机滤镜的原理：3D LUT 到底是什么</a>
+  <a href="#s2">02 · 两条技术路线与「技术门槛已塌」</a>
+  <a href="#s3">03 · 元滤镜可行性判定：三层产业链逐层拆</a>
+  <a href="#s4">04 · 六国数据实测：拍照需求包全景</a>
+  <a href="#s5">05 · 一个反直觉的真相：为什么榜单上看不到这些需求</a>
+  <a href="#s6">06 · 结论与替代方向</a>
+  <a href="#s7">07 · 口径与局限</a>
+</div>
+
+<!-- ════ 01 ════ -->
+<h2 id="s1"><span class="num">01</span>相机滤镜的原理：3D LUT 到底是什么</h2>
+
+<p>先说结论：<b>相机滤镜（尤其是被叫做「电影感」「胶片感」的那些）本质是一张三维查找表（3D LUT）</b>，它的数学极其朴素，朴素到只有一句话——<b>把每个像素的 RGB 坐标映射到另一个 RGB 坐标</b>。</p>
+
+<h3>从 ISP 管线看滤镜坐在哪一环</h3>
+
+<p>相机传感器只记录光强，不理解颜色。图像要变成人眼看到的样子，必须经过一整条 ISP（Image Signal Processor）管线，滤镜只是这条管线的最后一两环：</p>
+
+<div class="flow">传感器 RAW
+   ↓ 黑电平校正 BLC / 镜头阴影校正 LSC
+   ↓ 白平衡 AWB（估计光源，缩放 RGB 三通道）
+   ↓ 色彩空间变换 CST（sensor RGB → ProPhoto RGB / XYZ）
+   ↓ ⭐ 3D LUT：颜色风格化（这一步 = 「滤镜」）
+   ↓ 1D LUT：色调映射 Tone Mapping（14bit 压到 8-10bit）
+   ↓ 降噪 / 锐化 / 局部对比
+   ↓ 输出 JPEG / HEIC / ProPhoto</div>
+
+<div class="card info">
+  <h4>为什么必须是 3D 而不是 2D</h4>
+  <p>相机里最基础的颜色校正是 <b>CCM（Color Correction Matrix）</b>，一个线性的 3×3 矩阵。它能做基础校正，但<b>做不了局部风格调整</b>：</p>
+  <ul>
+    <li>CCM 是全局线性变换 → 想让天空更蓝，会连带把肤色也带偏</li>
+    <li>在 YUV 域做区间色彩映射（很多 ISP 的 color enhancement）→ 区间边界极难划定：选多了撞到别的颜色，选少了阴影和高光的肤色处理不到；处理多肤色工作量爆炸</li>
+  </ul>
+  <p><b>3D LUT 直接把 RGB 空间切成 n×n×n 个格子，每个格点存一个目标颜色</b>，因此可以分别控制高光 / 中间调 / 暗部，可以精确指定「肤色往这个方向偏」而不动天空。这就是为什么所有认真做的调色都要 3D LUT。</p>
+</div>
+
+<h3>节点数决定成败</h3>
+
+<table>
+<thead><tr><th>网格</th><th class="num-c">文件大小</th><th>精度</th><th>适用</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>17×17×17</td><td class="num-c">~100 KB</td><td class="sea">低，易出色带</td><td>机载监视器（Atomos / SmallHD）</td><td class="dim">仅监看，不建议售卖</td></tr>
+<tr><td><b>33×33×33</b></td><td class="num-c">~1.2 MB</td><td class="win">高，渐变连续</td><td>Premiere / DaVinci / FCPX / CapCut / Photoshop</td><td class="win">售卖的黄金标准</td></tr>
+<tr><td>65×65×65</td><td class="num-c">~9.5 MB</td><td class="win">超高</td><td>DaVinci Resolve Studio / Baselight</td><td class="dim">高阶调色师母版</td></tr>
+</tbody>
+</table>
+
+<div class="card warn">
+  <h4>⚠️ 卖滤镜的技术红线</h4>
+  <p><b>.cube 文件不能包含任何空间或时间效果</b>——降噪、局部窗口（power window）、光晕（halation）、暗角（vignette）、颗粒（grain）、锐化。导出的 LUT 要么让软件报错，要么产生灾难性伪影。</p>
+  <p>正确做法：在 <b>DaVinci Resolve 的 YRGB（非色彩管理）</b> 新建工程，只用 primary wheels + RGB curves + color warper 构建色彩，之后再生成 LUT。</p>
+  <p class="dim" style="font-size:13px">颗粒感是滤镜的灵魂，但它<b>不能</b>进 LUT——只能作为叠加层单独给。这是「元滤镜」产品必须处理的第一个技术细节。</p>
+</div>
+
+<h3>一个反直觉的事实：滤镜不是「风格」，是「约束」</h3>
+
+<p>相机厂商的 picture style（富士 Astia / Velvia、Classic Chrome）本质上也是 3D LUT。但它们由一组「<b>golden eye</b>」专家手工调校，且<b>按地区卖不同的色彩</b>——同一台相机在亚洲和南美市场的出厂色彩就偏鲜艳。<b>这是一个被低估的商业事实：色彩风格本身是被本地市场分割的商品。</b></p>
+
+<hr>
+
+<!-- ════ 02 ════ -->
+<h2 id="s2"><span class="num">02</span>两条技术路线，与「技术门槛已塌」</h2>
+
+<h3>路线 A：参考图 / 文字提示 → 直接生成 LUT（当前主流）</h3>
+
+<p>2026 年这条路线的代表成果是 <b>AceTone</b>（论文编号 2604.00530）：</p>
+
+<div class="card good">
+  <h4>🔬 AceTone 的做法与关键数字</h4>
+  <ul>
+    <li>用 <b>VQ-VAE</b> 把 3×33³ 的 LUT 向量压缩成 <b>64 个离散 token</b>（码本 256），重建保真度 <b>ΔE = 1.38</b>（人眼几乎不可辨）</li>
+    <li>在 <b>Qwen2.5-VL-3B</b> 基础上扩展 LUT token 词表，做生成式预训练，<b>直接预测 LUT token 序列</b></li>
+    <li>后训练用 <b>GRPO 强化学习</b>，奖励函数 = 色彩相似度（对 GT 的 ΔE）+ 美学分（DeQA 评估器）</li>
+    <li>数据集 AceTone-800K（80 万组 图/文/LUT 三元组）</li>
+    <li><b>推理速度约 1 秒/张</b>；LPIPS 相比既有方法提升最多 50%</li>
+  </ul>
+</div>
+
+<h3>路线 B：风格迁移模型 → 网格采样反推 LUT</h3>
+
+<p>传统做法：用一个风格迁移模型（或直接用开源的 DeepUPE / EnlightenGAN）把参考图风格化，然后往这个模型里灌入 33³ 个标准 RGB 网格点，收集输出、拟合出 LUT 矩阵。</p>
+
+<div class="flow">参考图 ──▶ 风格迁移模型 ──▶ 输出图像
+                                    │
+   输入 33³ 网格点 ─────────────────┤
+                                    ▼
+                            收集 35,937 个 (输入,输出) 对
+                                    ▼
+                            拟合 → .cube 矩阵</div>
+
+<div class="card warn">
+  <h4>⚠️ 这条路线的致命细节</h4>
+  <p><b>模型必须是逐像素、无状态的</b>。一旦模型里有任何全局操作（局部注意力、整图风格归一化、基于全图统计量的归一化），灌进去的网格点得到的映射<b>就不是一个合法的三维查找表</b>——因为它对同一个 RGB 值在不同上下文会给不同结果。</p>
+  <p class="dim" style="font-size:13px">这是很多「AI 转 LUT」工具出品的 LUT 套到不同素材上就崩的原因。<b>产品化时必须做「逐像素一致性自检」</b>：同一 RGB 值在两张不同图片上必须给出同一输出。</p>
+</div>
+
+<div class="card info">
+  <h4>💡 结论：技术门槛已经塌了</h4>
+  <p>「能不能用 AI 生成一个可用的 .cube 文件」<b>在 2026 年已经不是问题</b>。桌面端已经有一整排成熟工具：</p>
+  <ul>
+    <li><b>3D LUT Creator</b>（有 AI 辅助功能，从参考图生成 LUT）</li>
+    <li><b>Colourlab Ai</b>（直接集成进 Resolve / Premiere / FCPX，AI 跨机位跨场景匹配）</li>
+    <li><b>LUTBuilder.ai</b>（浏览器端，AI 生成 + 实时预览 + 协作 + 商店）</li>
+    <li><b>Look Designer</b>（偏艺术侧，AI 辅助构建自定义 look）</li>
+    <li>黑magic DaVinci Resolve 自带 AI 人脸识别 / 物体跟踪 / 色彩匹配</li>
+  </ul>
+  <p><b>所以护城河不可能建在「能不能生成」上。</b>只能建在：<b>(a) 风格品味与审美判断 · (b) 分发渠道 · (c) 结算与合规 · (d) 本地化审美</b>。</p>
+</div>
+
+<hr>
+
+<!-- ════ 03 ════ -->
+<h2 id="s3"><span class="num">03</span>元滤镜可行性判定：三层产业链逐层拆</h2>
+
+<p>「元滤镜」这个词可以指两种完全不同的东西，必须分开判定：</p>
+
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <h4 style="color:#ff9d96">解读 A：AI 帮人生成滤镜</h4>
+    <p style="font-size:13.5px">用户给参考图或一句话，AI 生成 .cube，可下载可售卖。</p>
+    <p style="font-size:13.5px"><b>判定：❌ 别做。</b></p>
+    <p style="font-size:13.5px">这一层就是「制作层」，桌面端专业工具和 SaaS 已经占满：3D LUT Creator / Colourlab Ai / LUTBuilder.ai / Look Designer / Resolve 内置 AI。<b>你能在手机上做的，他们都能在桌面上做得更好，且他们有专业用户群。</b></p>
+    <p style="font-size:13.5px">而且他们的商业模式已经跑通：LUTBuilder.ai 的定价是 Free / $5.99 / $14.99 / $29.99 每月——<b>「AI 生成 + 商店」已经是别人 2025 年就上线的产品形态。</b></p>
+  </div>
+  <div class="card" style="margin:0">
+    <h4 style="color:#e3b341">解读 B：让创作者在手机上卖出自己的滤镜</h4>
+    <p style="font-size:13.5px">手机端生成 + 一键上架 + 本地支付 + 自动结算给作者。</p>
+    <p style="font-size:13.5px"><b>判定：⚠️ 需求真实，但轮不到 App Store。</b></p>
+    <p style="font-size:13.5px">这个市场<b>已经极度拥挤且平台化</b>：Gumroad（10%/笔 + 自动处理 VAT 税务）、Etsy（$0.20 挂单 + 6.5% 交易费，SEO 流量大）、Creative Market（30% 抽成但用户愿付高价 $30–75）、Envato、Palify、LUTsMarket、TopCreators、Fungies…</p>
+    <p style="font-size:13.5px">这些平台已经提供了<b>「AI 生成 + 一键售卖 + 版权保护 + 自动交付 + 税务合规」全链条</b>——正是「元滤镜」想做的事。<b>你做的是它们的本地化版本，而它们的护城河是创作者关系网，不是技术。</b></p>
+  </div>
+</div>
+
+<h3>市场有多拥挤？直接看数字</h3>
+
+<table>
+<thead><tr><th>平台</th><th>抽成</th><th>核心价值</th><th>定价锚点</th></tr></thead>
+<tbody>
+<tr><td>Gumroad</td><td class="num-c">10% + 支付</td><td>极简，<b>自动处理 VAT / 税务合规</b>，创作者受众</td><td>单个 LUT $5–10</td></tr>
+<tr><td>Etsy</td><td class="num-c">$0.20 + 6.5%</td><td><b>SEO 流量最大</b>（买家搜 "LUTs for Premiere Pro"）</td><td>3–5 个包 $15–25</td></tr>
+<tr><td>Creative Market</td><td class="num-c">30%</td><td>策展机制，<b>用户愿付溢价</b></td><td>$30–75</td></tr>
+<tr><td>自建站</td><td class="num-c">2.9% + $0.30</td><td>利润最高，但要自己解决流量</td><td>—</td></tr>
+<tr><td colspan="4" style="color:var(--tx3)">行业公开口径：创作者卖 LUT 月收入 <b>$500–$5,000+</b>；一个 $25 的包月销 40 份 ≈ <b>$1,000</b> 被动收入；免费→付费转化率通常 <b>2–7%</b>。</td></tr>
+</tbody>
+</table>
+
+<div class="card bad">
+  <h4>🚫 三个致命否决理由</h4>
+  <ol>
+    <li><b>供给端不需要你。</b>创作者已经有 Gumroad / Etsy，卖滤镜是<b>创作者已有工作流</b>的延伸，不需要一个 App Store App 来分发。App Store 的分发价值对「数字资产售卖」几乎为零——因为<b>买滤镜的人不在 App Store 里搜滤镜</b>，他们在 TikTok 看到 before/after，然后去 Gumroad 买。</li>
+    <li><b>App Store 无法承载数字商品分发的结算复杂度。</b>Apple 的 <b>IAP 必须抽成 30%</b>（且数字内容必须走 IAP，无法规避）；跨境创作者结算还要处理各国增值税、汇率、税务身份。<b>创作者不会为了多给你 30% 而把自己的客户导到一个 App 里。</b></li>
+    <li><b>你在跟平台抢创作者关系，而不是跟工具抢功能。</b>而平台（Etsy/Gumroad）的创作者关系是<b>他们的商家后台 + 搜索流量 + 买家信任</b>，不是 App Store 的搜索结果。</li>
+  </ol>
+</div>
+
+<div class="card good">
+  <h4>✅ 唯一还有缝隙的版本</h4>
+  <p>如果一定要在「元滤镜」里找一个能做的，缝隙在这：</p>
+  <ul>
+    <li><b>本地化审美</b>：印尼/越南/巴西/印度的「本地肤色偏好 + 本地节日色 + 本地建筑/街景色温」——六国的创作者在卖「适合本地人肤质的胶片色」。这是<b>大平台的策展机制天然覆盖不到</b>的（Etsy 上「Indonesian skin tone film preset」这种品类没人做）。</li>
+    <li><b>手机端的一键套用</b>：滤镜的最终消费场景是<b>手机上拍完即套</b>，不是导进 Resolve。做「手机实时套用 + 风格来自创作者」<b>不是售卖，是消费</b>——绕开了 IAP 分成的争议，也避开了与 Gumroad 的正面竞争。</li>
+  </ul>
+  <p><b>但注意：</b>这两个版本的护城河都不在「元滤镜」这个词上，而在「本地审美数据」和「消费端入口」。<b>也就是说，做着做着，它就变成第六版那个结论了——AI 不是壁垒，本地数据才是。</b></p>
+</div>
+
+<hr>
+
+<!-- ════ 04 ════ -->
+<h2 id="s4"><span class="num">04</span>六国数据实测：拍照需求包全景</h2>
+
+<p>你提到的「水印、去路人等」，我用六国 68 天真实榜单做了一次全景扫描（2216 个非游戏 App，18 类需求包）：</p>
+
+<div class="card warn">
+  <h4>⚠️ 本轮口径修正（复核后重跑，先看这个再看表）</h4>
+  <p>第一版扫描有 <b>6 处正则/口径缺陷</b>，会把结论带偏，已全部修掉再重跑：</p>
+  <table style="margin-bottom:6px">
+  <thead><tr><th>缺陷</th><th>现象</th><th>修法</th></tr></thead>
+  <tbody>
+  <tr><td><b>watermark 语义两极未拆</b></td><td>越南剪辑 App 写「Free with No Watermark」被算成水印工具 → 单池 209 万评撑起全格 <b>97%</b></td><td>拆成「添加水印」/「去水印」两格，只认 add/custom watermark 语义</td></tr>
+  <tr><td><code>r移除.*路人</code></td><td>原始字符串前缀 <code>r</code> 被当字面量 → 中文永远匹配不到</td><td>去掉多余 <code>r</code>，并补 inpaint / object remover / photobomber 等主流写法</td></tr>
+  <tr><td><code>\bwink\b</code></td><td>误杀「Wink: Video Enhancer &amp; Editor」（<b>38.5 万评</b>，真实摄影工具）</td><td>删除该 token</td></tr>
+  <tr><td><code>metro</code></td><td>误杀 Tunable / SimpleTick（Metronome 节奏器）→ 被判成滤镜工具</td><td>改为 <code>\bmetro\b</code></td></tr>
+  <tr><td>BRAND 排除查 desc</td><td>desc 里的 instagram/whatsapp 多为「分享到…」噪音 → 误杀 SCRL 拼贴画、filmhwa 滤镜</td><td>改为查 <code>name + dev</code></td></tr>
+  <tr><td><code>filter</code> 无词边界</td><td>X 的文案「raw and unfiltered」被判成滤镜工具（<b>93 万评</b>）</td><td>加 <code>(?&lt;!un)</code> 等前后否定</td></tr>
+  </tbody>
+  </table>
+  <p style="margin-bottom:0"><b>影响最大的一处是「水印 / 品牌标注」：从 8 池 / 215 万评 / 机会分 161 万 → 修正为 4 池 / 3.0 万评 / 机会分 3.0 万，缩水 98.6%。</b>旧数字里的「机会分 161 万、25% AI 渗透」是一个由单个污染产品撑起的假象，若据此立项会直接跑偏。</p>
+</div>
+
+<table>
+<thead><tr><th>需求包</th><th class="num-c">池</th><th class="num-c">已 AI</th><th class="num-c">渗透</th><th class="num-c">累计评测</th><th class="num-c">机会分</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>去水印</td><td class="num-c">3</td><td class="num-c">2</td><td class="num-c sea">66.7%</td><td class="num-c">2,121,784</td><td class="num-c dim">707,261</td><td><span class="pill sea">✕ 红海</span></td></tr>
+<tr><td>滤镜预设（消费端·广义）</td><td class="num-c">43</td><td class="num-c">11</td><td class="num-c mid">25.6%</td><td class="num-c">668,801</td><td class="num-c">497,712</td><td><span class="pill sea">大厂占位</span></td></tr>
+<tr><td>画质修复 / 放大</td><td class="num-c">5</td><td class="num-c">3</td><td class="num-c sea">60.0%</td><td class="num-c">478,489</td><td class="num-c">191,395</td><td><span class="pill sea">✕ 红海</span></td></tr>
+<tr><td>拼贴画 / 手动拼贴</td><td class="num-c">3</td><td class="num-c">0</td><td class="num-c win">0.0%</td><td class="num-c">66,605</td><td class="num-c">66,605</td><td><span class="pill mid">~ 中位</span></td></tr>
+<tr><td>拼图 / 长图 / 排版</td><td class="num-c">1</td><td class="num-c">0</td><td class="num-c win">0.0%</td><td class="num-c">66,552</td><td class="num-c">66,552</td><td><span class="pill mid">~ 中位</span></td></tr>
+<tr><td>去路人 / 去物体</td><td class="num-c">2</td><td class="num-c">1</td><td class="num-c mid">50.0%</td><td class="num-c">93,443</td><td class="num-c">46,721</td><td><span class="pill sea">被吸收</span></td></tr>
+<tr><td><b>水印 / 品牌标注</b></td><td class="num-c">4</td><td class="num-c">0</td><td class="num-c win">0.0%</td><td class="num-c">29,960</td><td class="num-c">29,960</td><td><span class="pill new">★ 修正后真空白</span></td></tr>
+<tr><td>滤镜预设（消费端·色彩）</td><td class="num-c">8</td><td class="num-c">1</td><td class="num-c win">12.5%</td><td class="num-c">2,338</td><td class="num-c">2,045</td><td><span class="pill mid">体量小</span></td></tr>
+<tr><td>去背景 / 抠图</td><td class="num-c">2</td><td class="num-c">2</td><td class="num-c sea">100%</td><td class="num-c">251,916</td><td class="num-c">0</td><td><span class="pill sea">✕ 红海</span></td></tr>
+<tr><td>老照片修复 / 上色</td><td class="num-c">1</td><td class="num-c">1</td><td class="num-c sea">100%</td><td class="num-c">384,502</td><td class="num-c">0</td><td><span class="pill sea">被吸收</span></td></tr>
+<tr><td>美颜 / 磨皮 / 瘦脸</td><td class="num-c">1</td><td class="num-c">1</td><td class="num-c sea">100%</td><td class="num-c">132,577</td><td class="num-c">0</td><td><span class="pill sea">✕ 红海</span></td></tr>
+<tr><td>色彩管理 / 校色</td><td class="num-c">1</td><td class="num-c">1</td><td class="num-c sea">100%</td><td class="num-c">12</td><td class="num-c">0</td><td><span class="pill mid">体量小</span></td></tr>
+<tr><td><b>LUT / 预设制作与售卖</b></td><td class="num-c">2</td><td class="num-c">0</td><td class="num-c">-</td><td class="num-c">2</td><td class="num-c">2</td><td><span class="pill new">★ 零独立产品</span></td></tr>
+<tr><td><b>批量处理 / 调色管线</b></td><td class="num-c">0</td><td class="num-c">0</td><td class="num-c">-</td><td class="num-c">0</td><td class="num-c">0</td><td><span class="pill new">★ 零独立产品</span></td></tr>
+<tr><td><b>客户交付 / 选片</b></td><td class="num-c">0</td><td class="num-c">0</td><td class="num-c">-</td><td class="num-c">0</td><td class="num-c">0</td><td><span class="pill new">★ 零独立产品</span></td></tr>
+<tr><td>版权 / 水印溯源</td><td class="num-c">3</td><td class="num-c">0</td><td class="num-c win">0.0%</td><td class="num-c">5</td><td class="num-c">5</td><td><span class="pill mid">体量小</span></td></tr>
+<tr><td>构图 / 水平仪辅助</td><td class="num-c">1</td><td class="num-c">0</td><td class="num-c">0.0%</td><td class="num-c">0</td><td class="num-c">0</td><td><span class="pill mid">体量小</span></td></tr>
+</tbody>
+</table>
+
+<div class="card good">
+  <h4>⭐ 最有价值的一行：「LUT / 预设制作与售卖」= 0 个独立产品</h4>
+  <p>六国 68 天、2216 个非游戏 App 的榜单上，<b>没有任何一个独立产品在做「制作并售卖滤镜预设」这件事</b>。加上「批量处理/调色管线」「客户交付/选片」也都是 0。</p>
+  <p>但这<b>不能</b>解读成「机会巨大」——真实原因是：<b>这类产品根本不在 App Store 上卖</b>。它们在 Gumroad、Etsy、Creative Market、Envato 上，在 Patreon，在创作者自己的 Notion 页面。<b>App Store 的零供给，是分发渠道错配的结果，不是需求空白。</b></p>
+  <p><b>这条数据反而是最强的否决证据之一</b>——它证明了这个品类的心智完全不在移动端。</p>
+</div>
+
+<div class="card warn">
+  <h4>🔎 修正后的真空白：两个格子，但都不是「拍照 App」</h4>
+  <p><b>① 「水印 / 品牌标注」4 池 / 3.0 万评 / <b>0% AI 渗透</b></b> —— 头部是 <code>Timestamp Camera Basic</code>（印尼，29,762 评），另外 <code>eZy Watermark Photos</code>、<code>Timestamp Camera Pro</code>、<code>TimeFix Camera Pro–Watermark</code> 全部是<b>中国开发者做印尼/越南市场</b>的产品。<b>形态是「相机 + 时间/GPS 水印」，不是滤镜。</b></p>
+  <p><b>② 「拼贴画 / 手动拼贴」3 池 / 6.7 万评 / <b>0% AI 渗透</b></b> —— 头部 <code>SCRL: Photo Collage Maker</code>（6.7 万评，零 AI），另两个是贴纸包。<b>这是纯手工拼贴，跟 AI 修图完全不重叠。</b></p>
+  <p>注意这两个格子的体量都远小于消费端滤镜（66.9 万评），<b>它们不是「大市场」，而是「小而干净」的切口</b>——AI 渗透 0% 意味着还没被 AI 洗牌，但也没有大厂盯着。</p>
+</div>
+
+<hr>
+
+<!-- ════ 05 ════ -->
+<h2 id="s5"><span class="num">05</span>一个反直觉的真相：为什么榜单上看不到这些需求</h2>
+
+<p>「去路人」在六国榜单上只有 <b>2 个产品</b>——一个 9.3 万评（Meitu，作为功能藏在修图 App 里）、一个 166 评（Image Eraser）。<b>没有任何一个产品是「专门做去路人」的。</b>但任何一个用过手机的人都知道去路人是刚需。<b>矛盾在哪里？</b></p>
+
+<div class="card bad">
+  <h4>🔴 因为这些功能被大厂吸收进了「AI 修图编辑器」</h4>
+  <table style="margin-bottom:0">
+  <thead><tr><th>被吸收的功能</th><th>宿主产品</th><th class="num-c">六国评测量</th></tr></thead>
+  <tbody>
+  <tr><td>去路人 / 去物体 / 去背景 / 扩图 / 改图内文字</td><td><b>Picsart IA</b>（PicsArt）</td><td class="num-c">251,915</td></tr>
+  <tr><td>视频增强 / 老照片修复 / 画质修复</td><td><b>Wink: Video Enhancer</b>（美图）</td><td class="num-c">384,502</td></tr>
+  <tr><td>美颜 / 磨皮 / 瘦脸</td><td><b>Persona: Beauty Camera</b></td><td class="num-c">132,577</td></tr>
+  <tr><td>AI 修图 + AR 滤镜 + 拼图</td><td><b>Meitu</b>（美图）</td><td class="num-c">93,277</td></tr>
+  <tr><td>AI 编辑全家桶</td><td><b>B612 AI Photo&amp;Video</b>（SNOW）</td><td class="num-c">228,353</td></tr>
+  <tr><td>全功能设计 + AI 视频</td><td><b>Canva</b></td><td class="num-c">691,230</td></tr>
+  <tr><td>拼图 / 拼贴画</td><td><b>SCRL: Photo Collage Maker</b></td><td class="num-c">66,552</td></tr>
+  </tbody>
+  </table>
+</div>
+
+<h3>更狠的一层：苹果已经把最基础的那个免费内置了</h3>
+
+<div class="card warn">
+  <h4>📱 iOS 18 的「清理工具（Clean Up）」</h4>
+  <p>苹果在 iOS 18.1 起，把<b>去路人 / 去物体</b>做成了系统相册的原生功能——<b>用 Apple Intelligence 在设备端识别并移除干扰物</b>，圈选或涂抹即可，背景由生成式模型补全，<b>完全免费</b>。</p>
+  <p>硬件门槛：<b>iPhone 15 Pro/Pro Max、全部 iPhone 16 系列、iPhone 17 系列</b>（需 8GB RAM）。欧盟需 iOS 18.4+；<b>中国大陆购买的设备有额外限制</b>。</p>
+  <p>对比：Google 的 Magic Eraser 需要 Google One 订阅（Pixel 之外），<b>苹果是免费的</b>。</p>
+  <p class="dim" style="font-size:13px">这一条基本封死了「去路人」独立 App 的生意——它在六国的手机渗透率正快速逼近 100%，而功能是系统级的、免费的、即时的。</p>
+</div>
+
+<div class="card info">
+  <h4>💡 这条结论的普适价值：怎么区分「榜单上没有」和「需求不存在」</h4>
+  <p>我这套扫描器有个天然盲区：<b>它只能看见在榜产品，看不见被平台吸收的功能</b>。所以每次扫完一个品类，必须问三个问题：</p>
+  <ol>
+    <li><b>宿主是谁？</b>去路人 → Picsart / Wink；滤镜 → Canva / Lightroom；拼图 → SCRL。宿主评测量级决定了这个功能的天花板。</li>
+    <li><b>操作系统给不给？</b>去路人 → iOS 18 给且免费；这个一票否决。</li>
+    <li><b>需求是「功能」还是「生意」？</b>去路人作为功能价值 10 亿，作为独立生意价值接近 0。<b>而「水印 / 外勤取证」既是功能也是生意</b>——因为它要跟甲方对账，系统相机给不了。</li>
+  </ol>
+</div>
+
+<hr>
+
+<!-- ════ 06 ════ -->
+<h2 id="s6"><span class="num">06</span>结论与替代方向</h2>
+
+<div class="grid g3">
+  <div class="stat">
+    <div class="v" style="color:#ff9d96">别做</div>
+    <div class="l">「元滤镜」= AI 生成 + 售卖滤镜</div>
+    <div class="d">制作层被 3D LUT Creator / Colourlab / LUTBuilder 占满；分发层被 Gumroad / Etsy / Envato 占满；且 App Store 抽 30% + 创作者不在 App Store 找滤镜。<b>三重否决。</b></div>
+  </div>
+  <div class="stat">
+    <div class="v" style="color:#e3b341">改造</div>
+    <div class="l">「拍照需求包」里未被 AI 兑现的</div>
+    <div class="d">外勤取证水印（9 池 49.6 万评 <b>0% AI</b>）· 水印/品牌标注（<b>4 池 3.0 万评 0% AI</b>，修正后）· 拼贴画（3 池 6.7 万评 0% AI）· 构图辅助</div>
+  </div>
+  <div class="stat">
+    <div class="v" style="color:#7ee787">已确立</div>
+    <div class="l">P0 印尼外勤取证 AI 记录员</div>
+    <div class="d">上一版已落地产品定义：工序清单 + 7 区块日报 + 三档订阅。本轮扫描<b>再次独立验证</b>该格子 0% AI 渗透、需求集中在印尼。</div>
+  </div>
+</div>
+
+<h3>「拍照需求包」完整清单：哪些能做，哪些不能</h3>
+
+<table>
+<thead><tr><th>需求包</th><th>独立生意可行性</th><th>判断依据</th></tr></thead>
+<tbody>
+<tr><td><b>拍摄现场辅助</b><br><span class="dim">外勤取证 / 时间地点水印 / 工序记录</span></td><td class="win">✅ 可做</td><td>0% AI 渗透 · 49.6 万评 · 需求集中在印尼越南 · <b>要跟甲方对账，系统相机给不了</b> · 大厂不做（碎片化行业）</td></tr>
+<tr><td><b>水印 / 品牌标注</b><br><span class="dim">含拼贴画 / 排版</span></td><td class="win">✅ 可做（偏工具）</td><td><b>4 池 3.0 万评、AI 渗透 0%</b>（修正口径后）· 头部是「相机 + 时间/GPS 水印」· 要避开 Canva / SCRL 的通用排版，<b>做垂直场景（施工/电商/婚庆/小商户）</b></td></tr>
+<tr><td>构图 / 水平仪辅助</td><td class="mid">⚠️ 小机会</td><td>零 AI 但也零评测量 · 系统相机已内置网格与水平仪 · <b>除非绑定专业场景，否则不值得</b></td></tr>
+<tr><td>滤镜预设（消费端）</td><td class="sea">✕ 不做</td><td>Canva 69 万 / Lightroom 12 万 / Meitu 9 万 · 且 VR / AR 滤镜是 Snap/X 的地盘</td></tr>
+<tr><td>去路人 / 去物体 / 扩图</td><td class="sea">✕ 不做</td><td><b>iOS 18 清理工具免费内置</b> · Picsart / Wink 已覆盖</td></tr>
+<tr><td>美颜 / 磨皮 / 瘦脸</td><td class="sea">✕ 不做</td><td>100% AI 渗透 · Persona / B612 / BeautyCam 占位 · 本地审美壁垒极高</td></tr>
+<tr><td>老照片修复 / 上色</td><td class="sea">✕ 不做</td><td>Wink 38.5 万评已吸收 · 属一次性需求，无复购</td></tr>
+<tr><td>去背景 / 抠图</td><td class="sea">✕ 不做</td><td>100% AI 渗透 · Picsart 占位</td></tr>
+<tr><td>LUT / 预设制作与售卖</td><td class="sea">✕ 不做</td><td><b>六国 68 天 0 个独立产品</b>（修正后确认 2 个各 1 评）· 零供给的真实原因是分发在站外 · 平台已提供全链条</td></tr>
+<tr><td>批量处理 / 调色管线</td><td class="sea">✕ 不做</td><td><b>0 个产品</b> · 同上 · 且是桌面软件的地盘（Resolve / Lightroom）</td></tr>
+<tr><td>客户交付 / 选片</td><td class="mid">⚠️ 未验证</td><td>零评测量 · 需求真实（摄影师付费意愿高）但<b>需独立验证六国是否有付费市场</b></td></tr>
+<tr><td>版权 / 水印溯源（C2PA）</td><td class="mid">⚠️ 未验证</td><td>零评测量 · 政策驱动 · 可能被平台（Meta/YouTube）强制要求而形成刚需</td></tr>
+</tbody>
+</table>
+
+<div class="card good">
+  <h4>✅ 真正值得做的两件事</h4>
+  <ol>
+    <li><b>P0 印尼外勤取证 AI 记录员</b>（上一版已落地完整产品定义）。本轮用「拍照需求包」视角<b>独立复核</b>：这个格子在六国 68 天数据里仍是 <b>0% AI 渗透 / 49.6 万评 / 需求集中在印尼（8/9 池）</b>，且它正好是一个「拍摄现场辅助」品类——<b>两个独立口径互相印证。</b></li>
+    <li><b>垂直场景的水印工具</b>。通用水印 Canva 已有，但<b>「施工照片自动打上项目号+坐标+工序+时间并生成可对账报表」</b>这种垂直水印是 0% AI 渗透的真空白——它就是 P0 的子集，可以先做小一点验证。<b>注意：这个格子修正后只有 3.0 万评，是小而干净，不是大市场</b>；真正的体量在「外勤取证」那个格子的 49.6 万评里。</li>
+  </ol>
+  <p style="margin-top:10px"><b>⚠️ 一条必须写清楚的自我修正：</b>本报告第一版曾把「水印 / 品牌标注」写成 8 池 / 215 万评 / 机会分 161 万，据此会说它是本轮第二大机会。<b>那是单个污染产品（越南剪辑 App 写了「Free with No Watermark」）撑起的假象，修正后缩水 98.6% 至 3.0 万评。</b>方向不变（仍是 0% AI 的真空白），但<b>量级判断完全不同</b>——这正是格子分析必须逐条验命中上下文的原因。</p>
+</div>
+
+<hr>
+
+<!-- ════ 07 ════ -->
+<h2 id="s7"><span class="num">07</span>口径与局限</h2>
+
+<ul>
+  <li><b>「零独立产品」不等于「零需求」</b>。本扫描只看 App Store 三榜，天然看不见站外分发（这正是 LUT 售卖类的真相）。</li>
+  <li><b>评数量 ≠ 用户数 ≠ 收入。</b>用累计评论代理需求体量，对留存和付费无解释力。</li>
+  <li><b>需求包之间有重叠</b>（一个 App 可同时命中滤镜+水印+拼图），本表不做互斥归并，各行评测量不可相加。</li>
+  <li><b>「被大厂吸收」是本轮新增的判定维度</b>，依据是六国榜单头部产品的功能覆盖 + 操作系统原生能力，不是市场调研。</li>
+  <li><b>平台费率数据来自各平台官方页面与 2026 年公开定价</b>，Apple IAP 30% 为公开政策；具体费率可能随地区与协议变化，上架前需复核。</li>
+  <li><b>AceTone 的技术指标来自论文摘要</b>（2604.00530），ΔE=1.38 与 1 秒推理为论文报告值，未经本地复现。</li>
+  <li><b>任务归属靠正则命中「名称 + 描述前 250 字符」，有系统性误判风险。</b>本轮实测出 6 处缺陷并已修复（见 04 区），其中 watermark 语义两极（添加 vs 无水印承诺）单池撑起 97% 的数字。<b>残余风险：未做人工逐条复核的格子仍有污染可能，任何「机会分」都应视为上界而非精确值。</b></li>
+  <li><b>「AI 渗透」是文本代理指标</b>（描述里出现 AI/生成/识别类词），不等于能力质量，且有漏检（第八版俄语词边界 bug 一次误判了 217 个产品）。</li>
+</ul>
+
+<footer>
+  专题研究 · 滤镜原理与元滤镜可行性 · 数据窗口 2026-08-27 ~ 2026-11-05（68 天）· 六国 1,482 份快照 · 非游戏池 2,216<br>
+  结论：元滤镜三重否决（制作层已占 / 分发层已占 / App Store 抽成与心智错配）· 真空白在拍摄现场辅助与垂直水印。<br>
+  <span class="dim">口径：任务归属用「名称 + 描述前 250 字符」正则匹配，逐格人工验命中上下文；发现并修复 6 处正则/排除缺陷后重跑。脚本 <code>six_photo_tools.py</code>，数据 <code>data/six_photo_tools.json</code>。</span>
+</footer>
+
+</div>
+</div>
+
+
+<div class="tk">
+<div class="tk-h"><h3>🧭 可证伪断言 · 持续跟踪</h3>
+<span class="tk-tag">跟踪中</span>
+<span class="tk-rhythm">新专题：同主题在候选池攒够信号时触发（见首页机制看板）· 本篇：每日自动复核实测值</span></div>
+<div class="tk-b">
+  <div class="tk-row">
+    <b>断言</b><div class="tk-claim">相机滤镜方向存在「元滤镜」机会：AI 生成 LUT 让用户自定义滤镜成为可能。</div>
+    <b>观察指标</b><div class="tk-metric">60 天内大市场上相机/滤镜类独立开发者 App 数</div>
+    <b>怎么读</b><div class="tk-read">若 ≥4 个独立开发者做相机/滤镜类 App 并进大市场榜，说明该细分已被验证（元滤镜机会真实存在）；若持续 ≤2 个，则只是零散尝试，需修正为「个体现象」。</div>
+  </div>
+  <div class="tk-track">
+    <b style="font-size:13px;color:#5b6b8a">跟踪记录</b>
+    <div id="tk-track-body" data-topic="opportunity_2026-11-05_v9_photo_filter_metapreset.html" data-claim="filter_meta_lut"
+         style="margin-top:6px"><div class="tk-meta">正在加载…</div></div>
+  </div>
+</div>
+</div>
+<!--topic-kit-js:start-->
+<script>
+(function(){
+function boot(){
+  var el = document.getElementById('tk-track-body');
+  if (!el){
+    // 再试一次（DOMContentLoaded 之后仍拿不到 → 页面本身没这块）
+    if (el === null && !document.getElementById('tk-track-body')){
+      console.warn('[topic-kit] 未找到 #tk-track-body，跳过跟踪渲染');
+    }
+    return;
+  }
+  var topic = el.getAttribute('data-topic');
+  var cid = el.getAttribute('data-claim');
+  // 🔴 根目录优先（data/ 被 nginx 屏蔽 → 404）；再退回 data/（本地开发用）
+  var urls = ['topic_tracking.json', 'data/topic_tracking.json',
+              '../topic_tracking.json'];
+  function show(html){ el.innerHTML = html; }
+  function label(s){ return ({held:'结论仍成立', strengthened:'观点被加强',
+    refine:'需修正措辞', misread:'信号误读'})[s] || s; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function tryLoad(i){
+    if (i >= urls.length){
+      show('<div class="tk-err">跟踪数据暂不可用（JSON 未生成）—— ' +
+           '结论本身不受影响，待下一次每日复核后恢复。</div>');
+      return;
+    }
+    fetch(urls[i]).then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+      .then(function(j){
+        var vs = (j.verdicts||[]).filter(function(v){ return v.id === cid; });
+        if (!vs.length){
+          show('<div class="tk-err">本篇尚未登记断言跟踪 —— ' +
+               '需在 data/_topic_claims.json 中登记后才纳入复核。</div>');
+          return;
+        }
+        var v = vs[0];
+        var st = v.state || 'held';
+        var h = '<div><span class="tk-tstate tk-st-' + esc(st) + '">' +
+          esc(label(st)) + '</span></div>';
+        h += '<div class="tk-meta">最近复核日 ' + esc(j.meta.data_date||'—') +
+          ' · 指标「' + esc(v.metric||'') + '」实测 <b>' + esc(v.value) +
+          '</b> / 阈值 <b>' + esc(v.threshold) + '</b> · 回看 ' +
+          esc(v.window_days) + ' 天</div>';
+        var hist = (j.history && j.history[cid]) || [];
+        if (hist.length){
+          h += '<div class="tk-hist"><b>跟踪记录</b><ul>';
+          hist.slice(-6).forEach(function(x){
+            h += '<li>' + esc(x.date) + ' → ' + esc(label(x.state)) +
+                 '（实测 ' + esc(x.value) + ' / 阈值 ' + esc(x.threshold) + '）</li>';
+          });
+          h += '</ul></div>';
+        }
+        show(h);
+      })
+      .catch(function(){ tryLoad(i+1); });
+  }
+  tryLoad(0);
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+})();
+</script>
+<!--topic-kit-js:end-->
+</body>
+</html>

@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "generated_at": "2026-11-23T15:26:54",
+    "data_date": "20261123",
+    "claims": 4,
+    "params": {
+      "strengthen_z": 1.5,
+      "refine_z": 0.67,
+      "write_back_states": [
+        "strengthened",
+        "refine",
+        "misread"
+      ]
+    }
+  },
+  "verdicts": [
+    {
+      "id": "antizuck_viral_spike",
+      "topic": "research_antizuck.html",
+      "title": "反智能眼镜扫描是病毒式尖峰，不是可长期经营的赛道",
+      "metric": "theme_app_count",
+      "value": 4,
+      "threshold": 5.0,
+      "direction": "gte",
+      "state": "held",
+      "state_label": "结论仍成立",
+      "prev_state": null,
+      "changed": false,
+      "window_days": 30,
+      "all_values": {
+        "theme_dev_count": 4,
+        "theme_app_count": 4,
+        "theme_event_count": 5,
+        "theme_n_countries": 3,
+        "theme_survivors": 1,
+        "theme_retention": 0.25
+      },
+      "read": "若 30 天内 Utilities 品类出现 ≥5 个独立开发者做的「扫描/检测」类 App 在大市场榜上，则「只有热点尖峰、无可复制市场」的判断被推翻。"
+    },
+    {
+      "id": "sensor_tool_red_ocean",
+      "topic": "research_sensor_competition.html",
+      "title": "传感器小工具赛道竞争度高于焦虑感所示",
+      "metric": "theme_dev_count",
+      "value": 1,
+      "threshold": 6.0,
+      "direction": "gte",
+      "state": "refine",
+      "state_label": "需修正措辞",
+      "prev_state": null,
+      "changed": false,
+      "window_days": 30,
+      "all_values": {
+        "theme_dev_count": 1,
+        "theme_app_count": 1,
+        "theme_event_count": 1,
+        "theme_n_countries": 1,
+        "theme_survivors": 0,
+        "theme_retention": 0.0
+      },
+      "read": "若 30 天内有 ≥6 个独立开发者做传感器/追踪类工具在大市场榜上，则「看着热其实已红海」的判断被推翻。"
+    },
+    {
+      "id": "filter_meta_lut",
+      "topic": "opportunity_2026-11-05_v9_photo_filter_metapreset.html",
+      "title": "相机滤镜方向存在「元滤镜」机会：AI 生成 LUT 让用户自定义滤镜成为可能",
+      "metric": "theme_dev_count",
+      "value": 11,
+      "threshold": 4.0,
+      "direction": "gte",
+      "state": "strengthened",
+      "state_label": "观点被加强",
+      "prev_state": null,
+      "changed": false,
+      "window_days": 60,
+      "all_values": {
+        "theme_dev_count": 11,
+        "theme_app_count": 12,
+        "theme_event_count": 19,
+        "theme_n_countries": 7,
+        "theme_survivors": 6,
+        "theme_retention": 0.5
+      },
+      "read": "若 60 天内有 ≥4 个独立开发者做相机/滤镜类 App 在大市场榜上，说明该细分已被验证（元滤镜机会真实存在）；若持续 ≤2 个，则只是零散尝试，需修正为「个体现象」。"
+    },
+    {
+      "id": "film_camera_niche",
+      "topic": "topic_film_camera.html",
+      "title": "胶片相机 App 是一个正在被多人独立验证的细分模式",
+      "metric": "theme_dev_count",
+      "value": 11,
+      "threshold": 4.0,
+      "direction": "gte",
+      "state": "strengthened",
+      "state_label": "观点被加强",
+      "prev_state": null,
+      "changed": false,
+      "window_days": 60,
+      "all_values": {
+        "theme_dev_count": 11,
+        "theme_app_count": 12,
+        "theme_event_count": 19,
+        "theme_n_countries": 7,
+        "theme_survivors": 6,
+        "theme_retention": 0.5
+      },
+      "read": "若 60 天内有 ≥4 个独立开发者做胶片/相机类 App 在大市场榜上，则该细分模式成立；若持续下滑至 1–2 个，则需修正为「个例而非模式」。"
+    }
+  ],
+  "history": {
+    "sensor_tool_red_ocean": [
+      {
+        "date": "20261123",
+        "state": "refine",
+        "state_label": "需修正措辞",
+        "value": 1,
+        "threshold": 6.0,
+        "metric": "theme_dev_count"
+      }
+    ],
+    "filter_meta_lut": [
+      {
+        "date": "20261123",
+        "state": "strengthened",
+        "state_label": "观点被加强",
+        "value": 11,
+        "threshold": 4.0,
+        "metric": "theme_dev_count"
+      }
+    ],
+    "film_camera_niche": [
+      {
+        "date": "20261123",
+        "state": "strengthened",
+        "state_label": "观点被加强",
+        "value": 11,
+        "threshold": 4.0,
+        "metric": "theme_dev_count"
+      }
+    ]
+  },
+  "summary": {
+    "held": 1,
+    "strengthened": 2,
+    "refine": 1,
+    "misread": 0,
+    "write_back": 3
+  }
+}

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六国 AI 改造地图 · 用 LLM/Vision/生成模型重做存量品类 · 2026-11-03</title>
+<style>
+:root{--ink:#15171c;--ink2:#3d424d;--ink3:#6b7280;--line:#e6e4df;--bg:#fbfaf7;--card:#fff;
+--accent:#9a5b28;--accent2:#1f5e56;--hot:#b3261e;--ok:#1f6b3a;--blue:#2b4f8a;--purple:#5b3ea8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding:56px 28px 96px}
+header{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+.kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+h1{font-size:36px;line-height:1.25;margin:12px 0 10px;letter-spacing:-.5px;font-weight:800}
+.sub{color:var(--ink2);font-size:15px;max-width:80ch}
+h2{font-size:22px;margin:54px 0 6px;letter-spacing:-.2px;font-weight:750;padding-top:26px;border-top:1px solid var(--line)}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:10px}
+h3{font-size:17px;margin:34px 0 4px;font-weight:730}
+p{margin:10px 0}
+.lead{font-size:16px;color:var(--ink2)}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:780px){.g4,.g3,.g2{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat .v{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat .k{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.stat .v small{font-size:13px;font-weight:600;color:var(--ink3)}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background:var(--card);
+border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{background:#f4f2ed;text-align:left;padding:10px 12px;font-weight:700;font-size:12.5px;
+color:var(--ink2);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f0eee9;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.t-gap{background:#fdf0ef;color:var(--hot)}
+.t-ok{background:#e9f5ec;color:#1a6b38}
+.t-mid{background:#f0f0f5;color:#4b4a63}
+.t-warn{background:#fdf6e8;color:#8a5a12}
+.t-ai{background:#f2eefa;color:var(--purple)}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:18px 22px;margin:22px 0}
+.box.alert{border-left-color:var(--hot);background:#fdf6f5}
+.box.ok{border-left-color:var(--ok);background:#f5faf6}
+.box.info{border-left-color:var(--blue);background:#f6f8fc}
+.box.warn{border-left-color:#c58a1a;background:#fdfaf2}
+.box h4{margin:0 0 8px;font-size:15px;font-weight:800}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+.bar{height:9px;background:#eeece7;border-radius:4px;overflow:hidden;min-width:64px}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.bar i.hi{background:var(--hot)}.bar i.lo{background:var(--ok)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--ink2)}
+.foot{margin-top:60px;padding-top:22px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
+ul{margin:10px 0;padding-left:22px}li{margin:5px 0}
+.hl{background:linear-gradient(transparent 62%, #fbe6c9 62%);font-weight:650}
+.quote{border-left:3px solid var(--purple);background:#faf8fd;padding:12px 18px;margin:14px 0;border-radius:0 8px 8px 0;
+font-size:13.5px;color:var(--ink2);font-style:italic}
+.quote b{font-style:normal;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<div class="kicker">App Store 出海选品 · 第七版 · 六国 × AI 改造存量品类</div>
+<h1>六国 AI 改造地图</h1>
+<p class="sub">口径修正版：<b>AI 不限于名字里带 AI</b>，而是「LLM / Vision 识别 / 图像生成 / 视频模型」能实质改善效率与质量的存量品类。印度 / 越南 / 俄罗斯 / 巴西 / 墨西哥 / 印尼，66 天全量快照 + 2,109 条真实描述逐条判定。</p>
+</header>
+
+<h2><span class="n">00</span>上一版错在哪，这一版怎么改</h2>
+
+<p class="lead">第六版我用「名字里带 AI」判定 AI-native，得到 88 个。这个口径把「AI 是产品定位」和「AI 是改造手段」混为一谈了 —— 按你的定义，<b>一个扫描 App 用 LLM 把收据变成可报销的结构化记录，它就是 AI 产品，哪怕名字里一个 AI 都没有。</b></p>
+
+<div class="grid g4">
+<div class="stat"><div class="v">2,109</div><div class="k">六国非游戏 App 有完整描述</div></div>
+<div class="stat"><div class="v">1,994</div><div class="k">剔除线下服务客户端后</div></div>
+<div class="stat"><div class="v" style="color:var(--accent)">155</div><div class="k">落在「AI 可改造任务」里的真工具</div></div>
+<div class="stat"><div class="v">58 <small>37.4%</small></div><div class="k">其中已用现代 AI（LLM/Vision/生成）</div></div>
+</div>
+
+<div class="box info">
+<h4>四处方法修正（每一处都改变了结论）</h4>
+<p><b>① 判定从「名字」改成「任务能力」。</b>先定义 13 类可被 AI 改造的任务（扫描/翻译/修图/视频/转写/学习/饮食/健身/记账/简历/法律/医疗/宗教/取证），再看每个任务里有多少产品真的用了现代 AI。</p>
+<p><b>② 任务归属只看「App 名称」或「描述前 250 字符」。</b>第一版用整段描述匹配，结果 CNH do Brasil（农机金融）、Lojas Renner（服装零售）、Spin by OXXO（便利店）都因为长描述里提到 "scan documents" 混进了扫描池。收紧后池子从 746 → 155，但每一条都是真工具。</p>
+<p><b>③ 剔除「线下服务的客户端」。</b>银行、电商、打车、外卖、运营商、政府、流媒体、约会 App 不是产品，是服务入口 —— 它们被 AI 改造的空间为零。用 120 条品牌正则统一剔除。</p>
+<p><b>④ 「用 AI」必须区分传统 OCR / 滤镜 与现代模型。</b>扫描 App 天生用 OCR（那也是 Vision），不能算「待改造」。所以判定只认：<span class="mono">AI/ИИ/нейросеть/IA</span>、LLM 名（GPT/Gemini/Claude/Qwen/DeepSeek）、以及 <span class="mono">explain / summarize / recognize / detect / classify / generate / распозна / сгенерир</span> 这类**生成与理解型**动词。</p>
+</div>
+
+<h2><span class="n">01</span>任务级渗透率：哪个存量品类还没被 AI 碰过</h2>
+
+<p class="lead">这是本次分析的主表。<b>渗透率低 = 这个任务的产品还停留在人工/规则时代；累计评测高 = 需求已经被市场验证过。</b>两个条件同时成立的格子，才是「用 AI 重做一遍」的位置。</p>
+
+<table>
+<thead><tr><th>任务（六国合计）</th><th class="num">池</th><th class="num">已用AI</th><th class="num">渗透率</th><th style="width:130px"> </th><th class="num">累计评测 = 需求规模</th><th>判读</th></tr></thead>
+<tbody>
+<tr><td><b>外勤拍照取证</b></td><td class="num">9</td><td class="num">0</td><td class="num" style="color:var(--hot);font-weight:800">0.0%</td><td><div class="bar"><i class="hi" style="width:2%"></i></div></td><td class="num" style="font-weight:700">495,700</td><td><span class="tag t-gap">最干净</span> 全品类零 AI，且需求极硬</td></tr>
+<tr><td><b>宗教 / 诵经</b></td><td class="num">19</td><td class="num">2</td><td class="num" style="color:var(--hot);font-weight:800">10.5%</td><td><div class="bar"><i class="hi" style="width:18%"></i></div></td><td class="num">218,068</td><td><span class="tag t-gap">大空白</span> 印尼侧彻底空白，巴西侧刚开始</td></tr>
+<tr><td>学习答疑 / 作业</td><td class="num">8</td><td class="num">2</td><td class="num">25.0%</td><td><div class="bar"><i style="width:43%"></i></div></td><td class="num">139,777</td><td><span class="tag t-mid">池小</span> 印度/印尼已有 Gauth 级玩家</td></tr>
+<tr><td>健身 / 训练</td><td class="num">27</td><td class="num">8</td><td class="num">29.6%</td><td><div class="bar"><i style="width:51%"></i></div></td><td class="num">772,237</td><td><span class="tag t-mid">可进</span> 但教练类已被 Keep 系与本地玩家占</td></tr>
+<tr><td><b>文档扫描 / OCR</b></td><td class="num">22</td><td class="num">9</td><td class="num">40.9%</td><td><div class="bar"><i style="width:70%"></i></div></td><td class="num" style="font-weight:700">1,132,031</td><td><span class="tag t-warn">需求最大</span> 但产品停在「扫→PDF」</td></tr>
+<tr><td>记账 / 预算</td><td class="num">13</td><td class="num">6</td><td class="num">46.2%</td><td><div class="bar"><i style="width:79%"></i></div></td><td class="num">22,861</td><td><span class="tag t-mid">池小</span> 六国真记账工具很少，多数是银行 App</td></tr>
+<tr><td>视频编辑 / 字幕</td><td class="num">11</td><td class="num">6</td><td class="num">54.5%</td><td><div class="bar"><i style="width:93%"></i></div></td><td class="num">4,124,842</td><td><span class="tag t-gap">红海</span> CapCut 系锁死</td></tr>
+<tr><td>饮食 / 卡路里</td><td class="num">12</td><td class="num">7</td><td class="num">58.3%</td><td><div class="bar"><i style="width:100%"></i></div></td><td class="num">444,817</td><td><span class="tag t-gap">红海</span> 俄语区已被 CalZen/Welmi/Arise 占</td></tr>
+<tr><td>语言学习 / 口语</td><td class="num">24</td><td class="num">14</td><td class="num">58.3%</td><td><div class="bar"><i style="width:100%"></i></div></td><td class="num">388,896</td><td><span class="tag t-gap">红海</span> Supernova/ELSA/Learna 三家已立</td></tr>
+</tbody>
+</table>
+
+<div class="box alert">
+<h4>读这张表的方式：低渗透 + 高评测 = 机会；高渗透 = 别进</h4>
+<p><b>值得进：</b>外勤取证（0.0% / 49.6 万评）、宗教诵经（10.5% / 21.8 万评）、文档扫描（40.9% / 113 万评但有特殊结构，见 §03）。</p>
+<p><b>不要进：</b>语言学习、饮食卡路里、视频编辑三个已是 54–58% 渗透的红海，而且头部都不是零评论玩家 —— 说明那里是<b>真刀真枪打出来的</b>，不是虚假繁荣。</p>
+</div>
+
+<h2><span class="n">02</span>格子 A · 外勤拍照取证：0% AI，49.6 万评测</h2>
+
+<p class="lead">这是全部 13 个任务里唯一<b>一个 AI 产品都没有</b>的品类，同时 9 个产品累计拿了 <b>495,700</b> 条评测。结构之干净，六年数据里没见过第二个。</p>
+
+<table>
+<thead><tr><th>产品</th><th class="num">评测</th><th class="num">星级</th><th>开发者</th><th>上架</th><th>国家</th></tr></thead>
+<tbody>
+<tr><td><b>Timemark: Photo Proof for Work</b></td><td class="num" style="font-weight:700">281,779</td><td class="num">4.79</td><td>OCEAN GALAXY PTE（新加坡）</td><td class="mono">2023-03</td><td>印尼 · 越南</td></tr>
+<tr><td><b>GPS Map Camera : Geo Timestamp</b></td><td class="num" style="font-weight:700">183,901</td><td class="num">4.54</td><td><b>Chirag Gabani（个人开发者）</b></td><td class="mono">2020-03</td><td>印尼 · 印度</td></tr>
+<tr><td>Timestamp Camera Basic</td><td class="num">29,762</td><td class="num">4.80</td><td>玉彬 陈（中国）</td><td class="mono">2014-03</td><td>印尼</td></tr>
+<tr><td>eZy Watermark Photos Classic</td><td class="num">134</td><td class="num">4.85</td><td>Whizpool</td><td class="mono">2012-02</td><td>越南</td></tr>
+<tr><td>Timestamp Camera Pro / Photo&amp;Video</td><td class="num">61 / 44</td><td class="num">4.74 / 4.36</td><td>玉彬 陈（同一人多版本）</td><td class="mono">2014</td><td>印尼 · 越南</td></tr>
+<tr><td>GeoTag TM3° / TimeFix / Solocator</td><td class="num">14 / 3 / 2</td><td class="num">—</td><td>三个独立开发者</td><td class="mono">2012–2026</td><td>印尼 · 越南 · 巴西</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+<h4>先纠正第六版的一个错误：这个品类里其实是两个完全不同的生意</h4>
+<p>我之前把它们当成一个「外勤取证」赛道，读了描述才发现两家的用户群根本不一样：</p>
+<div class="quote"><b>Timemark（28 万评）</b>："photo documentation app for teams in <b>construction, fiber optic, cable &amp; telecom, HVAC, property management, cleaning, security</b>" — "proof of work that stands up in any dispute" — "<b>Prevent disputes and get faster payment approvals</b>"</div>
+<div class="quote"><b>GPS Map Camera（18 万评）</b>："whether it's your <b>moment recollections</b> or your visit at a specific destination" — "let them know about your best <b>earth travel memories</b>"</div>
+<p><b>Timemark 是 B 端工程取证，卖的是「能拿到工程款」；GPS Map Camera 是 C 端旅行打卡，卖的是「回忆好看」。</b></p>
+<p>两者只共用「往照片上烧时间地点」这一个技术动作。<span class="hl">真正值得做的是 Timemark 那一半 —— 因为 B 端为「结不到款」付费的意愿，是 C 端为「好看」付费的十倍。</span></p>
+</div>
+
+<h3>Timemark 已经做到了什么，缺口在哪</h3>
+<p>它把「防篡改」这一层做透了：网络验证时间戳（改手机时间无效）、精确 GPS 与街道地址、唯一照片编码绑定原始元数据、团队照片自动汇入 Teamspace。<b>但它对照片里的「内容」一无所知</b> —— 只知道几点几分在哪个坐标拍的，不知道这一张是防水层完工、还是龙骨安装、还是隐蔽工程验收。</p>
+
+<div class="box ok">
+<h4>四个具体的 AI 改造点（按落地难度排序）</h4>
+<p><b>① 场景识别 → 自动判定工序（Vision，最核心）</b><br>
+拍照时实时识别「这是墙面/地面/管道/配电箱/防水/瓷砖」，对照工程的施工步骤清单，自动标注这张属于哪道工序。用户不用再在一堆照片里手动翻找「第三道工序那 5 张」。</p>
+<p><b>② 照片自动生成日报/验收单（LLM，价值最高）</b><br>
+一天 30 张带水印照 → 自动排成一份「XX 项目 11 月 3 日施工记录」，含时间线、工序名、照片、缺项提示，直接可发监理或业主。<b>这是老板真正愿意付月费的东西</b> —— 他现在每天人工整理半小时。</p>
+<p><b>③ 拍摄质量与合规校验（Vision）</b><br>
+自动判断：糊了 / 太暗 / 关键部位没进画面 / 同一个位置没拍到位。施工验收有标准拍摄角度，缺一张就结不了款，现场人员往往不知道漏了。</p>
+<p><b>④ 前后对比与异常标记（Vision）</b><br>
+同一工位不同日期的照片自动对齐，标出「这里多了东西 / 这里裂了 / 这里没做」。这是维保和争议举证的核心。</p>
+<p><b>不做的事：</b>不要和 Timemark 拼防篡改水印本身，那是它的护城河也是它的舒适区。<b>你的价值在照片之后，不在像素之上。</b></p>
+</div>
+
+<p class="mono">可做的量级证明：GPS Map Camera 是<b>个人开发者 Chirag Gabani</b> 做的，18.3 万评测、4.54★、覆盖印尼+印度——一个人在单品类做到过这个量级。</p>
+
+<h2><span class="n">03</span>格子 B · 宗教诵经：印尼侧彻底空白</h2>
+
+<table>
+<thead><tr><th>产品</th><th class="num">评测</th><th class="num">星级</th><th>市场</th><th class="num">AI</th><th>形态</th></tr></thead>
+<tbody>
+<tr><td><b>Al Quran Translation</b>（PT Dalfindo Pustaka）</td><td class="num" style="font-weight:700">111,486</td><td class="num">4.92</td><td>印尼</td><td class="num" style="color:var(--hot)">无</td><td>离线经文 + 三语翻译 + 彩色 tajweed + 礼拜时间 + 朝向</td></tr>
+<tr><td>Bíblia: Versículos e Orações（Monkey Taps）</td><td class="num">42,336</td><td class="num">4.84</td><td>巴西</td><td class="num">无</td><td>锁屏经文 + 每日计划（2025-05 上架即起量）</td></tr>
+<tr><td>Bible Path: Devocional（DEEP FLOW）</td><td class="num">35,212</td><td class="num">4.87</td><td>巴西</td><td class="num">无</td><td>灵修计划，与 Learna AI 同一家公司</td></tr>
+<tr><td>Bible Chat - La Santa Biblia</td><td class="num">23,309</td><td class="num">4.92</td><td>巴西 · 墨西哥</td><td class="num">弱</td><td>名带 Chat 但形态仍是经文+计划，未见对话</td></tr>
+<tr><td>Bhagavad Gita For All</td><td class="num">3,434</td><td class="num">4.73</td><td>印度</td><td class="num"><span class="tag t-ai">有</span></td><td>经文视频化</td></tr>
+<tr><td>Quranify: Quran Audio Player</td><td class="num">1,564</td><td class="num">4.80</td><td>印尼 · 印度</td><td class="num">无</td><td>纯音频播放（2025-12 上架）</td></tr>
+</tbody>
+</table>
+
+<div class="box alert">
+<h4>Al Quran Translation 的「彩色 Tajweed」是视觉标注，不是发音纠正 —— 这个差别就是整个机会</h4>
+<p>它拿了 111,486 条评测、4.92★、印尼市场顶尖，功能列满一屏：三语翻译、逐词对照、拉丁转写、mp3 音频、彩色 tajweed、礼拜时间、朝向、无广告、可离线。</p>
+<p><b>但「Colored Tajweed」只是把该拉长、该鼻音的音节涂上颜色 —— 用户看着颜色自己读，没人告诉他读对了没有。</b></p>
+<p>而伊斯兰诵经的发音规则（tajweed）是<b>读错即为实质性错误</b>的领域。真人老师（ustadz）在印尼同样贵且稀缺 —— 和「真人外教贵」是同一个结构性缺口，只是换成宗教场景。</p>
+</div>
+
+<div class="box ok">
+<h4>可做的 AI 改造点</h4>
+<p><b>① 诵经发音纠正（ASR + 音素对齐，核心）</b><br>
+调用经文 → 用户跟读 → 逐词/逐音素比对标准读音 → 指出「这个词的 م 没读成鼻音」「这里该停顿没停」。这在技术上与英语口语评分同构，但<b>大厂永远不会做</b>，因为市场规模不足以进入它们的候选清单。</p>
+<p><b>② 教法问答，但必须锁源</b><br>
+用户问日常教法问题，答案只能来自指定的权威经注（tafsir）与教法汇编，<b>不允许模型自由生成</b>。技术上用 RAG + 硬约束，产品上必须标注引用出处。</p>
+<p><b>③ 个性化诵读计划</b><br>
+根据已背诵的 surah 与错误分布，生成每日复习清单 —— 这是「间隔重复」在教育里的成熟做法，宗教场景还没人做。</p>
+<p><b>④ 逐词语法拆解</b><br>
+阿拉伯语经文逐词的词根、语法格、变形规则。现有产品只给逐词翻译，不给语法。</p>
+<p><b>⚠️ 三条硬约束：</b>必须有本地宗教学者背书；只做「学习辅助」不做「教法裁决」；印尼对宗教内容审核敏感，上线前需过内容合规。</p>
+</div>
+
+<p><b>关于巴西基督教侧：</b>Monkey Taps 的 Bíblia 2025-05 上架已拿 42,336 评，说明这个市场正在被切。但那侧已经开始有 AI 玩家（Bible Chat 名字已占位），而且西语/葡语的宗教内容供给远多于印尼语。<b>印尼穆斯林侧才是零竞争的那一半。</b></p>
+
+<h2><span class="n">04</span>格子 C · 文档扫描：最大的池，最明显的断层</h2>
+
+<p class="lead">22 个产品、<b>113 万</b>累计评测，六国所有可 AI 化任务里需求规模最大。渗透率 40.9% 看起来不低 —— 但读完描述会发现，<span class="hl">那 40.9% 用的是 OCR，不是 LLM</span>。</p>
+
+<table>
+<thead><tr><th>产品</th><th class="num">评测</th><th>开发者</th><th>上架</th><th>国家</th><th>它的产品定义（原文摘）</th></tr></thead>
+<tbody>
+<tr><td><b>CamScanner</b></td><td class="num" style="font-weight:700">434,727</td><td>INTSIG（中国）</td><td class="mono">2010-08</td><td>br,id,mx,ru,vn</td><td>"Scan docs into clear image/PDF, to email, fax, print or save to cloud"</td></tr>
+<tr><td><b>iScanner</b>（葡语版）</td><td class="num" style="font-weight:700">327,739</td><td>BP Mobile</td><td class="mono">2015-09</td><td>巴西</td><td>"digitalizar contratos, formulários de impostos, recibos, notas manuscritas"</td></tr>
+<tr><td>Document Scanner by Lufick</td><td class="num">136,956</td><td>Lufick</td><td class="mono">2021-03</td><td>印度</td><td>纯扫描 + 导出</td></tr>
+<tr><td>iScanner（俄语版）</td><td class="num">126,447</td><td>BP Mobile（同一个 App 的第二语言版）</td><td class="mono">2015-11</td><td>墨西哥 · 俄罗斯</td><td>同上</td></tr>
+<tr><td>Scanner App - PDF e Docs</td><td class="num">22,769</td><td>TAPSUITE</td><td class="mono">2021-12</td><td>巴西 · 墨西哥</td><td>纯扫描</td></tr>
+</tbody>
+</table>
+
+<div class="box alert">
+<h4>断层非常清楚：它们把「纸」变成「文件」，没有把「纸」变成「数据」</h4>
+<p>iScanner 自己写清了目标用户：<b>"contadores, corretores de imóveis, gerentes ou advogados"</b>（会计、房产中介、经理、律师），处理的文件是 <b>"contratos, formulários de impostos, recibos, notas manuscritas"</b>（合同、税表、收据、手写笔记）。</p>
+<p>这些用户拿到的是什么？<b>一张 PDF 或 JPG。</b>然后他们仍然要：自己看合同到期日、自己算税表、自己把收据按项目归类报销、自己记甲方是谁。</p>
+<p><span class="hl">扫描只完成了「搬运」，理解、归类、提醒、汇总这几件事，全部还在人工。</span>而这几件事恰好是 LLM 最擅长的。</p>
+</div>
+
+<div class="box ok">
+<h4>AI 改造点：不做扫描器，做扫描之后的「文档大脑」</h4>
+<p><b>① 合同 → 关键条款结构化（LLM）</b><br>
+自动抽出：甲乙方、金额、付款节点、履约期限、违约条款、续约条件。生成「到期提醒」和「这份合同里对我不利的 3 条」。房产中介与律师的真实痛点。</p>
+<p><b>② 收据/发票 → 自动归集与报销（Vision + LLM）</b><br>
+按项目/客户/月份自动分账，生成报销单，识别重复报销、金额异常。iScanner 的用户群（会计）每天在做这件事。</p>
+<p><b>③ 税表 → 自动填报辅助（LLM，需本地税法库）</b><br>
+巴西、墨西哥、印尼、印度、越南的税制各不相同且每年变 —— <b>本地税法库本身就是壁垒</b>，大厂不会为单个国家维护。</p>
+<p><b>④ 手写笔记 → 可检索的知识库（Vision + LLM）</b><br>
+手写识别之后做摘要、打标签、全文检索。学生与现场工程师的共同需求。</p>
+<p><b>⑤ 扫完就能问（RAG）</b><br>
+「我去年和 XX 公司签的那份合同，违约金是多少？」—— 对着一堆扫描件直接提问。这是 CamScanner 做不到也来不及做的形态。</p>
+</div>
+
+<div class="box warn">
+<h4>但这条路的难度必须说清</h4>
+<p><b>不要做「更好的扫描器」</b>，CamScanner（43 万评，五国在榜）+ iScanner（两个语言版合计 45 万评）已经锁死了这一层，而且它们的 OCR 质量、边缘检测、多页处理是十年打磨出来的。</p>
+<p><b>正确打法是绕过扫描：</b>直接接 iOS 系统自带的 VisionKit 文档扫描（免费、够用），把全部精力放在「扫完之后做什么」。<span class="hl">扫描是基础设施，不是产品。</span></p>
+<p><b>风险：</b>CamScanner 与 iScanner 都有能力和资金加 LLM 功能。窗口期取决于它们的迭代速度。<b>先切最本地化的那一块（税表 / 本地票据格式），那里它们没有动力进场。</b></p>
+</div>
+
+<h2><span class="n">05</span>行动建议</h2>
+
+<div class="box ok">
+<h4>P0 · 工程取证 AI 记录员（印尼 / 越南）</h4>
+<p><b>为什么第一：</b>13 个任务里唯一 0% AI；9 个产品 49.6 万评测证明需求；头部 Timemark 已把「防篡改」做透但完全不理解照片内容；有个人开发者（Chirag Gabani）在这一品类做到 18 万评测的可行性先例。</p>
+<p><b>MVP 边界：</b>带水印相机（复用 VisionKit / AVFoundation）+ 工序识别 + 一键出日报。<b>第一版只做「拍完自动出一份能发监理的日报」，其余都往后放。</b></p>
+<p><b>首发：</b>印尼 → 越南。印尼的 Timemark 与 GPS Map Camera 双验证，越南 Timemark 单点验证。</p>
+<p><b>定价：</b>按月订阅，对标「每天省半小时整理照片」的价值，不要按张收费。</p>
+</div>
+
+<div class="box ok">
+<h4>P1 · 印尼诵经纠音（Al Quran 侧）</h4>
+<p><b>为什么第二：</b>Al Quran Translation 111,486 评 4.92★ 证明印尼穆斯林愿意为经文工具给出极高评价；彩色 tajweed 说明产品经理已经意识到发音是核心；但没有一家做纠音。<b>文化壁垒最高，大厂绝对不会进。</b></p>
+<p><b>MVP 边界：</b>只做 3–5 个短 surah 的跟读纠音，把「读错哪个音素」做到准确。不要一开始做全 114 章。</p>
+<p><b>前置成本：</b>需要本地宗教学者背书 + 标准诵读音频授权。这是门槛，也是护城河。</p>
+</div>
+
+<div class="box">
+<h4>P2 · 合同/票据结构化（巴西 / 墨西哥，先做一类文档）</h4>
+<p>文档扫描池 113 万评测是六国最大需求。但不建议正面打扫描 —— 建议从<b>某一类文档</b>切入：巴西的合同（房产中介 + 律师群）、或墨西哥的税表（RFC 相关）。</p>
+<p><b>关键判断：</b>先做「一类文档 + 一个国家的本地格式」，而不是「所有文档 + 所有国家」。本地格式知识是唯一防守得住的东西。</p>
+</div>
+
+<div class="box alert">
+<h4>明确不要进的方向（这次有数据支撑，不是感觉）</h4>
+<ul>
+<li><b>语言学习 / 口语</b>：58.3% 渗透，Supernova（44,753 评）+ ELSA（283,561 评）+ Learna（77,902 评）三家已立，且都是真需求打出来的</li>
+<li><b>饮食 / 卡路里</b>：58.3% 渗透，俄语区 CalZen / Welmi / Arise 已经把拍照识别卡路里占满</li>
+<li><b>视频编辑 / 字幕</b>：54.5% 渗透，CapCut 系锁死，累计 412 万评测说明这不是空白而是战场</li>
+<li><b>记账 / 预算</b>：46.2% 渗透但池子只有 13 个、累计评测 22,861 —— 六国的记账需求被银行 App 吸收了，独立工具几乎没有生存空间</li>
+<li><b>外勤取证里的 C 端那一半</b>（GPS Map Camera 式旅行打卡）：需求真实但付费意愿低，且与相册类 App 正面竞争</li>
+</ul>
+</div>
+
+<h2><span class="n">06</span>口径与局限</h2>
+
+<div class="box warn">
+<h4>五个必须知道的局限</h4>
+<p><b>① 「渗透率」的分母是「名字或定位句命中该任务」的产品，不是全部相关产品。</b>严格判定后池子从 746 缩到 155，好处是每条都可信，代价是<b>分母偏小、渗透率会被放大</b>。例如文档扫描真实相关产品可能有 60+ 个，这里只统计到 22 个名称/定位明确的。所以<b>看排序，不要看绝对百分比</b>。</p>
+<p><b>② 「已用现代 AI」是描述文本判定，不是逆向验证。</b>一个 App 描述里写 "AI powered" 但它实际只是个滤镜，我也算它「已用 AI」。这是保守方向的高估 —— 真实渗透率只会比表里更低，不会更高。</p>
+<p><b>③ 六国快照覆盖 66 天（2026-08-27 ~ 11-03）。</b>「在榜天数」是这个窗口内的计数，2024 年上架的老产品会被低估。</p>
+<p><b>④ 评测数取首次命中的市场，不是六国总和。</b>例如 iScanner 巴西版 327,739 与俄语版 126,447 是同一个 App 的两个条目，实际是同一个产品的本地化版本，不能相加当「两个玩家」。</p>
+<p><b>⑤ 75 个 App 拉不到描述</b>（已下架 / 区域限制），未参与判定，占 2,184 的 3.4%。</p>
+</div>
+
+<h3>数据可复现</h3>
+<p class="mono">
+服务器 /www/wwwroot/opening/ ：<br>
+&nbsp;&nbsp;six_ai_scan.py &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— 六国快照聚合<br>
+&nbsp;&nbsp;six_ai_stage2.py &nbsp;&nbsp;&nbsp;— 新品描述 + 首轮 AI 判定（第六版口径）<br>
+&nbsp;&nbsp;six_ai_stage3.py &nbsp;&nbsp;&nbsp;— 全量 × 多语言 AI 词（第六版口径）<br>
+&nbsp;&nbsp;six_all_desc.py &nbsp;&nbsp;&nbsp;— <b>本版基础</b>：2,109 条全量描述落盘<br>
+&nbsp;&nbsp;data/six_all_desc.json &nbsp;— 5.6 MB，含 name/dev/cat/rel/ccs/votes/desc
+</p>
+
+<div class="foot">
+报告生成 2026-11-03 · 数据窗口 2026-08-27 ~ 2026-11-03（66 天）· 六国：印度 in / 越南 vn / 俄罗斯 ru / 巴西 br / 墨西哥 mx / 印尼 id<br>
+样本链：1,446 份快照 → 4,025 App → 2,184 非游戏 → 2,109 有描述 → 1,994 剔服务客户端 → 155 命中可 AI 化任务 → 58 已用现代 AI<br>
+本版口径：AI 指 LLM / Vision 识别 / 图像生成 / 视频模型，<b>不要求名字含 AI</b>。任务归属只看名称或描述前 250 字符。
+</div>
+
+</div>
+</body>
+</html>

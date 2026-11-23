@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>胶片相机 App · 一个正在被多人独立验证的细分模式</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; margin:0; background:#f5f6f8; color:#1f2329; line-height:1.65; }
+.wrap { max-width:920px; margin:0 auto; padding:26px 18px 70px; }
+h1 { font-size:22px; margin:0; }
+.sub { color:#8a8f99; font-size:12px; margin:4px 0 16px; }
+.hero { background:linear-gradient(135deg,#364fbd,#7048e8); color:#fff; border-radius:14px; padding:20px 22px; margin-bottom:18px; }
+.hero h2 { margin:0 0 6px; font-size:17px; color:#fff; }
+.hero p { margin:4px 0; font-size:13px; opacity:.95; }
+.sec { background:#fff; border-radius:12px; padding:16px 18px; margin:14px 0; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+.sec h3 { margin:0 0 10px; font-size:16px; display:flex; align-items:center; gap:8px; }
+.kv { display:grid; grid-template-columns:120px 1fr; gap:6px 12px; font-size:13px; }
+.kv b { color:#5b6b8a; font-weight:600; }
+.tag { font-size:11px; padding:2px 8px; border-radius:6px; }
+.tag.green { background:#e6fcf5; color:#0c8599; } .tag.red { background:#ffe3e3; color:#c92a2a; } .tag.yellow { background:#fff3bf; color:#e67700; }
+.card { border-left:4px solid #5c7cfa; background:#f8f9fb; border-radius:8px; padding:11px 13px; margin:9px 0; }
+.card.red { border-left-color:#c92a2a; } .card.green { border-left-color:#0c8599; } .card.yellow { border-left-color:#e67700; }
+.card h4 { margin:0 0 4px; font-size:14px; } .card p { margin:3px 0; font-size:12.5px; color:#343a40; }
+ul { margin:6px 0; padding-left:18px; font-size:13px; } li { margin:4px 0; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+th { text-align:left; color:#8a8f99; font-weight:600; font-size:11px; padding:6px 8px; border-bottom:1px solid #e4e8f0; }
+td { padding:7px 8px; border-bottom:1px solid #f1f3f5; vertical-align:top; line-height:1.55; }
+tr:last-child td { border-bottom:none; }
+.cc { display:inline-block; background:#eef2ff; color:#3b5bdb; border-radius:4px; padding:0 6px; font-size:11px; font-weight:600; }
+.note { font-size:11px; color:#8a8f99; margin-top:6px; }
+.foot { color:#8a8f99; font-size:11px; margin-top:22px; text-align:center; }
+a { color:#3b5bdb; }
+
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:start-->
+
+/* ── 专题页：断言 / 跟踪 / 节奏（第六轮新增）──────────────── */
+.tk { margin:14px 0 0; border:1px solid #e4e8f0; border-radius:12px;
+  background:#fff; overflow:hidden; }
+.tk-h { background:#f8f9fb; border-bottom:1px solid #e4e8f0; padding:11px 15px;
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.tk-h h3 { margin:0; font-size:15px; color:#364fbd; }
+.tk-h .tk-tag { font-size:11px; background:#eef2ff; color:#3b5bdb;
+  padding:2px 8px; border-radius:6px; }
+.tk-h .tk-rhythm { margin-left:auto; font-size:11px; color:#8a8f99; }
+.tk-b { padding:13px 15px; }
+.tk-row { display:grid; grid-template-columns:82px 1fr; gap:8px 12px;
+  font-size:13px; line-height:1.7; }
+.tk-row > b { color:#5b6b8a; font-weight:600; }
+.tk-claim { color:#1f2329; }
+.tk-metric { color:#343a40; }
+.tk-read { color:#5b636e; font-size:12.5px; }
+.tk-track { margin-top:11px; padding-top:11px; border-top:1px dashed #e4e8f0; }
+.tk-tstate { display:inline-block; padding:2px 9px; border-radius:7px;
+  font-size:12px; font-weight:600; }
+.tk-st-held { background:#e6fcf5; color:#0c8599; }
+.tk-st-strengthened { background:#e7f5ff; color:#1971c2; }
+.tk-st-refine { background:#fff4e6; color:#d9480f; }
+.tk-st-misread { background:#ffe3e3; color:#c92a2a; }
+.tk-st-unknown { background:#f1f3f5; color:#5b636e; }
+.tk-meta { font-size:11.5px; color:#8a8f99; margin-top:5px; }
+.tk-hist { margin-top:8px; font-size:12px; }
+.tk-hist li { margin:3px 0; color:#495057; }
+.tk-err { color:#c92a2a; font-size:12.5px; }
+@media (max-width:640px){ .tk-row { grid-template-columns:1fr; gap:2px; }
+  .tk-h .tk-rhythm { margin-left:0; width:100%; } }
+
+<!--topic-kit-css:end-->
+</style></head><body><div class="wrap">
+<h1>胶片相机 App · 一个正在被多人独立验证的细分模式</h1>
+<div class="sub">专题深读 · 由榜单机制自动触发 · 2026-11-23 · 数据来源：App Store 每日快照（63 国 × 3 榜 · 9/01–11/23 窗口）</div>
+
+<div class="hero">
+  <h2>一句话结论：胶片相机 App 已经从「一个人的口味」变成「至少 4 家独立开发者同时在押的模式」—— 但目前全部卡在榜尾，尚未有一个跑出头部。</h2>
+  <p>本文由「专题候选池」自动触发：<b>胶片/相机主题在大市场出现 ≥4 个独立开发者同时上榜</b>（阈值来自实测，详见页面底部断言）。</p>
+  <p>关键反差：<b>开发者数量已经达标，榜位却集体偏低（US #72–#100、AU #87、JP #54）</b> —— 需求存在但尚未爆发，或需求本身有天花板。</p>
+</div>
+
+<div class="sec">
+  <h3>🔍 这个信号是怎么来的</h3>
+  <ul>
+    <li><b>触发源</b>：某 App <b>首次</b>进入大市场（美/中/日/英/德/加/澳/法/台/韩 10 国）榜单。</li>
+    <li><b>左截断已处理</b>：新进入采集的国家有 2 天观察期 —— 否则该国榜单上所有 App 都会被误判为「新进入」（实测会把日均事件量放大 5 倍）。</li>
+    <li><b>发行商已排除</b>：同一开发者在窗口内有 ≥5 个 App 在榜 → 判为发行商，不算「多人独立验证」。</li>
+    <li><b>本地实体已排除</b>：各国铁路局/就业局/博物馆这类「公共服务首次做 App」不算市场信号。</li>
+    <li><b>聚类键是功能主题，不是品类</b>：实测表明「同品类多开发者」是伪模式（样例全是各国本地服务），改用 App 名里的功能词聚类后才产出真信号。</li>
+  </ul>
+</div>
+
+<div class="sec">
+  <h3>📋 支撑产品清单</h3>
+  <table>
+    <thead><tr><th>首次进榜日</th><th>App</th><th>开发者</th><th>市场</th><th>榜位</th></tr></thead>
+    <tbody>
+      <tr><td>2026-08-31</td><td><b>ilumen — Film Camera</b></td><td>LUCK THONG TAN</td><td><span class="cc">US</span></td><td>#86</td></tr>
+      <tr><td>2026-11-01</td><td><b>ROLLIE'S: 35mm Film Camera</b></td><td>마야크루</td><td><span class="cc">US</span></td><td>#72</td></tr>
+      <tr><td>2026-11-11</td><td><b>MUNELA - Glow Film Camera</b></td><td>Kobayashi Keitaro</td><td><span class="cc">JP</span></td><td>#54</td></tr>
+      <tr><td>2026-11-23</td><td><b>IIWII: Film Simulation Camera</b></td><td>Joshua Johannes Hoffmann</td><td><span class="cc">AU</span></td><td>#87</td></tr>
+      <tr><td>2026-10-07</td><td>NightCap Camera: Long Exposure</td><td>RTD</td><td><span class="cc">US</span></td><td>#88</td></tr>
+      <tr><td>2026-10-16</td><td>YoungPhoto - Aesthetic Camera</td><td>Seungyun Kim</td><td><span class="cc">US</span></td><td>#100</td></tr>
+      <tr><td>2026-09-29</td><td>DSLR Camera</td><td>Fulvio Scichilone</td><td><span class="cc">DE</span></td><td>#99</td></tr>
+    </tbody>
+  </table>
+  <div class="note">按主题聚合口径（含 camera 同义组 film/cam），独立开发者 8 家、涉及 5 个市场；纯「film」token 下为 4 家独立开发者 / 3 个市场。</div>
+</div>
+
+<div class="sec">
+  <h3>💡 为什么这个模式值得写（而不是又一个「XX 类 App 上榜」列表）</h3>
+  <div class="card green"><h4>✅ 多人独立验证 = 真实需求信号</h4><p>4 个开发者、4 个不同国家、在 3 个月内各自推出同类 App，且都进了大市场榜单 —— 这不是偶然，是同一需求被多人独立发现。开发者国籍分散（越南/韩国/日本/德国），排除了「同一团队铺量」的可能。</p></div>
+  <div class="card yellow"><h4>⚠️ 但榜位集体偏低（这是最该盯的负面信号）</h4><p>US #72–#100、AU #87、DE #99 —— 除了 MUNELA（JP #54）外，<b>几乎全部卡在榜尾 30 名</b>。这意味着：需求存在但<b>尚未形成规模</b>。可能是（a）小众口味市场天花板明确；（b）产品力不足还没跑出来；（c）这个品类需要等待某个破圈契机（如同 Antizuck 之于蓝牙扫描）。</p></div>
+  <div class="card"><h4>🔬 可复制性评估</h4><p>技术门槛极低：胶片滤镜 = 一张 LUT + 相机 SDK，NoCode 都能做。护城河来自<b>审美与社区</b>（滤镜包作者、胶片模拟社区），而非技术。这既是好消息（可复制）也是坏消息（易被复制）。</p></div>
+</div>
+
+<div class="sec">
+  <h3>🎯 研判与建议</h3>
+  <div class="card"><h4>结论：模式成立（有人独立验证），但尚未形成市场（榜位集体偏低）</h4>
+  <p>这个信号<b>不是</b>「胶片相机是蓝海」—— 榜位数据不支持这个结论。它支持的是一个更精确的判断：<b>存在一个被多人独立发现、但尚未有人跑通的小众需求</b>。</p></div>
+  <ul>
+    <li><b>值得做的下一步</b>：跟踪这 4 个 App 的榜位轨迹 —— 若未来 30 天有任一冲进 US Top20，说明需求正在破圈，值得立刻跟进；若集体原地不动或掉榜，则该模式天花板确认，判「信号误读」。</li>
+    <li><b>可能的产品切口</b>：不是「再做一个胶片相机」（已有多家），而是<b>胶片风格的横向套用</b> —— 婚礼/毕业照/亲子纪念等强场景的一次性 AI 胶片化（可与本项目既有「元滤镜」研究合并看）。</li>
+    <li><b>不构成的方向</b>：单纯做「滤镜相机 App」进入这个赛道，红海概率高 —— 已有 4 家在同一个细分里贴身竞争，且都不是大厂，说明这个位置<b>既没被巨头占住，也没被市场养活</b>。</li>
+  </ul>
+</div>
+
+</div>
+
+<div class="tk">
+<div class="tk-h"><h3>🧭 可证伪断言 · 持续跟踪</h3>
+<span class="tk-tag">跟踪中</span>
+<span class="tk-rhythm">新专题：同主题在候选池攒够信号时触发（见首页机制看板）· 本篇：每日自动复核实测值</span></div>
+<div class="tk-b">
+  <div class="tk-row">
+    <b>断言</b><div class="tk-claim">胶片相机 App 是一个正在被多人独立验证的细分模式 —— 但模式成立 ≠ 市场成立，榜位集体偏低说明需求尚未起量。</div>
+    <b>观察指标</b><div class="tk-metric">60 天内大市场上相机/胶片类独立开发者 App 数</div>
+    <b>怎么读</b><div class="tk-read">若 ≥4 个独立开发者做相机/胶片类 App 并进大市场榜，说明该细分模式成立（当前实测 11，判「观点被加强」）；若持续 ≤2 个，则该模式只是零散尝试，需修正为「个体现象」。</div>
+  </div>
+  <div class="tk-track">
+    <b style="font-size:13px;color:#5b6b8a">跟踪记录</b>
+    <div id="tk-track-body" data-topic="topic_film_camera.html" data-claim="film_camera_niche"
+         style="margin-top:6px"><div class="tk-meta">正在加载…</div></div>
+  </div>
+</div>
+</div>
+
+<div class="foot">专题深读 · 由榜单机制自动触发 · 数据来自 App Store 每日快照 · 研究结论，不构成投资建议</div>
+</div>
+
+<!--topic-kit-js:start-->
+<script>
+(function(){
+function boot(){
+  var el = document.getElementById('tk-track-body');
+  if (!el){
+    // 再试一次（DOMContentLoaded 之后仍拿不到 → 页面本身没这块）
+    if (el === null && !document.getElementById('tk-track-body')){
+      console.warn('[topic-kit] 未找到 #tk-track-body，跳过跟踪渲染');
+    }
+    return;
+  }
+  var topic = el.getAttribute('data-topic');
+  var cid = el.getAttribute('data-claim');
+  // 🔴 根目录优先（data/ 被 nginx 屏蔽 → 404）；再退回 data/（本地开发用）
+  var urls = ['topic_tracking.json', 'data/topic_tracking.json',
+              '../topic_tracking.json'];
+  function show(html){ el.innerHTML = html; }
+  function label(s){ return ({held:'结论仍成立', strengthened:'观点被加强',
+    refine:'需修正措辞', misread:'信号误读'})[s] || s; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function tryLoad(i){
+    if (i >= urls.length){
+      show('<div class="tk-err">跟踪数据暂不可用（JSON 未生成）—— ' +
+           '结论本身不受影响，待下一次每日复核后恢复。</div>');
+      return;
+    }
+    fetch(urls[i]).then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+      .then(function(j){
+        var vs = (j.verdicts||[]).filter(function(v){ return v.id === cid; });
+        if (!vs.length){
+          show('<div class="tk-err">本篇尚未登记断言跟踪 —— ' +
+               '需在 data/_topic_claims.json 中登记后才纳入复核。</div>');
+          return;
+        }
+        var v = vs[0];
+        var st = v.state || 'held';
+        var h = '<div><span class="tk-tstate tk-st-' + esc(st) + '">' +
+          esc(label(st)) + '</span></div>';
+        h += '<div class="tk-meta">最近复核日 ' + esc(j.meta.data_date||'—') +
+          ' · 指标「' + esc(v.metric||'') + '」实测 <b>' + esc(v.value) +
+          '</b> / 阈值 <b>' + esc(v.threshold) + '</b> · 回看 ' +
+          esc(v.window_days) + ' 天</div>';
+        var hist = (j.history && j.history[cid]) || [];
+        if (hist.length){
+          h += '<div class="tk-hist"><b>跟踪记录</b><ul>';
+          hist.slice(-6).forEach(function(x){
+            h += '<li>' + esc(x.date) + ' → ' + esc(label(x.state)) +
+                 '（实测 ' + esc(x.value) + ' / 阈值 ' + esc(x.threshold) + '）</li>';
+          });
+          h += '</ul></div>';
+        }
+        show(h);
+      })
+      .catch(function(){ tryLoad(i+1); });
+  }
+  tryLoad(0);
+}
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+})();
+</script>
+<!--topic-kit-js:end-->
+</body></html>
