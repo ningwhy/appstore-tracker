@@ -12,6 +12,11 @@
   - 🔴 左截断：数据首周的 seen 是空的，会把全部在榜 App 算成首现
     （实测美国 free 首周 263 个 vs 之后 15–37），必须从输出中剔除。
     CUT_DAYS = 7：只输出第 8 天起的数据。
+  - 🔴🔴 11-25 扩容后：63 国里 45 个新市场只有 6 天快照（11-21 起采），
+    固定切 7 天会把它们的序列**整段切空** → 分布矩阵全 0，看起来像「没采到数据」。
+    改为自适应：长序列仍切 7 天，短序列只切首个采集日（seen 为空的那天），
+    至少保留 1 天。短历史市场的「首现」是它自己 5 天窗口内的相对首现，
+    与 80 天历史市场不可比 → meta.short_history 下发，页面必须标注。
 
 上架天数 = 快照当日日期 − releaseDate（日期粒度，不用精确秒）。
 负数（预告上架）归入 0-1 档。
@@ -180,6 +185,26 @@ def compute_series(series):
     return rows
 
 
+def adaptive_cut(rows):
+    """按「该市场自己的序列长度」决定左截断天数，不能全局固定 7 天。
+
+    🔴 为什么必须自适应（11-25 实测）：扩容后 45 个新市场只有 6 天快照，
+       固定 rows[7:] 得到空序列 → matrix.total=0 → 页面整列 0.0%，
+       但服务器上这 45 国每天 3 榜都在采，纯属口径把数据吃掉了。
+
+    三档：
+      len > CUT_DAYS : 沿用既有 7 天经验值，历史 17 国 + 全球结果一字不变；
+      1 < len <= 7   : 只切首个采集日（那天 seen 为空，会把全部在榜算成首现）；
+      len <= 1       : 不切，保留唯一一天（宁可标注「不可比」也不要伪装成 0）。
+    """
+    n = len(rows)
+    if n > CUT_DAYS:
+        return CUT_DAYS
+    if n > 1:
+        return 1
+    return 0
+
+
 def main():
     # 先读全部国家原始序列（保留给全球聚合用）
     raw = {}
@@ -189,13 +214,18 @@ def main():
             raw[cc][typ] = load_series(cc, typ)
 
     series_data = {}
+    cut_applied = {}
     n_days_min, n_days_max = 10 ** 9, 0
     for cc in ALL_CC:
         series_data[cc] = {}
+        cut_applied[cc] = {}
         for typ in TYPES:
             s = raw[cc][typ] if cc in raw else build_global(raw, typ)
             rows = compute_series(s)
-            rows = rows[CUT_DAYS:]  # 左截断
+            # 🔴 11-25：左截断按每国自身序列自适应，固定 7 天会把新市场切空。
+            cut = adaptive_cut(rows)
+            cut_applied[cc][typ] = cut
+            rows = rows[cut:]
             series_data[cc][typ] = rows
             if rows:
                 n_days_min = min(n_days_min, len(rows))
@@ -218,18 +248,32 @@ def main():
                     "pct": {b: round(tot[b] * 100.0 / s, 1) if s else 0.0 for b in BIN_NAMES},
                 }
 
+    # 🔴 11-25：前端不许硬编码国家名（原来只写死 17 国 → 新增 46 国显示 tz/gb/fr）。
+    #    唯一出处 = appstore_feed.COUNTRY_NAME，随 payload 下发。
+    observed_days = {
+        cc: {typ: len(series_data[cc][typ]) for typ in TYPES} for cc in ALL_CC
+    }
+    short_history = [
+        cc for cc in COUNTRIES
+        if max(observed_days[cc].values()) < CUT_DAYS
+    ]
+
     payload = {
         "meta": {
             "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "cut_days": CUT_DAYS,
             "countries": ALL_CC,
             "regions": COUNTRIES,
+            "country_names": {cc: _feed.COUNTRY_NAME.get(cc, cc) for cc in COUNTRIES},
+            "observed_days": observed_days,
+            "cut_applied": cut_applied,
+            "short_history": short_history,
             "types": TYPES,
             "cats": CATS,
             "bins": BIN_NAMES,
             "n_days_min": n_days_min,
             "n_days_max": n_days_max,
-            "note": "首现法为主（今日−此前全程见过），换手法为辅（今日−昨日）。数据首周 %d 天已剔除（左截断）。类别按 category_id=6014 判游戏。全球 gl 跨国务实。" % CUT_DAYS,
+            "note": "首现法为主（今日−此前全程见过），换手法为辅（今日−昨日）。左截断按每国序列自适应：长序列剔除首 %d 天，短序列只剔除首个采集日。短历史市场的首现是其自身短窗口内的相对首现，与长历史市场不可比。类别按 category_id=6014 判游戏。全球 gl 跨国务实。" % CUT_DAYS,
         },
         "series": series_data,
         "matrix": matrix,
@@ -238,8 +282,12 @@ def main():
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
     print("→ %s (%d B)" % (OUT, os.path.getsize(OUT)))
-    print("国家 %d+全球 × 榜 %d × 类别 %d，有效天数 %d–%d（已剔除首周 %d 天）" % (
+    print("国家 %d+全球 × 榜 %d × 类别 %d，有效天数 %d–%d（左截断自适应，上限 %d 天）" % (
         len(COUNTRIES), len(TYPES), len(CATS), n_days_min, n_days_max, CUT_DAYS))
+    print("短历史市场 %d 个（有效天数 < %d）：%s" % (
+        len(short_history), CUT_DAYS, " ".join(short_history[:12]) + (" …" if len(short_history) > 12 else "")))
+    print("矩阵零样本市场 %d 个" % sum(
+        1 for cc in ALL_CC for typ in TYPES if matrix[typ][cc]["all"]["total"] == 0))
     for typ in TYPES:
         print("\n[%s] 全球首现生命周期占比（全窗口累计）" % typ)
         print("%-10s %8s %s" % ("类别", "样本", " ".join("%8s" % b for b in BIN_NAMES)))
@@ -251,4 +299,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # 🔴 #87 护栏纪律：本脚本全量读 63 国 × 多榜历史快照，属重脚本。
+    #    只在生产机装 RLIMIT_AS 护栏，本地开发目录不受影响。
+    import mem_guard
+    mem_guard.maybe_install()
     main()

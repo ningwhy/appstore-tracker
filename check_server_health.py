@@ -35,7 +35,7 @@ HEAVY_SCRIPTS = (
     "topic_signals.py", "backtest_opportunity.py", "backtest_true_opportunity.py",
     "backtest_chart_weight.py", "backtest_emergence_recall.py",
     "scan_new_emergence.py", "verify_diffusion.py", "run_emergence_pipeline.py",
-    "build_history_index.py",
+    "build_history_index.py", "entry_age_distribution.py",
 )
 # 编排器 run_pipeline.py 有自己的「内存地板闸门」mem_guard()（父进程检查可用
 # 内存后决定是否中止），不是 mem_guard.py 的 RLIMIT_AS 自尽护栏。它本身不加载

@@ -60,10 +60,14 @@ tools/shot_*.png
 
 # ── 生成产物：日报 HTML（由 generate_*.py / build_index.py 产出）────
 #    🔴 注意：index.html / report.html / analysis.html / raw.html /
-#       true_opportunity.html / social_breakout.html / entry_age_trend.html
+#       true_opportunity.html / social_breakout.html
 #       全部是**生成产物** → 不入库（源在 .py 里）。
-#    🔴 但 topic_*.html / research_*.html / opportunity_*.html 是
-#       **手写静态页源文件**（上传即生效，不需跑生成任务）→ 必须入库！
+#    🔴 但 topic_*.html / research_*.html / opportunity_*.html /
+#       entry_age_trend.html 是**手写静态页源文件**（上传即生效，不需跑生成任务）
+#       → 必须入库！
+#       🔴 11-25 纠正：entry_age_trend.html 曾被误归为产物而没入库，源码只活在
+#       服务器上。entry_age_distribution.py 只产 JSON，没有生成该 HTML 的脚本；
+#       按「删掉能否靠剩下的重造」判据 → 它是源码，必须入 git。
 analysis.html
 analysis_*.html
 report.html
@@ -73,7 +77,6 @@ raw_*.html
 index.html
 true_opportunity.html
 social_breakout.html
-entry_age_trend.html
 backtest_opportunity.html
 backtest_rising.html
 momentum.html

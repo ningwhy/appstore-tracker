@@ -72,6 +72,12 @@ STEPS = [
     #    ③ 只读当天快照（1 天 / 约 2MB 写入），不是重任务。
     #    失败只记 ❌ 不中断后续（run_pipeline 的既有行为）。
     ("build_history_index.py --daily", "增量更新逐日轨迹索引（history 秒级）"),
+    # 🔴 11-25：这份数据曾被移出 STEPS 且没有独立 cron → entry_age_data.json
+    #    停在 11-22，页面上 46 个新市场全 0（数据其实每天都在采）。
+    #    放回主管线末位：① 与 collect 共用 flock，天然串行不撞车；
+    #    ② 该脚本全量读 63 国历史快照，属重脚本，放最后不影响前面的日报产物；
+    #    ③ 已装 mem_guard.maybe_install() 护栏，沿用 ionice/nice。
+    ("entry_age_distribution.py", "重建新进产品上架天数分布数据（entry_age_data.json）"),
 ]
 
 

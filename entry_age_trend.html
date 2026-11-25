@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>榜单新进产品 · 上架天数分布趋势</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1f2329;--mut:#868e96;--bd:#e9ecef;--blue:#378ADD;--green:#1D9E75;--red:#E24B4A;--amber:#EF9F27;--gray:#888780}
+*{box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:var(--bg);color:var(--tx);line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:22px;margin:0 0 6px;font-weight:600}
+.sub{font-size:13px;color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 4px;font-weight:600}
+.card .hint{font-size:12px;color:var(--mut);margin:0 0 14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.ctrl label{font-size:12px;color:var(--mut)}
+select,button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--bd);border-radius:7px;background:#fff;color:var(--tx);cursor:pointer}
+button.on{background:#eef2ff;border-color:#5c7cfa;color:#3b5bdb}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.kpi .l{font-size:12px;color:var(--mut)}
+.kpi .v{font-size:22px;font-weight:600;margin-top:2px}
+.chartbox{position:relative;width:100%;height:340px}
+.mx{width:100%;border-collapse:collapse;font-size:12px}
+.mx th,.mx td{padding:7px 5px;text-align:center;border-bottom:1px solid var(--bd)}
+.mx th{color:var(--mut);font-weight:500}
+.mx td:first-child,.mx th:first-child{text-align:left}
+.shortmark{display:inline-block;margin-left:5px;padding:0 4px;border-radius:3px;background:#fff4e6;color:#c77700;font-size:10px;line-height:16px;vertical-align:1px}
+.mx td.short{color:#c77700}
+.note{font-size:12px;color:var(--mut);margin-top:12px;padding:10px 12px;background:#f8f9fa;border-radius:8px;line-height:1.7}
+.warn{background:#fff8e6;border-left:3px solid var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>榜单新进产品 · 上架天数分布趋势</h1>
+  <p class="sub" id="subtitle">加载中…</p>
+
+  <div class="ctrl">
+    <label>榜单</label>
+    <select id="typeSel"><option value="free">免费榜</option><option value="grossing">畅销榜</option></select>
+    <label>国家</label>
+    <select id="ccSel"></select>
+    <label>类别</label>
+    <select id="catSel"><option value="all">全部</option><option value="game">游戏</option><option value="nongame">非游戏</option></select>
+    <label>粒度</label>
+    <button id="gWeek" class="on">按周</button><button id="gDay">按日</button>
+    <label>口径</label>
+    <button id="mFirst" class="on">首现（新品机会）</button><button id="mChurn">换手（榜单活跃）</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>视图 1 · 主趋势：新进产品上架天数堆叠</h2>
+    <p class="hint">X=时间 · Y=新进数量 · 色=上架天数档。看总量涨跌与各生命周期档位此消彼长。</p>
+    <div class="chartbox"><canvas id="trendChart"></canvas></div>
+    <div class="legend" id="legend1"></div>
+  </div>
+
+  <div class="card">
+    <h2>视图 2 · 分布矩阵：<span id="ncountry">…</span> 国 + 全球 × 生命周期</h2>
+    <p class="hint">首现产品的上架天数占比（全窗口累计），随当前<b>类别</b>筛选联动。色深=该档占比。「全球」跨 <span id="ncountry2">…</span> 国按 app_id 去重；<b>观察</b>=该国左截断后的有效天数。</p>
+    <table class="mx" id="matrix"></table>
+    <div class="note">读法：<b>免费榜 0–30 天占比高</b> = 该国榜单对新品开放；<b>畅销榜 365 天+ 占绝对多数</b> = 老品锁死，新品难进。标「短」的市场观察天数不足 7 天，样本过小，不要与长历史市场直接横比。</div>
+  </div>
+
+  <div class="card">
+    <h2>视图 3 · 新品率趋势：30 天内产品占首现的比例</h2>
+    <p class="hint">唯一直接回答「新品窗口在扩大还是收窄」的指标。按当前市场/榜单/类别/粒度/口径联动。</p>
+    <div class="chartbox" style="height:240px"><canvas id="rateChart"></canvas></div>
+  </div>
+
+  <div class="note warn" id="caveat"></div>
+</div>
+
+<script>
+const BIN_COLORS = {'0-1':'#378ADD','2-7':'#5DCAA5','8-30':'#1D9E75','31-90':'#EF9F27','91-180':'#BA7517','181-365':'#888780','365+':'#D3D1C7'};
+const CAT_NAMES={all:'全部',game:'游戏',nongame:'非游戏'};
+let DATA=null, trendChart=null, rateChart=null;
+const S={type:'free', cc:'gl', gran:'week', mode:'first', cat:'all'};
+
+// 🔴 11-25：国家中文名唯一来源 = entry_age_data.json 的 meta.country_names
+//    （由 appstore_feed.COUNTRY_NAME 下发 63 国）。原来这里硬编码一张 17 国
+//    CC_NAMES，扩国后新增 46 国走 ||c 回退成 tz/gb/fr 代码，全球项的国数
+//    也写死 → 前端以后不准再维护任何国家名表。
+function nameOf(cc){
+  if(cc==='gl') return '全球（'+((DATA.meta.regions||[]).length)+'国去重）';
+  return (DATA.meta.country_names||{})[cc]||cc;
+}
+function isShort(cc){return (DATA.meta.short_history||[]).indexOf(cc)>=0;}
+
+function bins(){return DATA.meta.bins;}
+function fmtPct(x){return x.toFixed(1)+'%';}
+function shade(pct){
+  const a=Math.min(0.85,0.08+pct/100*0.9);
+  return 'rgba(55,138,221,'+a.toFixed(2)+')';
+}
+
+function initControls(){
+  const ccSel=document.getElementById('ccSel');
+  DATA.meta.countries.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=nameOf(c);ccSel.appendChild(o);});
+  ccSel.value=S.cc;
+  ccSel.onchange=()=>{S.cc=ccSel.value;renderAll();};
+  document.getElementById('typeSel').onchange=e=>{S.type=e.target.value;renderAll();};
+  document.getElementById('catSel').onchange=e=>{S.cat=e.target.value;renderAll();};
+  document.getElementById('gWeek').onclick=()=>{S.gran='week';document.getElementById('gWeek').classList.add('on');document.getElementById('gDay').classList.remove('on');renderAll();};
+  document.getElementById('gDay').onclick=()=>{S.gran='day';document.getElementById('gDay').classList.add('on');document.getElementById('gWeek').classList.remove('on');renderAll();};
+  document.getElementById('mFirst').onclick=()=>{S.mode='first';document.getElementById('mFirst').classList.add('on');document.getElementById('mChurn').classList.remove('on');renderAll();};
+  document.getElementById('mChurn').onclick=()=>{S.mode='churn';document.getElementById('mChurn').classList.add('on');document.getElementById('mFirst').classList.remove('on');renderAll();};
+}
+
+function keyOf(){return S.mode+'_'+S.cat;}
+function aggregate(rows){
+  const k=keyOf();
+  if(S.gran==='day') return rows.map(r=>({label:r.date.slice(5), data:r[k]}));
+  const out=[];
+  for(let i=0;i<rows.length;i+=7){
+    const chunk=rows.slice(i,i+7);
+    const acc={}; bins().forEach(b=>acc[b]=0);
+    chunk.forEach(r=>bins().forEach(b=>acc[b]+=r[k][b]));
+    out.push({label:chunk[0].date.slice(5), data:acc});
+  }
+  return out;
+}
+
+function renderKPI(rows,agg){
+  const key=keyOf();
+  let tot=0, young=0, old=0;
+  rows.forEach(r=>bins().forEach(b=>{const v=r[key][b]; tot+=v; if(['0-1','2-7','8-30'].includes(b)) young+=v; if(b==='365+') old+=v;}));
+  const latest=rows[rows.length-1];
+  const lt=latest?Object.values(latest[key]).reduce((a,b)=>a+b,0):0;
+  document.getElementById('kpis').innerHTML=
+    '<div class="kpi"><div class="l">观察天数</div><div class="v">'+rows.length+'</div></div>'+
+    '<div class="kpi"><div class="l">累计'+CAT_NAMES[S.cat]+(S.mode==='first'?'首现':'换手')+'</div><div class="v">'+tot.toLocaleString()+'</div></div>'+
+    '<div class="kpi"><div class="l">30天内新品占比</div><div class="v" style="color:var(--green)">'+(tot?fmtPct(young*100/tot):'—')+'</div></div>'+
+    '<div class="kpi"><div class="l">老品(365天+)占比</div><div class="v" style="color:var(--mut)">'+(tot?fmtPct(old*100/tot):'—')+'</div></div>'+
+    '<div class="kpi"><div class="l">最新一日新进</div><div class="v">'+lt+'</div></div>';
+}
+
+function renderTrend(agg){
+  const ds=bins().map(b=>({label:b, data:agg.map(a=>a.data[b]), backgroundColor:BIN_COLORS[b], borderColor:BIN_COLORS[b], borderWidth:0, stack:'s'}));
+  const cfg={type:'bar',data:{labels:agg.map(a=>a.label),datasets:ds},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{footer:items=>{let t=0;items.forEach(i=>t+=i.raw);return '合计 '+t;}}}},
+    scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#868e96',font:{size:10},maxRotation:45,autoSkip:agg.length>40}},
+            y:{stacked:true,grid:{color:'rgba(0,0,0,0.06)'},ticks:{color:'#868e96'}}}}};
+  if(trendChart) trendChart.destroy();
+  trendChart=new Chart(document.getElementById('trendChart'),cfg);
+  document.getElementById('legend1').innerHTML=bins().map(b=>'<span><i style="background:'+BIN_COLORS[b]+'"></i>'+b+'天</span>').join('');
+}
+
+function renderRate(agg){
+  const data=agg.map(a=>{const v=a.data;const y=(v['0-1']||0)+(v['2-7']||0)+(v['8-30']||0);const t=bins().reduce((s,b)=>s+(v[b]||0),0);return t?+(y*100/t).toFixed(1):0;});
+  const cfg={type:'line',data:{labels:agg.map(a=>a.label),datasets:[{label:'新品率',data:data,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,.1)',fill:true,tension:.3,pointRadius:agg.length>40?0:3,borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{color:'#868e96',font:{size:10},maxRotation:45,autoSkip:agg.length>40}},
+              y:{min:0,grid:{color:'rgba(0,0,0,0.06)'},ticks:{color:'#868e96',callback:v=>v+'%'}}}}};
+  if(rateChart) rateChart.destroy();
+  rateChart=new Chart(document.getElementById('rateChart'),cfg);
+}
+
+function renderMatrix(){
+  const t=DATA.matrix[S.type], bs=bins();
+  let h='<thead><tr><th>市场</th><th>样本</th><th>观察</th>'+bs.map(b=>'<th>'+b+'天</th>').join('')+'</tr></thead><tbody>';
+  DATA.meta.countries.forEach(cc=>{
+    const m=t[cc][S.cat];
+    const od=(DATA.meta.observed_days||{})[cc]||{};
+    const days=od[S.type];
+    const sh=isShort(cc);
+    h+='<tr'+(cc===S.cc?' style="background:#f0f6ff"':'')+'><td>'+nameOf(cc)+
+      (sh?'<span class="shortmark" title="短历史市场：首现口径与长历史市场不可比">短</span>':'')+
+      '</td><td>'+m.total+'</td><td'+(sh?' class="short"':'')+'>'+(days==null?'—':days+'天')+'</td>'+
+      bs.map(b=>'<td style="background:'+shade(m.pct[b])+'">'+fmtPct(m.pct[b])+'</td>').join('')+'</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('matrix').innerHTML=h;
+}
+
+function renderAll(){
+  const rows=DATA.series[S.cc][S.type];
+  const agg=aggregate(rows);
+  renderKPI(rows,agg);
+  renderTrend(agg);
+  renderRate(agg);
+  renderMatrix();
+}
+
+fetch('entry_age_data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  DATA=d;
+  initControls();
+  renderAll();
+  // 🔴 11-21：国数从 17 扩到 63，标题里的国数**必须跟着数据动态**，不能写死
+  var _ncc = (d.meta.regions||[]).length;
+  ['ncountry','ncountry2'].forEach(function(id){
+    var el=document.getElementById(id); if(el) el.textContent=_ncc;
+  });
+  document.getElementById('subtitle').textContent=
+    '数据窗口 '+d.series.us.free[0].date+' → '+d.series.us.free[d.series.us.free.length-1].date+
+    ' · 全球 + '+d.meta.regions.length+' 国 × 免费/畅销 × 全部/游戏/非游戏 · 左截断按市场自适应 · 生成于 '+d.meta.generated_at.slice(0,16).replace('T',' ');
+  document.getElementById('caveat').innerHTML=
+    '<b>口径与局限：</b>①「首现」= 今日在榜 − 此前全程见过的 App，是真新面孔；「换手」= 今日 − 昨日，其中 80–90% 是老品回榜，<b>不可当作新品机会</b>。'+
+    '② 左截断按市场自适应：长历史市场剔除首 '+d.meta.cut_days+' 天（那时 seen 为空，会把全部在榜 App 算成首现，制造假「新品潮」）；短历史市场只剔除首个采集日。'+
+    '③ <b>全球（gl）</b>跨 '+d.meta.regions.length+' 国按 app_id 去重：同一 App 多国同日首现只算 1 个，避免重复计数；「游戏」按 category_id=6014 或 category=Games 判定，类别筛选联动全部三视图。'+
+    '④ 上架天数按快照当日 − releaseDate 计算；畅销榜样本天然小（多数国家 40–170 个），单周波动大，建议看多周趋势。'+
+    '⑤ 按周聚合固定 7 天切块，最后一块可能不足 7 天。'+
+    '⑥ <b>短历史市场（表内标「短」）</b>：11-21 采集从 17 国扩到 '+d.meta.regions.length+' 国，新增市场每天 3 榜都在采，但只有 6 天快照。其「首现」是自身短窗口内的相对首现，<b>不能与 80 天历史市场直接横比</b>；请等「观察」列 ≥ 7 天后再用于选品判断。';
+}).catch(e=>{document.getElementById('subtitle').textContent='数据加载失败：'+e;});
+</script>
+<script src="app_hover.js?v=20261122a"></script>
+</body>
+</html>
