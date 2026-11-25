@@ -1040,4 +1040,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # 🔴 #87：本脚本曾因裸跑把云盘 IO 队列塞满导致整机停摆（11-22）。
+    #    生产机强制装 RLIMIT_AS + RSS 自尽护栏，本地开发目录不装。
+    import mem_guard
+    mem_guard.maybe_install()
     main()

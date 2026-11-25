@@ -66,6 +66,12 @@ STEPS = [
     ("topic_signals.py --daily",  "专题候选池扫描（每日榜单变化 → 专题候选）"),
     ("topic_tracker.py --check",  "专题断言复核（实测值 vs 阈值 → 四态裁决）"),
     ("build_index.py",      "重建入口页 index.html"),
+    # 🔴 #86：history 秒级索引的**每日增量**。放在主管线末尾而不是另起 cron：
+    #    ① 与 collect 共用同一把 flock，天然串行，不与 10:15 涌现任务撞；
+    #    ② 主管线结束即索引到位，不留下「新采集日未覆盖」的空窗；
+    #    ③ 只读当天快照（1 天 / 约 2MB 写入），不是重任务。
+    #    失败只记 ❌ 不中断后续（run_pipeline 的既有行为）。
+    ("build_history_index.py --daily", "增量更新逐日轨迹索引（history 秒级）"),
 ]
 
 

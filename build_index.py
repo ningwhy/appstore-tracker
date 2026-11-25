@@ -393,11 +393,65 @@ def build_schedule_axis():
     return "\n".join(out)
 
 
+_TOPIC_DATA_CACHE = None
+
+
+def topic_page_states(track=None):
+    """专题页 → 生命周期三态（#105）。
+
+    🔴 唯一来源是 ``topic_tracking.json`` 的 ``verdicts[].topic/state``，
+       不手写页面清单、不写死状态。三种语义：
+         ``candidate`` 候选中 = 候选池里攒信号、尚未登记断言的页面；
+         ``tracking``  跟踪中 = 已发布且有活跃可证伪断言；
+         ``misread``   已误读 = 断言被实测判为「信号误读」，需重写或下架。
+    🔴 同一页多条断言时 misread 优先（最严重状态不能被 held 覆盖）。
+    """
+    if track is None:
+        _c, track = _load_topic_data()
+    verdicts = track.get("verdicts") or []
+    # 🔴 页面→断言 id 的唯一出处是 topic_page_kit.TOPICS，不能按 verdict.topic
+    #    反查：6 页共用 4 条断言（两对页面共用 claim id），按 topic 反查会把
+    #    「清单页」误判成「候选中」。
+    try:
+        import topic_page_kit
+        page_claim = {p: (v.get("id") or "")
+                      for p, v in topic_page_kit.TOPICS.items()}
+    except Exception:
+        page_claim = {}
+    by_claim = {}
+    for v in verdicts:
+        cid = v.get("id") or ""
+        if not cid:
+            continue
+        st = v.get("state")
+        if st == "misread" or cid not in by_claim:
+            by_claim[cid] = st
+
+    def state_of(st):
+        if st == "misread":
+            return "misread"
+        if st:
+            return "tracking"
+        return "candidate"          # 有页面但断言未登记/未产出 → 候选中
+
+    out = {p: state_of(by_claim.get(cid)) for p, cid in page_claim.items()}
+    # verdicts 里出现、但尚未写进 TOPICS 的新页面也要能显示状态
+    for v in verdicts:
+        p = v.get("topic") or ""
+        if p and p not in out:
+            out[p] = state_of(v.get("state"))
+    return out
+
+
 def _load_topic_data():
     """读取专题候选池与跟踪复核结果（服务器端 cron 产出）。
 
     🔴 缺失时**静默降级**为「机制未启用」提示 —— 不能因缺文件让首页生成失败。
+    🔴 #105：报告地图与机制看板都要用，进程内缓存一次，避免重复读盘。
     """
+    global _TOPIC_DATA_CACHE
+    if _TOPIC_DATA_CACHE is not None:
+        return _TOPIC_DATA_CACHE
     cands = {"meta": {}, "candidates": []}
     track = {"meta": {}, "verdicts": [], "summary": {}}
     # 🔴 从站点根目录读（topic_signals/topic_tracker 输出到根目录）
@@ -412,7 +466,8 @@ def _load_topic_data():
             cands = data
         else:
             track = data
-    return cands, track
+    _TOPIC_DATA_CACHE = (cands, track)
+    return _TOPIC_DATA_CACHE
 
 
 def build_topic_pipeline_block():
@@ -426,22 +481,24 @@ def build_topic_pipeline_block():
     prm = meta.get("params") or {}
     clist = cands.get("candidates") or []
     verdicts = track.get("verdicts") or []
-    summary = track.get("summary") or {}
 
     if not clist and not verdicts:
         return ('<div class="map" id="topic-pipeline"><div class="mhead">'
                 '<h3>🔁 专题深读 · 更新机制</h3><span>专题从哪来 · 什么时候写 · 写完怎么复核</span>'
                 '</div><div class="topic-note">机制尚未启用 —— 候选池与跟踪结果文件缺失。</div></div>')
 
-    # ── 统计条 ──
-    stats = []
-    if clist:
-        stats.append((f"{len(clist)}", "待深读主题"))
-    if verdicts:
-        stats.append((f"{summary.get('held', 0)}", "跟踪中·仍成立"))
-        stats.append((f"{summary.get('strengthened', 0)}", "跟踪中·观点加强"))
-        stats.append((f"{summary.get('refine', 0)}", "跟踪中·需修正"))
-        stats.append((f"{summary.get('misread', 0)}", "跟踪中·信号误读"))
+    # ── 统计条：专题生命周期三态（#105）──
+    # 🔴 原 5 格是「四态裁决细分」，与标签语义混在一起；改为三格「候选 /
+    #    跟踪 / 误读」，且**必须与报告地图右上角标签同源**（topic_page_states），
+    #    不能各算各的 —— 否则「卡片写跟踪中、统计条说 4 篇」会自相矛盾。
+    states = topic_page_states(track)
+    n_tracking = sum(1 for s in states.values() if s == "tracking")
+    n_misread = sum(1 for s in states.values() if s == "misread")
+    stats = [
+        (str(len(clist)), "待深读 · 候选中"),
+        (str(n_tracking), "跟踪中 · 已发布"),
+        (str(n_misread), "已误读 · 需重写"),
+    ]
     stat_html = "".join(
         f'<div class="tstat"><b>{v}</b><span>{k}</span></div>' for v, k in stats)
 
@@ -535,6 +592,10 @@ def build_topic_pipeline_block():
 <div class="mhead"><h3>🔁 专题深读 · 更新机制</h3>
 <span>专题不是凭感觉写的 —— 从每日榜单变化自动识别 → 攒够信号才动笔 → 发布后每日自动复核</span></div>
 <div class="tstats">{stat_html}</div>
+<p class="tdesc" style="margin:-6px 0 12px">三态口径：<b>候选中</b> = 候选池里攒信号、尚未写成专题（单位：条）；
+  <b>跟踪中</b> = 已发布且带活跃可证伪断言（单位：篇）；
+  <b>已误读</b> = 断言被实测判为「信号误读」，需重写或下架（单位：条）。
+  裁决用倍数 z，只有跨阈值才写回专题页，避免每日刷屏。</p>
 <div class="tcols">
  <div class="tcol">
    <h4>① 待深读主题候选池 <span class="thint">数据日 {dd} · 近 {win_days} 天滚动窗</span></h4>
@@ -576,9 +637,15 @@ def build_report_map():
     def card(href, title, desc, scope, freq="daily", badge=None, answer=None, win=None):
         fcls = {"daily": "mfreq-daily", "weekly": "mfreq-weekly",
                 "topic": "mfreq-topic", "irregular": "mfreq-irregular",
-                "tracked": "mfreq-tracked"}.get(freq, "")
+                "tracked": "mfreq-tracked",
+                # #105 专题生命周期三态（不是发布节奏）
+                "candidate": "mfreq-candidate",
+                "tracking": "mfreq-tracking",
+                "misread": "mfreq-misread"}.get(freq, "")
         flab = {"daily": "每日", "weekly": "每周一", "topic": "候选触发",
-                "irregular": "不定期", "tracked": "每日复核"}.get(freq, freq)
+                "irregular": "不定期", "tracked": "每日复核",
+                "candidate": "候选中", "tracking": "跟踪中",
+                "misread": "已误读"}.get(freq, freq)
         tag = f'<span class="freq">{badge or flab}</span>' if (badge or flab) else ""
         ans = f'<div class="ma">回答：{answer}</div>' if answer else ""
         winrow = f'<div class="mw"><span class="wl">统计窗口</span>{win}</div>' if win else ""
@@ -588,6 +655,16 @@ def build_report_map():
                 f'<div class="md">{desc}</div>'
                 f'{winrow}'
                 f'<div class="ms">口径：{scope}</div></a>')
+
+    # 🔴 #105：专题卡的右上角标签是**生命周期状态**，按 topic_tracking.json
+    #    的裁决动态分配，不是「发布节奏」。页面缺断言 → 候选中；断言被判
+    #    误读 → 已误读。绝不手写页面→状态映射。
+    _states = topic_page_states()
+
+    def tcard(href, title, desc, scope, answer=None, win=None):
+        return card(href, title, desc, scope,
+                    freq=_states.get(href, "candidate"),
+                    answer=answer, win=win)
 
     groups = [
         ("每天看", "⏱️", [
@@ -646,36 +723,36 @@ def build_report_map():
                  win="<b>30 天滚动窗</b> · 每日重建，<b>每天可能零新增</b>"),
         ]),
         ("专题深读", "📚", [
-            card("research_small_tool_opportunities.html", "🔬 Antizuck 模式 · 小工具机会清单",
-                 "从 Antizuck 这类单品拆出的同类小工具机会清单（与下方单品深读配套看）。",
-                 "单品拆解 + 同类扫描，非日更数据", "tracked",
-                 answer="这个单品能不能复制、还有哪些同类可做",
-                 win="<b>45 天滚动窗</b>内同主题 ≥3 个独立开发者进大市场 → 触发 · 结论<b>每日复核</b>"),
-            card("research_antizuck.html", "🔬 Antizuck 单品深度研究",
-                 "Antizuck Smart Glasses Scanner 的功能、壁垒、可复制性逐项拆解。",
-                 "单品级研究，非日更数据", "tracked",
-                 answer="这个产品具体是怎么做的、壁垒在哪",
-                 win="<b>45 天滚动窗</b>触发 · 断言「不是可长期经营的赛道」<b>每日复核</b>"),
-            card("research_sensor_analysis_tools.html", "📐 传感器数据分析 · 机会清单",
-                 "传感器数据分析类小工具的机会清单（配套下方竞争度校准报告看）。",
-                 "赛道扫描 + 竞品对照，非日更数据", "tracked",
-                 answer="传感器类小工具还有哪些空白",
-                 win="<b>45 天滚动窗</b>触发 · 清单有效性<b>每日复核</b>"),
-            card("research_sensor_competition.html", "📐 传感器小工具 · 竞争度校准",
-                 "对上述清单逐个做 App Store 竞争度校准，剔除看起来热但其实已红海的。",
-                 "清单项逐一对照榜单数据校准", "tracked",
-                 answer="清单里的机会是不是已经被人做掉了",
-                 win="<b>45 天滚动窗</b>触发 · 断言「看着热其实已红海」<b>每日复核</b>"),
-            card("topic_film_camera.html", "🎞️ 胶片相机 · 细分模式验证",
-                 "机制自动触发的第一篇专题：胶片相机 App 已被 4+ 家独立开发者同时验证。",
-                 "主题 token 聚类 + 大市场首次突破，非日更数据", "tracked",
-                 answer="这个细分模式成立了吗、能不能进",
-                 win="<b>45 天滚动窗</b>内 ≥4 个独立开发者 · 断言<b>每日复核</b>"),
-            card("opportunity_2026-11-05_v9_photo_filter_metapreset.html", "🎞️ 相机滤镜 · 元滤镜可行性",
-                 "相机滤镜原理、AI 生成 LUT 的「元滤镜」产品可行性、拍照辅助需求包全景。",
-                 "技术可行性研究 + 需求包扫描，非日更数据", "topic",
-                 answer="滤镜这个方向能不能做、怎么做",
-                 win="<b>45 天滚动窗</b>触发 · 技术可行性结论暂不进跟踪（无可观测指标）"),
+            tcard("research_small_tool_opportunities.html", "🔬 Antizuck 模式 · 小工具机会清单",
+                  "从 Antizuck 这类单品拆出的同类小工具机会清单（与下方单品深读配套看）。",
+                  "单品拆解 + 同类扫描，非日更数据",
+                  answer="这个单品能不能复制、还有哪些同类可做",
+                  win="<b>45 天滚动窗</b>内同主题 ≥3 个独立开发者进大市场 → 触发 · 断言<b>每日复核</b>"),
+            tcard("research_antizuck.html", "🔬 Antizuck 单品深度研究",
+                  "Antizuck Smart Glasses Scanner 的功能、壁垒、可复制性逐项拆解。",
+                  "单品级研究，非日更数据",
+                  answer="这个产品具体是怎么做的、壁垒在哪",
+                  win="<b>45 天滚动窗</b>触发 · 断言「不是可长期经营的赛道」<b>每日复核</b>"),
+            tcard("research_sensor_analysis_tools.html", "📐 传感器数据分析 · 机会清单",
+                  "传感器数据分析类小工具的机会清单（配套下方竞争度校准报告看）。",
+                  "赛道扫描 + 竞品对照，非日更数据",
+                  answer="传感器类小工具还有哪些空白",
+                  win="<b>45 天滚动窗</b>触发 · 清单有效性断言<b>每日复核</b>"),
+            tcard("research_sensor_competition.html", "📐 传感器小工具 · 竞争度校准",
+                  "对上述清单逐个做 App Store 竞争度校准，剔除看起来热但其实已红海的。",
+                  "清单项逐一对照榜单数据校准",
+                  answer="清单里的机会是不是已经被人做掉了",
+                  win="<b>45 天滚动窗</b>触发 · 断言「看着热其实已红海」<b>每日复核</b>"),
+            tcard("topic_film_camera.html", "🎞️ 胶片相机 · 细分模式验证",
+                  "机制自动触发的第一篇专题：胶片相机 App 已被 4+ 家独立开发者同时验证。",
+                  "主题 token 聚类 + 大市场首次突破，非日更数据",
+                  answer="这个细分模式成立了吗、能不能进",
+                  win="<b>45 天滚动窗</b>内 ≥4 个独立开发者 · 断言<b>每日复核</b>"),
+            tcard("opportunity_2026-11-05_v9_photo_filter_metapreset.html", "🎞️ 相机滤镜 · 元滤镜可行性",
+                  "相机滤镜原理、AI 生成 LUT 的「元滤镜」产品可行性、拍照辅助需求包全景。",
+                  "技术可行性研究 + 需求包扫描，非日更数据",
+                  answer="滤镜这个方向能不能做、怎么做",
+                  win="<b>45 天滚动窗</b>触发 · 断言「元滤镜是否成立」<b>每日复核</b>"),
         ]),
     ]
 
@@ -691,6 +768,9 @@ def build_report_map():
         '<b style="color:#364fbd">标签怎么读：</b>'
         '右上角彩色标签 = <b>发布节奏</b>（多久发一次）；'
         '卡片里「统计窗口」一行 = <b>这份报告覆盖多少天的数据</b>。'
+        '🔴 <b>「专题深读」组是例外</b>：它的右上角是<b>生命周期状态</b>'
+        '（候选中 / 跟踪中 / 已误读），由每日断言裁决动态决定，不是发布节奏；'
+        '专题仍按「攒够信号才动笔」，发布后断言每日复核。'
         '两者<b>不是一回事</b>——「真机会周报」每周一发布，但它的候选池统计的是'
         '<b>滚动 30 天</b>内首次上榜的新面孔，所以周报里会出现「30 天首现窗」；'
         '「30 天资讯」每天重建，但内容是<b>滚动 30 天</b>的外部情报，某天可能零新增。'
@@ -928,6 +1008,11 @@ h1 { font-size:22px; margin:0; }
 .map a.mcard.mfreq-topic .freq { background:#f3f0ff; color:#6741d9; }
 .map a.mcard.mfreq-irregular .freq { background:#f1f3f5; color:#5b636e; }
 .map a.mcard.mfreq-tracked .freq { background:#e7f5ff; color:#1971c2; }
+/* #105 专题生命周期三态。🔴 同元素类必须连写（.map a.mcard.mfreq-xxx .freq），
+   写成后代选择器 .map a.mcard .mfreq-xxx .freq 不生效 —— 验收读 getComputedStyle()。 */
+.map a.mcard.mfreq-candidate .freq { background:#f3f0ff; color:#6741d9; }
+.map a.mcard.mfreq-tracking .freq { background:#e7f5ff; color:#1971c2; }
+.map a.mcard.mfreq-misread .freq { background:#fff0f0; color:#c92a2a; }
 
 /* ── 专题机制看板（第六轮新增）────────────────────────────── */
 #topic-pipeline { margin:16px 0 0; }

@@ -542,4 +542,7 @@ def summarize(rows, day_rows, dump_path):
 
 
 if __name__ == "__main__":
+    # 🔴 #87：服务器 90 天快照回测属重任务，生产机强制装进程内护栏。
+    import mem_guard
+    mem_guard.maybe_install()
     main()

@@ -175,4 +175,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # 🔴 #87：常驻 cron（10:15）的编排器自身也带护栏；子脚本
+    #    scan_new_emergence.py / verify_diffusion.py 已各自装过，双层不冲突。
+    import mem_guard
+    mem_guard.maybe_install()
     main()

@@ -669,6 +669,10 @@ curl -H "Authorization: Bearer <KEY>" "http://127.0.0.1:8080/api/meta"
 
 ### 6.1 `get_app_history` 慢端点与窗口口径（P1-1 线上验收修复）
 
+> 🔴 **状态更新（#86 后）**：下表是 P1-1 当时**尚无索引**的实测。落盘索引上线后
+> `days=0` 全历史实测 **0.027s**（原 71.7s），见 6.2。窗口下推与按调用放宽超时
+> 仍保留，作为**索引缺失 / 尾部新日期回源补扫**时的兜底，不是主路径。
+
 `/api/app/<id>/history` 缺省要逐日扫描**全部**采集日，服务器回环实测 **71.7s**，
 超过 MCP 默认 60s 超时（真调用报 `TimeoutError`）。两条修复**都不增加常驻内存**：
 
@@ -686,6 +690,25 @@ curl -H "Authorization: Bearer <KEY>" "http://127.0.0.1:8080/api/meta"
   `emergence_report.json` 的 `trajectoryShape`（固定 10 天涌现窗口、只数在榜段）
   **不是同一口径、不可直接比较**。该分歧已登记进
   `opportunity_contract.DERIVED_SHAPE_CAVEAT`，会随 `get_metric_glossary` 下发。
+
+### 6.2 #86 根治：落盘按 App 分桶的轻量轨迹索引
+
+P1-1 的 `days` 窗口只是**缓解**（少扫几天），`days=0` 仍需 71.7s。#86 把
+「逐日重扫 90 天 × 189 段 + 72MB lookup」的结果一次性落盘：
+
+| 项 | 做法 |
+|---|---|
+| 产物 | `data/history_index/bucket_NNN.jsonl`（`app_id % 256` 分桶，每天一行）+ `meta.json` |
+| 单条记录 | 只有 `_build_app_history` 真正读的六字段 `name/category/isWatch/bestRank/appear/countries` |
+| 等价性 | 构建时直接复用 `api_server.load_data(d, False)` 的 apps；**组装逻辑一行未改**；`_build_app_history_slow()` 强制走原快照路径做逐字段比对 |
+| 铁律 | 不缓存全量 apps / 全量快照；API 只读**一个桶**，索引未覆盖的尾部日期自动回源补扫 |
+| 更新 | `run_pipeline.py` STEPS 末尾 `build_history_index.py --daily`（共用主管线 flock，零空窗、无新 cron） |
+| 首次建库 | `ionice -c 3 nice -n 15 python3 build_history_index.py --backfill`，串行、每天间 throttle、自带 mem_guard |
+| 验证 | `python3 build_history_index.py --verify <app_id>` / `--status` |
+
+🔴 分桶常量与规则的唯一出处是 `api_server.HISTORY_INDEX_*`；构建器只转引。
+🔴 `appear` 必须保持 `_normalize` 后的 **dict 结构**，组装里是 `ap.get("c")`；
+存成 `[c,t,rank]` 三元组会直接 `AttributeError`。
 
 ## 7. 机会口径契约（P1-2）
 

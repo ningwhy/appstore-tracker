@@ -282,4 +282,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # 🔴 #87：权重网格回测会多轮加载历史快照，生产机强制装进程内护栏。
+    import mem_guard
+    mem_guard.maybe_install()
     main()

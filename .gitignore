@@ -122,3 +122,7 @@ mcp_server.py.README
 
 # ── P1-3 回测产物（backtest_emergence_recall.py 在服务器生成）────
 recall_backtest.json
+
+# ── #86 / #87 产物（服务器本地生成，不入库）────────────────────
+server_health.json
+data/history_index/

@@ -1000,4 +1000,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # 🔴 #87：主管线里的重脚本必须自带进程内护栏（本地不装）。
+    import mem_guard
+    mem_guard.maybe_install()
     main()

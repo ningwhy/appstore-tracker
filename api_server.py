@@ -526,7 +526,98 @@ def _build_diff(apps_from, apps_to, *, max_rank_change=999, limit=50):
     }
 
 
-def _build_app_history(app_id, dates_asc=None):
+# ── #86：按 App 分桶的轻量逐日轨迹索引 ────────────────────────────────
+# 🔴 唯一出处放这里，build_history_index.py 直接引用，禁止两边各写一份 256。
+#    只落盘「六字段 × 单日」，API 侧只读一个桶；**不缓存全量 apps / 快照**
+#    （五次整机停摆铁律）。索引缺失或漏跑时自动回源补扫，绝不返回残缺数据。
+HISTORY_INDEX_DIR = os.path.join(DATA, "history_index")
+HISTORY_INDEX_META = os.path.join(HISTORY_INDEX_DIR, "meta.json")
+HISTORY_INDEX_BUCKETS = 256
+HISTORY_INDEX_SCHEMA = 1
+_HIST_META_CACHE = {"mtime": None, "data": {}}
+_SKIP = object()          # 与「当天不在榜(None)」严格区分：原实现是 continue
+
+
+def history_index_bucket(app_id):
+    """返回该 App 的桶文件路径。与构建器共用同一分桶规则。"""
+    try:
+        n = int(app_id) % HISTORY_INDEX_BUCKETS
+    except (TypeError, ValueError):
+        n = sum(ord(c) for c in str(app_id)) % HISTORY_INDEX_BUCKETS
+    return os.path.join(HISTORY_INDEX_DIR, "bucket_%03d.jsonl" % n)
+
+
+def _history_index_meta():
+    """读索引 meta，按 mtime 失效；文件不存在返回空 dict（走回源）。"""
+    try:
+        m = os.path.getmtime(HISTORY_INDEX_META)
+    except OSError:
+        return {}
+    if _HIST_META_CACHE["mtime"] != m:
+        try:
+            with open(HISTORY_INDEX_META, encoding="utf-8") as f:
+                d = json.load(f)
+            _HIST_META_CACHE["data"] = d if isinstance(d, dict) else {}
+        except Exception:
+            _HIST_META_CACHE["data"] = {}
+        _HIST_META_CACHE["mtime"] = m
+    return _HIST_META_CACHE["data"]
+
+
+def _records_from_snapshots(app_id, dates_asc):
+    """原取数路径（等价性基线）：逐日 load_data + 线性找 App。"""
+    out = {}
+    for d in dates_asc:
+        try:
+            apps, _meta, _seg = load_data(d, with_chart_stats=False)
+        except Exception:
+            out[d] = _SKIP          # 原实现是 continue（该日不进 timeline）
+            continue
+        out[d] = next((a for a in apps if a["id"] == app_id), None)
+    return out
+
+
+def _records_from_index(app_id, dates_asc):
+    """索引优先；未覆盖日期（通常是当天新增）回源补扫，只补缺失的那几天。"""
+    meta = _history_index_meta()
+    covered = set(meta.get("dates") or [])
+    if not covered:
+        return _records_from_snapshots(app_id, dates_asc)
+    by_date = {}
+    path = history_index_bucket(app_id)
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if str(r.get("id")) == str(app_id):
+                    by_date[r["d"]] = r      # 后者覆盖 → append 重跑也幂等
+    out = {}
+    missing = []
+    for d in dates_asc:
+        if d in covered:
+            out[d] = by_date.get(d)         # None = 该日不在榜
+        else:
+            missing.append(d)
+    if missing:
+        # 🔴 只补未覆盖日期。索引漏跑 1 天 ≈ 0.8s，仍在秒级；不会静默丢数据。
+        out.update(_records_from_snapshots(app_id, missing))
+    return out
+
+
+def _build_app_history_slow(app_id, dates_asc=None):
+    """强制走原始快照路径 —— #86 逐 App 等价性验证的基线，不对外暴露。"""
+    if dates_asc is None:
+        dates_asc = sorted(available_dates())
+    return _build_app_history(app_id, dates_asc=dates_asc,
+                              _records=_records_from_snapshots(app_id, dates_asc))
+
+
+def _build_app_history(app_id, dates_asc=None, _records=None):
     """单个 App 的多日排名轨迹（涨/跌趋势）。
 
     遍历所有可用日期，找出该 App 每天的 bestRank、逐段排名、覆盖国家数，
@@ -543,9 +634,18 @@ def _build_app_history(app_id, dates_asc=None):
     用的）→ 关闭它对输出没有任何影响。
 
     ⚠️ 缓存键：关闭时 key 加 `|nochartstats` 后缀，与开/关两种字段集隔离。
+
+    🔴 2026-11-25 #86：取数改走 ``_records_from_index()`` —— 落盘的按 App
+       分桶轻量轨迹（六字段 × 单日），只读一个桶（几百 KB）；索引未覆盖的
+       尾部日期自动回源补扫。**组装逻辑一行未改**，且索引记录直接由同一份
+       ``load_data(..., False)`` 的 apps 裁出 → 逐 App 等价。
+       验证基线：``_build_app_history_slow()`` 强制走原快照路径逐字段比对。
     """
     if dates_asc is None:
         dates_asc = sorted(available_dates())
+    # 🔴 #86：默认走落盘索引（只读一个桶）；`_records` 由等价性验证注入，
+    #    强制走原快照路径。组装逻辑两种取数**完全共用**，杜绝两套实现漂移。
+    records = _records if _records is not None else _records_from_index(app_id, dates_asc)
     timeline = []
     first_seen = last_seen = None
     peak_rank = None
@@ -553,13 +653,9 @@ def _build_app_history(app_id, dates_asc=None):
     watch = False
     countries_seen = set()
     for d in dates_asc:
-        try:
-            # 🔴 with_chart_stats=False：跳过全量 build_history 扫描。
-            # 本函数不读任何「上榜维度」字段，输出与原来完全一致。
-            apps, _meta, _seg = load_data(d, with_chart_stats=False)
-        except Exception:
-            continue
-        match = next((a for a in apps if a["id"] == app_id), None)
+        match = records.get(d, _SKIP)
+        if match is _SKIP:
+            continue                    # 原实现：load_data 异常 → 该日跳过
         if match is None:
             timeline.append({"date": d, "in_chart": False, "best_rank": None,
                              "charts": {}, "countries_count": 0})

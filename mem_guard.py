@@ -247,6 +247,22 @@ def check(where="", limit_mb=DEFAULT_LIMIT_MB):
     return rss
 
 
+def maybe_install(limit_mb=DEFAULT_LIMIT_MB):
+    """只在**生产机**装护栏，本地开发目录不装。
+
+    🔴 #87（11-22 连续 4 次整机重启复盘）：五次整机停摆的元凶全是
+       「全量加载历史快照」的批处理脚本，而外挂 watchdog 在整机用户态
+       僵死时自己都拿不到时间片 —— 危险进程必须**自己先死**。
+       统一入口让所有重脚本一行接入，避免各写一份生产机判定。
+    🔴 判定依据用站点目录而非 hostname：本机 macOS 开发目录没有
+       /www/wwwroot/opening，装 RLIMIT_AS 会干扰本地调试。
+    """
+    if not os.path.isdir("/www/wwwroot/opening"):
+        return False
+    install(limit_mb=limit_mb)
+    return True
+
+
 def main():
     """CLI 自查：打印当前内存状态并自测护栏是否可安装。"""
     argv = sys.argv[1:]

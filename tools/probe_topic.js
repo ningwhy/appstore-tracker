@@ -176,13 +176,17 @@ async function nav(port, url) {
     })()`);
     const d2 = JSON.parse(r2);
     ok('T6 机制看板存在', d2.hasBox, d2.header);
-    ok('T6b 有统计条', d2.nStats >= 4, `n=${d2.nStats}`);
+    // 🔴 #105：统计条从「四态细分 5 格」收敛为「生命周期三态 3 格」。
+    //    断言按最小格数判定，不写死 3 —— 以后加格不该让探针变红。
+    ok('T6b 有三态统计条', d2.nStats >= 3, `n=${d2.nStats}`);
     ok('T6c 有两张表', d2.nTabs === 2, `n=${d2.nTabs}`);
     // 🔴 断言按「每张表都有行」判定，不写死总数 —— 候选数会随门槛演进变化
     ok('T6d 两张表都有数据行',
       d2.perTab.length === 2 && d2.perTab.every(n => n >= 1),
       `perTab=${JSON.stringify(d2.perTab)} total=${d2.nRows}`);
-    ok('T6e 有四态标签', d2.nBadges >= 4, `n=${d2.nBadges}`);
+    // 这里数的是 .tstate（裁决四态说明 + 裁决表行），不是生命周期三态标签。
+    // #105 把「统计条」改成三态，但四态裁决机制本身没变，断言保持。
+    ok('T6e 裁决四态说明齐全', d2.nBadges >= 4, `n=${d2.nBadges}`);
 
   } catch (e) {
     console.log('  ERROR:', e.message);
