@@ -234,14 +234,30 @@
   }
 
   // ---- 截图浮层（单例）----
-  var tip = null;
+  var tip = null, lastTipEv = null;
   function ensureTip() {
     if (tip) return tip;
+    // 🔴 11-25：截图尺寸放进一张 style 表（inline style 表达不了 class 组合）。
+    //    同元素类必须连写，否则特异性不够会被 UA / 旧 inline 覆盖。
+    if (!document.getElementById('__appShotStyle')) {
+      var st = document.createElement('style');
+      st.id = '__appShotStyle';
+      st.textContent =
+        '#__appShotTip .shotrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;}' +
+        '#__appShotTip img.shot{display:block;width:200px;height:auto;max-height:360px;' +
+          'object-fit:contain;border:1px solid #eef0f3;border-radius:8px;background:#fafbfc;}' +
+        '#__appShotTip img.shot.land{flex:0 0 100%;width:100%;max-width:820px;max-height:340px;object-fit:contain;}' +
+        '#__appShotTip .shotempty{font-size:11px;color:#868e96;padding:6px 0 2px;}';
+      document.head.appendChild(st);
+    }
     tip = document.createElement('div');
     tip.id = '__appShotTip';
+    // 🔴 11-25：原来 420px 宽 + 截图固定 126px，三张竖图挤成小条，横版截图
+    //    更是被压成 126×70 完全看不清。放大卡片并按图片方向分配宽度。
     tip.style.cssText = 'position:fixed;z-index:99999;display:none;pointer-events:none;' +
-      'background:#fff;border:1px solid #e2e6ec;border-radius:12px;padding:10px 12px 8px;' +
-      'box-shadow:0 8px 32px rgba(20,28,45,.20);max-width:420px;';
+      'background:#fff;border:1px solid #e2e6ec;border-radius:12px;padding:12px 14px 10px;' +
+      'box-shadow:0 8px 32px rgba(20,28,45,.20);' +
+      'max-width:min(860px,92vw);max-height:calc(100vh - 20px);overflow:hidden;';
     document.body.appendChild(tip);
     return tip;
   }
@@ -252,6 +268,7 @@
     //    现在改成：**只要有 media 就出卡片**，截图区按有无动态决定。
     //    （实测 app_media.json 里 99.3% 有截图，但仍有 ~95 个 App 无图。）
     if (!m) return;
+    lastTipEv = ev || lastTipEv;
     var hasShots = !!(m.s && m.s.length);
     var t = ensureTip();
     var key = appId + '|' + (cc || '');
@@ -320,31 +337,75 @@
       // 🔴 11-22：截图区按有无动态渲染 —— 无截图时不显示「📱 产品截图」标题，
       //    否则会留下一个空标题（用户会以为加载失败）。
       if (hasShots) {
-        html += '<div style="font-size:11px;color:#868e96;margin-bottom:7px">📱 产品截图 · 苹果官方</div>' +
-          '<div style="display:flex;gap:6px">';
+        html += '<div style="font-size:11px;color:#868e96;margin-bottom:7px">📱 产品截图 · 苹果官方（共 ' +
+          m.s.length + ' 张）</div><div class="shotrow">';
         m.s.forEach(function (u) {
-          html += '<img src="' + u + '" alt="" loading="lazy" referrerpolicy="no-referrer" ' +
-            'style="width:126px;height:auto;max-height:230px;object-fit:contain;border:1px solid #eef0f3;border-radius:7px;background:#fafbfc">';
+          html += '<img class="shot" src="' + u + '" alt="产品截图" loading="lazy" referrerpolicy="no-referrer">';
         });
         html += '</div>';
+      } else {
+        html += '<div class="shotempty">该 App 暂无苹果官方截图</div>';
       }
       t.innerHTML = html;
+      // 🔴 11-25：横版截图必须占满整行。原来固定 126px 宽，横图被压成细条；
+      //    图片加载完成后按真实宽高判方向，加 .land 类，并重新计算浮层位置。
+      Array.prototype.forEach.call(t.querySelectorAll('img.shot'), function (im) {
+        function orient() {
+          if (im.naturalWidth && im.naturalHeight &&
+              im.naturalWidth > im.naturalHeight * 1.15) {
+            im.classList.add('land');
+            if (lastTipEv) moveTip(lastTipEv);
+          }
+        }
+        if (im.complete && im.naturalWidth) orient();
+        else im.addEventListener('load', orient, { once: true });
+      });
     }
     t.style.display = 'block';
     moveTip(ev);
   }
   function moveTip(ev) {
+    if (ev) lastTipEv = ev;
     if (!tip || tip.style.display === 'none') return;
     var pad = 16, w = tip.offsetWidth, h = tip.offsetHeight;
     var x = ev.clientX + pad, y = ev.clientY + pad;
     if (x + w > window.innerWidth - 8) x = ev.clientX - w - pad;
-    if (y + h > window.innerHeight - 8) y = Math.max(8, ev.clientY - h - pad);
-    tip.style.left = Math.max(8, x) + 'px';
-    tip.style.top = Math.max(8, y) + 'px';
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - pad;
+    // 🔴 11-25：卡片放大后必须双向夹逼，否则横图撑高时底部会被视口裁掉。
+    tip.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+    tip.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
   }
   function hideTip() { if (tip) { tip.style.display = 'none'; } }
 
   // ---- 给单个链接注入图标 + hover ----
+  // 🔴 11-25：无官方图标时给首字母占位块，App 列不再出现「整行没有图标」的空白。
+  //    补图管线跑起来后这类会趋近于 0，但 Apple 侧确实无图的仍要有可读兜底。
+  function insertIcon(a, media, dense) {
+    if (media && media.i) {
+      var img = document.createElement('img');
+      img.src = media.i;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.className = 'app-mini-icon';
+      img.style.cssText = 'width:20px;height:20px;border-radius:5px;' +
+        (dense ? 'flex:none;' : 'vertical-align:-4px;') +
+        'margin-right:6px;object-fit:cover;background:#f0f2f5;box-shadow:0 0 0 1px rgba(0,0,0,.05);';
+      a.insertBefore(img, a.firstChild);
+      return;
+    }
+    var ph = document.createElement('span');
+    ph.className = 'app-icon-ph';
+    ph.textContent = (a.textContent || '').trim().charAt(0) || '·';
+    ph.title = '暂无苹果官方图标';
+    ph.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;' +
+      'width:20px;height:20px;border-radius:5px;flex:none;margin-right:6px;' +
+      'background:#eef1f5;color:#8b929b;font-size:11px;font-weight:600;' +
+      'box-shadow:0 0 0 1px rgba(0,0,0,.05);' +
+      (dense ? '' : 'vertical-align:-4px;');
+    a.insertBefore(ph, a.firstChild);
+  }
+
   function decorate(a) {
     if (done.has(a)) return;
     var href = a.getAttribute('href') || '';
@@ -373,19 +434,9 @@
     // 判定依据是「链接是否位于表格行内」（td.name / tr > td），非全站一刀切。
     var inDenseTable = !!(a.closest && a.closest('td.name'));
     if (inDenseTable) {
-      if (media && media.i) {
-        var dimg = document.createElement('img');
-        dimg.src = media.i;
-        dimg.alt = '';
-        dimg.loading = 'lazy';
-        dimg.referrerPolicy = 'no-referrer';
-        dimg.className = 'app-mini-icon';
-        // 🔴 11-21：密集表格里 .name a 是 inline-flex，图标必须是 flex 兄弟节点
-        //    （vertical-align 在 flex 容器里无效）。margin-right 保留原有间距。
-        dimg.style.cssText = 'width:20px;height:20px;border-radius:5px;flex:none;' +
-          'margin-right:6px;object-fit:cover;background:#f0f2f5;box-shadow:0 0 0 1px rgba(0,0,0,.05);';
-        a.insertBefore(dimg, a.firstChild);
-      }
+      // 🔴 11-21：密集表格里 .name a 是 inline-flex，图标必须是 flex 兄弟节点
+      //    （vertical-align 在 flex 容器里无效）。helper 里 dense=true 走 flex:none。
+      insertIcon(a, media, true);
       // 分类列仍要写二级分类（分类列是这信息的唯一去处，不能因省略徽章而丢）
       writeCat(a, media);
       a.addEventListener('mouseenter', function (ev) { showTip(appId, ev, cc); });
@@ -394,17 +445,7 @@
       return;
     }
 
-    if (media && media.i) {
-      var img = document.createElement('img');
-      img.src = media.i;
-      img.alt = '';
-      img.loading = 'lazy';
-      img.referrerPolicy = 'no-referrer';
-      img.className = 'app-mini-icon';
-      img.style.cssText = 'width:20px;height:20px;border-radius:5px;vertical-align:-4px;' +
-        'margin-right:6px;object-fit:cover;background:#f0f2f5;box-shadow:0 0 0 1px rgba(0,0,0,.05);';
-      a.insertBefore(img, a.firstChild);
-    }
+    insertIcon(a, media, false);
     // 付费标记：以「上过付费榜」为准（独立于价格，补全缺价格的付费 App）
     if (media && media.paid) {
       var paidBadge = document.createElement('span');

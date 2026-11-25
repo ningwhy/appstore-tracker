@@ -8,7 +8,11 @@ app_hover.js 使用：所有页面的 App 名都从 qimai appid 链接解析出 
 并展示分类/国家/价格。图片资源全部直连苹果 CDN，本站不存图、不代理。
 
 数据源：
-  - data/lookup_<date>.json（含 artworkUrl512 / screenshotUrls / genres / price）
+  - data/lookup_<date>.json（genres / price / 评分 / 描述）
+    🔴 11-22 起该缓存被瘦身裁掉了 artworkUrl* / screenshotUrls（内存铁律：
+       25.6MB → RSS 206MB，放大 7.1×）—— **11-23 起不再含任何图片**。
+       图片改由本脚本的「缺口补抓」直接向 Apple lookup 取，增量存
+       data/media_gap.json。不要再把 lookup 文件当作图片来源。
     lookup_cache.json 是精简版（无图片/分类），不用它。
     同一 app 多日期出现时取**最后一次有图片**的记录（截图可能更新）。
   - data/snapshot_<cc>_<type>_<ts>.json 聚合 app_id → 上榜国家集合（全部历史）。
@@ -55,8 +59,10 @@ app_hover.js 使用：所有页面的 App 名都从 qimai appid 链接解析出 
 """
 import os
 import re
+import sys
 import json
 import glob
+import time
 
 # 🔴 11-22：细分类口径的**唯一来源**（与 generate_raw.py 共用，禁止各写一份）
 import sys
@@ -73,6 +79,19 @@ GENRE_MAP_OUT = os.path.join(BASE, "genre_map.json")
 MAX_SHOTS = 3
 # 标准 snapshot 文件名：snapshot_<cc>_<free|paid|grossing>_<YYYYMMDD_HHMMSS>.json
 SNAP_RE = re.compile(r"^snapshot_([a-z]{2})_(free|paid|grossing)_(\d{8}_\d{6})\.json$")
+
+# 🔴🔴 11-25 缺口补抓：generate_report.py 从 11-22 起把 lookup 缓存里的
+#    artworkUrl* / screenshotUrls **裁掉**了（实测 25.6MB → RSS 206MB，放大 7.1×，
+#    为守住内存铁律必须裁）。但本脚本的文档/代码仍指望从 lookup_<date>.json
+#    读图片 → 11-23 起每天新抓的缓存 icon=0 / shots=0，之后新进榜的 App
+#    永远没有图标和截图（线上实测 16018 个里 1499 个两者皆缺）。
+#    口径冲突的正确解法：**不改主链路**，改由本脚本按 App 真实上架市场向
+#    Apple lookup 补抓图片，结果落增量缓存，每天随 9:55 cron 自动补新缺口。
+GAP_CACHE = os.path.join(DATA, "media_gap.json")
+GAP_BATCH = 100          # Apple lookup 单批 id 上限（与主链路同规格）
+GAP_MAX_PER_RUN = 600    # 每天最多补 600 个，避免一次打爆 Apple
+GAP_FAIL_MAX = 3         # 连续 3 次查不到就不再重试（Apple 侧确实无图）
+GAP_THROTTLE = 0.12      # 批次间节流（秒）
 
 
 def _collect_countries():
@@ -225,7 +244,115 @@ def _secondary_genre(genres, is_game=None):
     return genre_taxonomy.secondary_genre(genres, is_game)
 
 
-def main():
+# ----------------- 缺口补抓（11-25） -----------------
+def _load_gap_cache():
+    """读增量缓存：{aid: {i, s}} 成功表 + {aid: 连续失败次数}。"""
+    try:
+        with open(GAP_CACHE, encoding="utf-8") as f:
+            d = json.load(f)
+        return d.get("ok", {}), d.get("fail", {})
+    except Exception:
+        return {}, {}
+
+
+def _save_gap_cache(ok, fail):
+    """原子写盘，避免半截 JSON 让第二天全部重查。"""
+    tmp = GAP_CACHE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"ok": ok, "fail": fail}, f, ensure_ascii=False,
+                  separators=(",", ":"))
+    os.replace(tmp, GAP_CACHE)
+
+
+def _gap_lookup(ids, cc, fetch=None):
+    """同一个市场一批 100 个 id 查一次 Apple lookup → {aid: {i, s}}。
+
+    🔴 不能把不同市场的 id 混进同一个请求（generate_report.py 实测：
+       即使带正确 country 参数，混合批次也会整批返回 resultCount=0）。
+    """
+    fetch = fetch or feed.http_get
+    out = {}
+    for i in range(0, len(ids), GAP_BATCH):
+        chunk = ids[i:i + GAP_BATCH]
+        url = "https://itunes.apple.com/lookup?id=" + ",".join(chunk) + "&country=" + cc
+        try:
+            res = fetch(url) or {}
+        except Exception as e:
+            print("[gap] lookup failed cc=%s n=%d: %s" % (cc, len(chunk), e),
+                  file=sys.stderr)
+            continue
+        for x in (res.get("results") or []):
+            aid = str(x.get("trackId") or "")
+            icon = x.get("artworkUrl512") or x.get("artworkUrl100") or ""
+            shots = (x.get("screenshotUrls") or [])[:MAX_SHOTS]
+            if aid and (icon or shots):
+                out[aid] = {"i": icon, "s": shots}
+        if GAP_THROTTLE:
+            time.sleep(GAP_THROTTLE)
+    return out
+
+
+def fill_media_gaps(media, ok=None, fail=None, limit=GAP_MAX_PER_RUN, fetch=None):
+    """给缺图标/缺截图的 App 补抓；只补缺失、不覆盖已有图。
+
+    返回 (ok, fail, stat)。成功进 ok 缓存，未命中累加失败次数；超过
+    GAP_FAIL_MAX 的不再请求（Apple 侧确实没图的 App，天天打也没用）。
+    """
+    ok = dict(ok or {})
+    fail = dict(fail or {})
+    need = [aid for aid, v in media.items()
+            if (not v.get("i") or not v.get("s"))
+            and aid not in ok and fail.get(aid, 0) < GAP_FAIL_MAX][:limit]
+    if not need:
+        return ok, fail, {"needed": 0, "hit": 0, "missing": 0}
+
+    # 第一轮：按该 App 第一个上榜市场分组（c 已按字母序排好）
+    by_cc = {}
+    for aid in need:
+        ccs = media[aid].get("c") or []
+        by_cc.setdefault(ccs[0] if ccs else "us", []).append(aid)
+    hit = {}
+    for cc, aids in by_cc.items():
+        hit.update(_gap_lookup(aids, cc, fetch=fetch))
+
+    # 第二轮：首市场没命中的，换其余市场再试（仍按市场分组，不混批）
+    rest = [a for a in need if a not in hit]
+    if rest:
+        by_cc2 = {}
+        for aid in rest:
+            for c in (media[aid].get("c") or [])[1:4]:
+                by_cc2.setdefault(c, []).append(aid)
+        for cc, aids in by_cc2.items():
+            for k, v in _gap_lookup(aids, cc, fetch=fetch).items():
+                hit.setdefault(k, v)
+
+    for aid in need:
+        if aid in hit:
+            ok[aid] = hit[aid]
+            fail.pop(aid, None)
+        else:
+            fail[aid] = fail.get(aid, 0) + 1
+    return ok, fail, {"needed": len(need), "hit": len(hit),
+                      "missing": len(need) - len(hit)}
+
+
+def apply_gap_cache(media, ok):
+    """把补抓结果合并进媒体库：**只补缺失**，绝不覆盖已有的官方图。"""
+    n_icon = n_shot = 0
+    for aid, g in ok.items():
+        v = media.get(aid)
+        if not v:
+            continue
+        if g.get("i") and not v.get("i"):
+            v["i"] = g["i"]
+            n_icon += 1
+        if g.get("s") and not v.get("s"):
+            v["s"] = (g["s"] or [])[:MAX_SHOTS]
+            n_shot += 1
+    return {"icon": n_icon, "shots": n_shot}
+
+
+def main(gap_limit=GAP_MAX_PER_RUN):
     files = sorted(f for f in glob.glob(os.path.join(DATA, "lookup_*.json"))
                    if "cache" not in os.path.basename(f))
     media = {}
@@ -282,12 +409,25 @@ def main():
     for aid in paid_ids:
         media.setdefault(aid, {"i": "", "s": [], "p": {}, "g": "", "c": [], "r": {}, "h": {}, "paid": 0})["paid"] = 1
 
+    # ---- 🔴 11-25：补回被 11-22 lookup 瘦身裁掉的图片 ----
+    #    lookup_<date>.json 从 11-23 起不再含 artworkUrl*/screenshotUrls，
+    #    只靠它建库会让新进榜 App 永远没图。补抓结果落 media_gap.json 增量缓存。
+    ok_gap, fail_gap, gap_stat = fill_media_gaps(media, limit=gap_limit)
+    _save_gap_cache(ok_gap, fail_gap)
+    gap_apply = apply_gap_cache(media, ok_gap)
+    print("[gap] 待补 %d | 命中 %d | 未命中 %d | 本次补图标 %d / 补截图 %d | 缓存成功 %d / 连续失败 %d" % (
+        gap_stat["needed"], gap_stat["hit"], gap_stat["missing"],
+        gap_apply["icon"], gap_apply["shots"], len(ok_gap), len(fail_gap)))
+
     payload = {
         "_meta": {
             "generated_at": __import__("datetime").datetime.now(
                 __import__("datetime").timezone.utc).isoformat(),
             "app_count": len(media),
-            "source": "data/lookup_<date>.json + snapshot_<cc>_<type>_<ts>.json",
+            "source": "data/lookup_<date>.json + snapshot_<cc>_<type>_<ts>.json + Apple lookup 缺口补抓(media_gap.json)",
+            "gap": {"needed": gap_stat["needed"], "hit": gap_stat["hit"],
+                    "missing": gap_stat["missing"], "applied": gap_apply,
+                    "cached_ok": len(ok_gap), "failed": len(fail_gap)},
             "note": "i=图标 s=前3截图 p={货币:[数值价,商店原文]} g=二级分类 c=上榜国家码(全部历史) r={国家:{榜型:名次}}(最新榜位,非实时) h={国家:历史最好名次}(含已掉榜) paid=上过付费榜。图片直连苹果CDN,本站不存图。",
         },
         "apps": media,
@@ -337,4 +477,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # 🔴 #87 护栏纪律：本脚本全量读 87 份 lookup（约 2.6GB 磁盘），属重脚本。
+    #    只在生产机装 RLIMIT_AS 护栏，本地开发目录不受影响。
+    import mem_guard
+    mem_guard.maybe_install()
+    # 首次部署用 --gap-full 一次补齐全部历史缺口；日常 9:55 cron 保持默认限量。
+    lim = 10 ** 9 if "--gap-full" in sys.argv else GAP_MAX_PER_RUN
+    main(gap_limit=lim)

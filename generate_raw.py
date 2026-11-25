@@ -1583,7 +1583,7 @@ syncGenreOptions();   // 🔴 11-22：先建好二级分类选项，再首次 ap
 apply();
 document.getElementById('loading').style.display = 'none';
 </script>
-<script src="app_hover.js?v=20261122a"></script>
+<script src="app_hover.js?v=20261125b"></script>
 </body></html>"""
 
     # 当日归档（与 report/analysis 一致）；文件名 raw_YYYY-MM-DD.html

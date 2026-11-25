@@ -27,15 +27,16 @@ BASE = os.path.dirname(os.path.abspath(__file__)
 DATA = os.path.join(BASE, "data")
 REPORT = os.path.join(BASE, "report.html")
 
-# 🔴 11-22：静态资源 cache-bust 版本号（单一来源）。
+# 🔴 11-22：静态资源 cache-bust 版本号。
 #   genre_filter.js / genre_filter.css / app_hover.js 共用同一个版本号 ——
 #   改任何一个都要 bump，否则浏览器继续吃旧缓存（改了不生效的经典原因）。
-#   20261122a = 初版筛选器
-#   20261122b = 修三处真 bug：
-#     ① MutationObserver 活锁（refresh → innerHTML → 观察者 → refresh → 主线程死循环）
-#     ② 游戏/非游戏分组用中文名判定（导致游戏侧全被丢进非游戏组，低估 70 倍）
-#     ③ 作用域限定 data-gff-scope（避免误筛到漏斗表格行，计数与实际卡数不符）
-ASSET_VER = "20261123b"
+#   🔴 11-25 更正：**不是全局单一来源**。report.html / analysis.html 由本常量注入
+#   （generate_analysis.py 转引 g.ASSET_VER）；但 generate_raw.py、build_index.py、
+#   entry_age_trend.html 是脚本内字面量 → bump 必须**四处一起改**，
+#   否则 raw / 首页 / 新进分布页仍吃旧缓存。一致性由 test_app_media_gap.py 锁死。
+#   版本史：20261122a 初版筛选器 / 20261122b 修三处真 bug（活锁、分组判定、作用域）
+#           20261123b 专题三态 / 20261125b hover 卡片放大 + 横图自适应 + 无图兜底
+ASSET_VER = "20261125b"
 
 # 以下常量统一来自 appstore_feed（63 国 × free/paid/grossing），三处不再各写一份
 SEG_ORDER = feed.SEG_ORDER
