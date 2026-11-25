@@ -270,6 +270,7 @@ function run(mediaApps, linkId, linkName, cc) {
     fetch: () => Promise.resolve({json: () => Promise.resolve({apps: mediaApps})}),
     MutationObserver: function () { this.observe = function () {}; },
     Promise, Object, Array, String, Math, JSON, RegExp, Date, WeakSet,
+    setTimeout, clearTimeout,   // 11-25 晚：浮层可滚动时 hideTip 会用到定时器
   };
   vm.createContext(sandbox);
   vm.runInContext(HOVER, sandbox);
@@ -331,7 +332,8 @@ else:
 print()
 print("[V] 五处 app_hover.js 版本号同步")
 ver = generate_report.ASSET_VER
-check("V1 ASSET_VER 已 bump 到 20261125c", ver == "20261125c", ver)
+# 🔴 别写死具体版本：每次 bump 都会让旧断言误红；只要求「不落后于本轮基线」。
+check("V1 ASSET_VER 未落后于 20261125c", ver >= "20261125c", ver)
 check("V2 emit_emergence.HOVER_ASSET_VER == ASSET_VER",
       emit.HOVER_ASSET_VER == ver, emit.HOVER_ASSET_VER)
 for fn in ("generate_raw.py", "build_index.py", "entry_age_trend.html"):

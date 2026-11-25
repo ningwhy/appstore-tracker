@@ -258,7 +258,7 @@
   }
 
   // ---- 截图浮层（单例）----
-  var tip = null, lastTipEv = null;
+  var tip = null, lastTipEv = null, hideTimer = null;
   function ensureTip() {
     if (tip) return tip;
     // 🔴 11-25：截图尺寸放进一张 style 表（inline style 表达不了 class 组合）。
@@ -270,7 +270,8 @@
         '#__appShotTip .shotrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;}' +
         '#__appShotTip img.shot{display:block;width:200px;height:auto;max-height:360px;' +
           'object-fit:contain;border:1px solid #eef0f3;border-radius:8px;background:#fafbfc;}' +
-        '#__appShotTip img.shot.land{flex:0 0 100%;width:100%;max-width:820px;max-height:340px;object-fit:contain;}' +
+        '#__appShotTip img.shot.land{flex:0 0 100%;width:100%;max-width:820px;max-height:340px;' +
+          'object-fit:contain;background:transparent;}' +
         '#__appShotTip .shotempty{font-size:11px;color:#868e96;padding:6px 0 2px;}';
       document.head.appendChild(st);
     }
@@ -282,15 +283,79 @@
       'background:#fff;border:1px solid #e2e6ec;border-radius:12px;padding:12px 14px 10px;' +
       'box-shadow:0 8px 32px rgba(20,28,45,.20);' +
       'max-width:min(860px,92vw);max-height:calc(100vh - 20px);overflow:hidden;';
+    // 🔴 极端多图（自适应后仍超出视口）时浮层会临时放开指针事件让人滚动，
+    //    此时链接的 mouseleave 必须延迟隐藏，否则鼠标一进浮层卡片就消失。
+    tip.addEventListener('mouseenter', function () {
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    });
+    tip.addEventListener('mouseleave', hideTip);
     document.body.appendChild(tip);
     return tip;
   }
+  // 🔴🔴 11-25 晚：横版截图「看不全」的真因不是单张被压，而是**多张横图竖排
+  //    把浮层撑过视口**。实测 3 张横图：内容 1171px / 浮层上限 880px，
+  //    overflow:hidden 直接裁掉底部 291px；且图片异步加载后浮层变高，
+  //    moveTip 没有重算位置（3 张竖图 bottom=1004 > 视口 900，同样被切）。
+  //    解法：按「实际堆叠行数」给每张图动态分配 max-height，让所有图完整可见；
+  //    不溢出时完全不改尺寸（竖图仍 360px）；极端多图才退化为可滚动。
+  function fitShots(t) {
+    if (!t || t.style.display === 'none') return;
+    var row = t.querySelector('.shotrow');
+    if (!row) return;
+    var imgs = t.querySelectorAll('img.shot');
+    if (!imgs.length) return;
+    // 先清掉上一轮分配，量出自然高度。🔴 必须用 scrollHeight —— offsetHeight
+    // 会被 max-height clamp 成 880，导致「非截图部分高度」算出负数。
+    for (var i = 0; i < imgs.length; i++) imgs[i].style.maxHeight = '';
+    var avail = window.innerHeight - 20;
+    var natural = t.scrollHeight;
+    var chrome = natural - row.scrollHeight;
+    var landN = t.querySelectorAll('img.shot.land').length;
+    var rows = landN + (imgs.length > landN ? 1 : 0);  // 横图各占一行，竖图合占一行
+    if (rows < 1) rows = 1;
+    if (natural > avail) {
+      var per = Math.floor((avail - chrome - (rows - 1) * 10 - 4) / rows);
+      per = Math.max(110, Math.min(per, 360));
+      for (var j = 0; j < imgs.length; j++) imgs[j].style.maxHeight = per + 'px';
+    }
+    // 自适应后仍溢出才放开滚动；平时保持 pointer-events:none，绝不挡页面链接。
+    if (t.scrollHeight > avail + 2) {
+      t.style.overflowY = 'auto';
+      t.style.pointerEvents = 'auto';
+    } else {
+      t.style.overflowY = 'hidden';
+      t.style.pointerEvents = 'none';
+    }
+    if (lastTipEv) moveTip(lastTipEv);   // 图片加载后高度变了，位置必须重算
+  }
+
+  function bindShotEvents(t, key) {
+    var imgs = t.querySelectorAll('img.shot');
+    Array.prototype.forEach.call(imgs, function (im) {
+      function orient() {
+        if (t.dataset.id !== key) return;   // 已切到别的 App，别改新卡片
+        if (im.naturalWidth && im.naturalHeight &&
+            im.naturalWidth > im.naturalHeight * 1.15) {
+          im.classList.add('land');
+        }
+        fitShots(t);
+      }
+      if (im.complete && im.naturalWidth) orient();
+      else im.addEventListener('load', orient, { once: true });
+    });
+    fitShots(t);
+  }
+
   // 🔴 11-25：媒体库查不到时不再「什么都不弹」。新涌现页把本页已有的机会明细
   //    内联成 JSON，这里渲染成一张最小详情卡；其它页没有内联数据时，至少给出
   //    App 名 + 从所在行/卡片抓到的一段可读文本 + 七麦跳转提示。
   //    绝不显示空白浮层，也绝不把「无图」误报成「组件坏了」。
   function showFallbackTip(appId, ev, cc) {
     var t = ensureTip();
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    // 上一张卡可能是「可滚动」状态，兜底卡没有截图，必须复位
+    t.style.overflowY = 'hidden';
+    t.style.pointerEvents = 'none';
     lastTipEv = ev || lastTipEv;
     var a = ev && ev.currentTarget;
     var f = fallbackData()[appId] || {};
@@ -344,6 +409,7 @@
     //    （实测 app_media.json 里 99.3% 有截图，但仍有 ~95 个 App 无图。）
     // 🔴 11-25：!m 不能直接 return —— 新涌现页 244 个 App 有 81 个不在媒体库。
     if (!m) { showFallbackTip(appId, ev, cc); return; }
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
     lastTipEv = ev || lastTipEv;
     var hasShots = !!(m.s && m.s.length);
     var t = ensureTip();
@@ -416,26 +482,19 @@
         html += '<div style="font-size:11px;color:#868e96;margin-bottom:7px">📱 产品截图 · 苹果官方（共 ' +
           m.s.length + ' 张）</div><div class="shotrow">';
         m.s.forEach(function (u) {
-          html += '<img class="shot" src="' + u + '" alt="产品截图" loading="lazy" referrerpolicy="no-referrer">';
+          // 🔴 浮层里最多几张图，lazy 会让视口外的图不加载/尺寸晚到，
+          //    直接 eager 才能让 fitShots 拿到真实高度。
+          html += '<img class="shot" src="' + u + '" alt="产品截图" loading="eager" referrerpolicy="no-referrer">';
         });
         html += '</div>';
       } else {
         html += '<div class="shotempty">该 App 暂无苹果官方截图</div>';
       }
       t.innerHTML = html;
-      // 🔴 11-25：横版截图必须占满整行。原来固定 126px 宽，横图被压成细条；
-      //    图片加载完成后按真实宽高判方向，加 .land 类，并重新计算浮层位置。
-      Array.prototype.forEach.call(t.querySelectorAll('img.shot'), function (im) {
-        function orient() {
-          if (im.naturalWidth && im.naturalHeight &&
-              im.naturalWidth > im.naturalHeight * 1.15) {
-            im.classList.add('land');
-            if (lastTipEv) moveTip(lastTipEv);
-          }
-        }
-        if (im.complete && im.naturalWidth) orient();
-        else im.addEventListener('load', orient, { once: true });
-      });
+      // 🔴 11-25：横版截图必须占满整行（原来固定 126px 被压成细条）；
+      //    晚间追加：判完方向后还要按视口高度分配每张图的高度并重算位置，
+      //    否则 2~3 张横图堆叠会把下半段整块裁掉。
+      bindShotEvents(t, key);
     }
     t.style.display = 'block';
     moveTip(ev);
@@ -451,7 +510,19 @@
     tip.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
     tip.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
   }
-  function hideTip() { if (tip) { tip.style.display = 'none'; } }
+  function hideTip() {
+    if (!tip) return;
+    clearTimeout(hideTimer);
+    // 浮层处于「可滚动」状态时，鼠标从链接移到浮层会立刻触发 mouseleave，
+    // 若马上隐藏就没法滚着看完剩下的图 → 给 220ms 让 tip.mouseenter 取消。
+    if (tip.style.pointerEvents === 'auto') {
+      hideTimer = setTimeout(function () {
+        if (tip) tip.style.display = 'none';
+      }, 220);
+      return;
+    }
+    tip.style.display = 'none';
+  }
 
   // ---- 给单个链接注入图标 + hover ----
   // 🔴 11-25：无官方图标时给首字母占位块，App 列不再出现「整行没有图标」的空白。
