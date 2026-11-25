@@ -142,6 +142,93 @@ finally:
     srv.CACHE.clear()
     srv.CACHE.update(real_cache)
 
+# ── G4：P1-1 验收修复 —— history 端点按 days 窗口下推 ─────────────
+# 线上实测 /api/app/<id>/history 无窗口扫 87 天 ≈73s，超过 MCP 60s
+# 默认超时。修法是「少扫几天」而不是「多缓存几天」（第五次停摆铁律）。
+print()
+print("[G4] history 端点 days 窗口（P1-1 线上 73s 超时修复）")
+
+
+class _H:
+    def __init__(self):
+        self.sent = []
+
+    def _send(self, code, payload, *a, **kw):
+        self.sent.append((code, payload))
+
+
+DATES = ["2026-11-%02d" % d for d in range(1, 21)]
+captured_dates = []
+
+
+def fake_build(app_id, dates_asc=None):
+    ds = list(dates_asc) if dates_asc is not None else []
+    captured_dates.append(ds)
+    return {
+        "app": {"id": app_id, "name": "X"},
+        "summary": {"days_observed": len(ds)},
+        "timeline": [{"date": d, "in_chart": True, "best_rank": 5} for d in ds],
+    }
+
+
+def call_history(q, app_id="6831317859"):
+    h = _H()
+    srv.Handler._get_app_history(h, app_id, q)
+    return h.sent[-1]
+
+
+real_dates = srv.available_dates
+real_build = srv._build_app_history
+try:
+    srv.available_dates = lambda: list(DATES)
+    srv._build_app_history = fake_build
+
+    code14, body14 = call_history({"days": ["14"]})
+    check("G4.1 days=14 返回 200 / ok=true", code14 == 200 and body14["ok"] is True)
+    check("G4.2 只扫最后 14 个采集日",
+          captured_dates[-1] == DATES[-14:], str(captured_dates[-1][:2]))
+    w = body14["meta"]["window"]
+    check("G4.3 window 元数据完整",
+          w["days"] == 14 and w["from"] == "2026-11-07"
+          and w["to"] == "2026-11-20" and w["available_days"] == 20, str(w))
+    check("G4.4 窗口内 timeline 与全历史尾部等价",
+          body14["data"]["timeline"][-1]["date"] == "2026-11-20"
+          and len(body14["data"]["timeline"]) == 14)
+
+    code0, body0 = call_history({"days": ["0"]})
+    check("G4.5 days=0 保持全历史语义",
+          code0 == 200 and len(captured_dates[-1]) == 20
+          and body0["meta"]["window"] is None)
+    code_def, body_def = call_history({})
+    check("G4.6 缺省 days 与 days=0 等价",
+          code_def == 200 and len(captured_dates[-1]) == 20
+          and body_def["meta"]["window"] is None)
+    check("G4.7 meta.available_dates 始终是完整清单",
+          body14["meta"]["available_dates"] == DATES)
+
+    code_big, body_big = call_history({"days": ["366"]})
+    check("G4.8 days 超过可用天数不报错、扫全部",
+          code_big == 200 and len(captured_dates[-1]) == 20
+          and body_big["meta"]["window"]["days"] == 366)
+    for label, q, expect_param in (
+        ("负数", {"days": ["-1"]}, "days"),
+        ("非整数", {"days": ["abc"]}, "days"),
+        ("越界", {"days": ["367"]}, "days"),
+        ("非数字 app_id", {"days": ["14"]}, "app_id"),
+    ):
+        c, b = call_history(q, app_id="abc" if label == "非数字 app_id" else "6831317859")
+        check("G4.9 %s → 400 INVALID_PARAM(%s)" % (label, expect_param),
+              c == 400 and (b.get("error") or {}).get("code") == "INVALID_PARAM"
+              and (b.get("error") or {}).get("param") == expect_param, str(b)[:160])
+
+    srv._build_app_history = lambda app_id, dates_asc=None: None
+    c404, b404 = call_history({"days": ["14"]})
+    check("G4.10 App 不在窗口内 → 404 NOT_FOUND",
+          c404 == 404 and (b404.get("error") or {}).get("code") == "NOT_FOUND")
+finally:
+    srv.available_dates = real_dates
+    srv._build_app_history = real_build
+
 print()
 print("通过 %d / 失败 %d" % (len(PASSED), len(FAILED)))
 if FAILED:

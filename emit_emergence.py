@@ -30,6 +30,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import appstore_feed as feed  # noqa: E402
 import market_tiers  # noqa: E402
+import opportunity_contract as contract  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_IN = os.path.join(BASE, "emergence_scored.json")
@@ -327,6 +328,9 @@ def main():
         "gameCategories": dict(game_cats.most_common()),
         "nongameCategories": dict(nongame_cats.most_common()),
     }
+    # 🔴 P1-2：写盘前跑口径一致性断言。数字对不上必须让整个 emit 失败，
+    #    绝不能把不自洽的页面/JSON 推到线上再靠人工发现。
+    contract.assert_emergence_report(out, where=os.path.basename(args.out))
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 

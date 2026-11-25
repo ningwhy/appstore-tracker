@@ -2068,18 +2068,45 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def _get_app_history(self, app_id, q):
-        """单个 App 的多日排名轨迹。"""
+        """单个 App 的多日排名轨迹。
+
+        🔴 2026-11-25 P1-1 线上验收发现：缺省无窗口时逐日扫**全部**采集日
+           （服务器 87 天）→ 回环实测 73s，超过 MCP 默认 60s 超时，工具
+           真调用直接 TimeoutError。
+
+           支持 `?days=N` 只扫最近 N 个采集日：扫描天数与内存**同时下降**，
+           不引入任何「全量历史常驻缓存」（第五次整机停摆铁律）。
+           days=0 / 缺省保持原语义 = 全历史，`summary.days_observed` 仍是
+           实际扫描天数，调用方可据此判断窗口是否被截断。
+        """
         if not app_id.isdigit():
             self._send(400, err("INVALID_PARAM", "app_id 必须是纯数字", "app_id"))
             return
-        hist = _build_app_history(app_id)
+        dv = (q.get("days") or [""])[0]
+        try:
+            days = int(dv) if dv else 0
+        except ValueError:
+            self._send(400, err("INVALID_PARAM", "days 必须是整数", "days"))
+            return
+        if days < 0 or days > 366:
+            self._send(400, err("INVALID_PARAM", "days 必须在 0..366", "days"))
+            return
+        all_dates = sorted(available_dates())
+        dates_asc = all_dates[-days:] if days > 0 else all_dates
+        window = None
+        if days > 0:
+            window = {"days": days,
+                      "from": dates_asc[0] if dates_asc else None,
+                      "to": dates_asc[-1] if dates_asc else None,
+                      "available_days": len(all_dates)}
+        hist = _build_app_history(app_id, dates_asc=dates_asc)
         if hist is None:
             self._send(404, err("NOT_FOUND", f"未找到该 AppID 的历史数据: {app_id}", "app_id"))
             return
         self._send(200, {
             "ok": True,
             "data": hist,
-            "meta": {"available_dates": available_dates()},
+            "meta": {"available_dates": all_dates, "window": window},
             "error": None,
         })
 

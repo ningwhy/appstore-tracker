@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""机会口径唯一出处 + 生成后一致性断言（P1-2，11-25）。
+
+🔴 为什么立这个模块
+────────────────────────────────────────────────────────────────
+完整审查（11-25 §D）发现「机会定义」有多套并存：
+  · 真机会页：30 天内全球首现 / 首次进大市场 + 六重硬过滤
+  · 新涌现页：10 天双口径首现 + 逐日差分 + 轨迹闸门
+  · rising-stars：相对基线名次改善 ≥20 位
+  · MCP / 前端：chartFirstToday / releaseDays≤1 / newToday 混用
+并且 `nCc`（窗口累计覆盖）与 `liveNcc`（当日在榜）在不同页面混用，
+`CHART_WEIGHT` 定义在 market_tiers 却在多个生成器里各自复制，
+采集扩容日 `{"2026-11-21"}` 更是在 3 个模块里各写一份。
+
+口径散落 → 同名指标两页不一致、改了一处忘了另一处、页面数字对不上
+却仍然照常生成（静默降级）。本模块做两件事，**不改任何打分权重/算法**：
+  ① 声明口径（文字 + 常量），供生成器 / MCP / 前端共同引用；
+  ② 生成后断言：数字对不上直接 raise，绝不静默出页面。
+
+🔴 边界
+────────────────────────────────────────────────────────────────
+· 权重、市场分档、加权名次的**数值**唯一出处仍是 `market_tiers.py`；
+  本模块只转引，绝不复制一份数字。
+· 各页「窗口长度 / 准入判据」本来就不同，这里不强行统一成一个数，
+  而是把差异显式登记，避免被误当成同一个指标。
+· 断言只校验不变式，不参与打分、不改写数据。
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
+
+import market_tiers  # noqa: E402
+
+# ══════════════════════════════════════════════════════════════════════
+# ① 共享常量（原本散落 3~4 处，改这里即全站生效）
+# ══════════════════════════════════════════════════════════════════════
+# 🔴 采集扩容日：当天 63 国全量首次入档，chartFirst 全是伪首现，整日剔除。
+#    任何「跨日 / 首现 / 轨迹」判据都必须用这同一份集合。
+EXPANSION_DAYS = frozenset({"2026-11-21"})
+
+# 生产准入门槛：真机会页与 10 天新涌现扫描共用（MEMORY 铁律：两处必须一致）
+MIN_LIVE_NCC = 3       # 当日在榜国家数下限
+MIN_SEEN_DAYS = 3      # 在榜天数下限（与采集规模无关）
+BIG_EFF_MAX = 10       # 大市场直通：等效名次上限
+BIG_SEEN_DAYS = 7      # 大市场直通：在榜天数下限
+
+# 窗口 / 新鲜度
+EMERGENCE_WINDOW_DAYS = 10     # 新涌现页：10 天滚动窗
+TRUE_OPP_WINDOW_DAYS = 30      # 真机会页：30 天首现窗
+TRUE_OPP_FRESH_DAYS = 7        # 真机会页：本周新增 = 近 7 天
+NEW_RELEASE_DAYS = 30          # 上架 ≤30 天算「新品」（与上榜新鲜度是两个轴）
+MARKET_FRESH_MAX = 10          # market 粒度可信度：chartDays ≤10 才可能是真首登
+
+# ══════════════════════════════════════════════════════════════════════
+# ② 口径字典（MCP 工具直接下发，Agent 不用猜字段名）
+# ══════════════════════════════════════════════════════════════════════
+NEW_SIGNAL_KINDS = {
+    "chartFirstToday": {
+        "label": "全球首次进榜",
+        "definition": "该 App 在全部采集历史里第一次出现在任意国家任意榜单。",
+        "note": "与 releaseDays 无关；老品换榜出海也可以是「首次进榜」。",
+    },
+    "marketFirstToday": {
+        "label": "新市场首登",
+        "definition": "该 App 今天第一次出现在某个国家，但此前已在别国上榜。",
+        "note": "🔴 采集扩容会让所有老品一次性触发，必须叠加 chartDays 新鲜度门槛。",
+    },
+    "segFirstToday": {
+        "label": "段级首登",
+        "definition": "该 App 今天第一次出现在某个 (国家, 榜型) 分段。",
+        "note": "粒度最细，噪声最大，不能单独当机会。",
+    },
+    "chartReentryToday": {
+        "label": "回归榜",
+        "definition": "此前上过榜、断档后今天重新出现。",
+        "note": "🔴 不是新 App，绝不能与「当日新上榜」混为一谈。",
+    },
+}
+
+DAY_METRICS = {
+    "releaseDays": "上架天数（自 App Store 上架日起算）；≠ 上榜天数。",
+    "chartDays": "上榜天数（含断档，按段采集日历累计）。",
+    "streakDays": "在榜天数（当前连续段，掉榜即归零）。",
+    "chartFirst": "首次登榜日期，不是日期间隔。",
+}
+
+COVERAGE_METRICS = {
+    "nCc": "窗口内累计覆盖过的国家数（去重并集），会随时间单调不减。",
+    "liveNcc": "数据日当天实际在榜的国家数。🔴 打分与门槛只用这个。",
+    "spreadNcc": "窗口内新增覆盖国家数；≥ liveNcc 才自洽。",
+    "wBest": "分榜型加权后的最佳等效名次 min(rank / chartWeight)。",
+    "wLive": "数据日当天的分榜型加权等效名次。",
+    "rawBest": "未加权的原始最佳名次（跨榜取 min）。",
+}
+
+DIFFERENT_WINDOWS = {
+    "true_opportunity.html": {
+        "windowDays": TRUE_OPP_WINDOW_DAYS,
+        "definition": "30 天内全球首现 / 首次进大市场 + 六重硬过滤，每周一更新。",
+    },
+    "emergence.html": {
+        "windowDays": EMERGENCE_WINDOW_DAYS,
+        "definition": "10 天双口径首现 + 逐日差分真扩散 + 轨迹闸门，每日更新。",
+    },
+    "social_breakout.html": {
+        "windowDays": 21,
+        "definition": "21 天首现窗 + 速度回看 7 天，与真机会页是平行关系不是子集。",
+    },
+}
+
+
+# 🔴 P1-1 线上真调用发现的口径分歧（2026-11-25）：
+#    get_app_history(days=14) 的 derived.shape 与 emergence_report.json 的
+#    trajectoryShape 对同一个 App 给出不同结论（排名爬升 vs 先铺量再提排名）。
+#    根因不是数据错，是**窗口起点不同**：14 天日历窗口含 10 天未上榜空白，
+#    而涌现轨迹只数 10 天涌现窗口里的在榜段。登记进 glossary，避免 Agent
+#    把「同名概念不同窗口」误读成数据矛盾。
+DERIVED_SHAPE_CAVEAT = {
+    "get_app_history.derived.shape": "按调用方传入的 days 窗口计算（window-only），"
+                                     "窗口含未上榜空白日会改变结论。",
+    "emergence_report.trajectoryShape": "固定 10 天涌现窗口，只数在榜段。",
+    "comparable": False,
+    "rule": "两者不可直接比较；需要对齐时统一用 get_emerging_opportunities 的 "
+            "trajectoryShape，或把 get_app_history 的 days 设为同一窗口。",
+}
+
+
+def chart_weights() -> dict:
+    """榜单类型权重：转引 market_tiers，不复制数字。"""
+    return dict(market_tiers.CHART_WEIGHT)
+
+
+def big_markets() -> list:
+    """大市场 = T0 + T1（10 国）。🔴 不是 BIG_CCS（32 国，会让 60% 事件来自 T2）。"""
+    return sorted(market_tiers.T0_CCS | set(market_tiers.TIERS[1]["ccs"]))
+
+
+def glossary() -> dict:
+    """给 MCP 下发的完整口径字典。"""
+    return {
+        "newSignalKinds": NEW_SIGNAL_KINDS,
+        "dayMetrics": DAY_METRICS,
+        "coverageMetrics": COVERAGE_METRICS,
+        "differentWindows": DIFFERENT_WINDOWS,
+        "derivedShapeCaveat": DERIVED_SHAPE_CAVEAT,
+        "chartWeight": chart_weights(),
+        "chartWeightNote": market_tiers.CHART_WEIGHT_NOTE,
+        "bigMarkets": big_markets(),
+        "expansionDays": sorted(EXPANSION_DAYS),
+        "gates": {
+            "MIN_LIVE_NCC": MIN_LIVE_NCC,
+            "MIN_SEEN_DAYS": MIN_SEEN_DAYS,
+            "BIG_EFF_MAX": BIG_EFF_MAX,
+            "BIG_SEEN_DAYS": BIG_SEEN_DAYS,
+        },
+    }
+
+
+# ══════════════════════════════════════════════════════════════════════
+# ③ 生成后一致性断言（数字对不上直接失败）
+# ══════════════════════════════════════════════════════════════════════
+class ContractViolation(RuntimeError):
+    """产物违反口径不变式。绝不允许被 try/except 吞掉后照常出页面。"""
+
+
+def _require(cond, msg):
+    if not cond:
+        raise ContractViolation(msg)
+
+
+def assert_chart_weights(weights, where="payload"):
+    """权重必须与 market_tiers 完全一致，且付费榜确实被降权。"""
+    expect = chart_weights()
+    _require(weights == expect,
+             f"{where} 的 chartWeight 与 market_tiers 不一致：{weights} != {expect}")
+    _require(expect["paid"] < expect["free"],
+             f"{where} 付费榜权重未低于免费榜：{expect}")
+
+
+def assert_funnel(funnel, where="funnel"):
+    """P0 引入的逐段漏斗：四项去向之和必须精确等于真扩散输入。"""
+    _require(isinstance(funnel, dict) and funnel, f"{where} 缺失或为空")
+    need = ("realDiffusion", "scaledOut", "trajectoryRejected",
+            "subjectRejected", "scored")
+    missing = [k for k in need if not isinstance(funnel.get(k), int)]
+    _require(not missing, f"{where} 缺字段或字段非整数：{missing}")
+    consumed = (funnel["scaledOut"] + funnel["trajectoryRejected"]
+                + funnel["subjectRejected"] + funnel["scored"])
+    _require(consumed == funnel["realDiffusion"],
+             f"{where} 算术不自洽：真扩散 {funnel['realDiffusion']} "
+             f"≠ 各去向合计 {consumed}")
+    chain = [funnel.get(k) for k in ("firstHits", "candidates", "passedGate",
+                                     "verified", "realDiffusion", "scored")]
+    present = [x for x in chain if isinstance(x, int)]
+    _require(all(a >= b for a, b in zip(present, present[1:])),
+             f"{where} 上游阶段数非单调递减：{present}")
+    return True
+
+
+def assert_emergence_report(report, where="emergence_report.json"):
+    """新涌现报告：分组、信号类型、覆盖口径、漏斗、权重全部自洽。"""
+    _require(isinstance(report, dict) and report, f"{where} 为空")
+    total = report.get("total")
+    _require(isinstance(total, int) and total >= 0, f"{where} 缺合法 total")
+
+    funnel = report.get("funnel") or {}
+    if funnel:
+        assert_funnel(funnel, where + ".funnel")
+        _require(funnel["scored"] == total,
+                 f"{where} funnel.scored={funnel['scored']} != total={total}")
+
+    by = report.get("byLine") or {}
+    sig = report.get("signalTypes") or {}
+    _require(sum(len(v) for v in by.values()) == total,
+             f"{where} byLine 分组求和 {sum(len(v) for v in by.values())} != total {total}")
+    _require(sum(len(v) for v in sig.values()) == total,
+             f"{where} signalTypes 求和 {sum(len(v) for v in sig.values())} != total {total}")
+
+    rows = {r["id"]: r for group in by.values() for r in group if r.get("id")}
+    _require(len(rows) == total,
+             f"{where} byLine 去重后 {len(rows)} 条 != total {total}（分组有重复）")
+
+    for group, items in by.items():
+        want_game = group == "game"
+        for r in items:
+            _require(bool(r.get("isGame")) == want_game,
+                     f"{where} row {r.get('id')} 的 isGame 与分组 {group} 不符")
+            st = r.get("signalType")
+            _require(st in sig and any(x.get("id") == r.get("id") for x in sig[st]),
+                     f"{where} row {r.get('id')} 的 signalType={st} 与 signalTypes 分组不符")
+
+    for r in rows.values():
+        v = r.get("verify") or {}
+        if "liveNcc" in r and "liveNcc" in v:
+            _require(r["liveNcc"] == v["liveNcc"],
+                     f"{where} row {r.get('id')} 行级 liveNcc={r['liveNcc']} "
+                     f"与 verify.liveNcc={v['liveNcc']} 不一致")
+        if isinstance(r.get("spreadNcc"), (int, float)) and isinstance(r.get("liveNcc"), (int, float)):
+            _require(r["spreadNcc"] >= r["liveNcc"],
+                     f"{where} row {r.get('id')} spreadNcc < liveNcc")
+
+    for r in report.get("paidOnly") or []:
+        _require(set(r.get("charts") or []) == {"paid"},
+                 f"{where} paidOnly 含非付费榜独占：{r.get('id')} charts={r.get('charts')}")
+
+    assert_chart_weights(report.get("chartWeight"), where + ".chartWeight")
+    if report.get("expansionDays") is not None:
+        _require(sorted(report["expansionDays"]) == sorted(EXPANSION_DAYS),
+                 f"{where} expansionDays 与唯一出处不一致：{report['expansionDays']}")
+    _require(bool(report.get("dataDate")) and bool(report.get("window")),
+             f"{where} 缺 dataDate 或 window")
+    return True
+
+
+def assert_true_opportunity(payload, where="true_opportunity_data.json"):
+    """真机会页：门槛常量、漏斗、分组、权重与唯一出处对齐。"""
+    _require(isinstance(payload, dict) and payload, f"{where} 为空")
+    meta = payload.get("meta") or {}
+    _require(bool(meta), f"{where} 缺 meta")
+
+    gate = meta.get("gate") or {}
+    for key, want in (("live_ncc_required", MIN_LIVE_NCC),
+                      ("seen_days_required", MIN_SEEN_DAYS),
+                      ("big_eff_max", BIG_EFF_MAX),
+                      ("big_seen_days", BIG_SEEN_DAYS)):
+        _require(gate.get(key) == want,
+                 f"{where} meta.gate.{key}={gate.get(key)} != 唯一出处 {want}")
+    _require(meta.get("window") == TRUE_OPP_WINDOW_DAYS,
+             f"{where} meta.window={meta.get('window')} != {TRUE_OPP_WINDOW_DAYS}")
+    _require(meta.get("fresh") == TRUE_OPP_FRESH_DAYS,
+             f"{where} meta.fresh={meta.get('fresh')} != {TRUE_OPP_FRESH_DAYS}")
+
+    weights = (meta.get("chart_weight") or {}).get("weights")
+    assert_chart_weights(weights, where + ".meta.chart_weight.weights")
+    _require(bool(meta.get("market_tiers")),
+             f"{where} 缺 meta.market_tiers（前端不许硬编码国家权重）")
+
+    game, nongame = payload.get("game") or [], payload.get("nongame") or []
+    all_ids = payload.get("all_ids") or []
+    _require(len(game) + len(nongame) == len(all_ids),
+             f"{where} 分组 {len(game)}+{len(nongame)} != all_ids {len(all_ids)}")
+    _require(len(set(all_ids)) == len(all_ids),
+             f"{where} all_ids 有重复")
+
+    funnel = meta.get("funnel") or []
+    _require(len(funnel) >= 2, f"{where} meta.funnel 步骤不足")
+    lefts = [s.get("left") for s in funnel]
+    _require(all(isinstance(x, int) for x in lefts),
+             f"{where} meta.funnel 的 left 非整数：{lefts}")
+    _require(all(a >= b for a, b in zip(lefts, lefts[1:])),
+             f"{where} meta.funnel 的 left 非单调递减：{lefts}")
+    _require(funnel[-1]["left"] == len(all_ids) == funnel[-2]["left"],
+             f"{where} 漏斗末段与最终池对不上："
+             f"{funnel[-2]['left']} / {funnel[-1]['left']} / {len(all_ids)}")
+    return True

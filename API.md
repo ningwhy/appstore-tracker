@@ -645,3 +645,61 @@ curl -H "Authorization: Bearer <KEY>" "https://opening.yan.pub/api/meta"
 python3 api_server.py --host 127.0.0.1 --port 8080 --key <KEY>
 curl -H "Authorization: Bearer <KEY>" "http://127.0.0.1:8080/api/meta"
 ```
+
+---
+
+## 6. MCP 跨日聚合工具（P1-1）
+
+`mcp_server.py` 现在共 14 个工具。原先 9 个都是单日/静态查询，新增 5 个变化类工具：
+
+| 工具 | 数据源 | 回答什么 |
+|---|---|---|
+| `get_chart_diff` | `GET /api/diff` | 两天间新进榜 / 掉榜 / 排名跃升 |
+| `get_trends` | `GET /api/trends` | 周度趋势、品类动能、涨跌榜 |
+| `get_app_history` | `GET /api/app/<id>/history` | 单 App 逐日轨迹 + 爬升/覆盖/断档摘要 |
+| `get_emerging_opportunities` | `/emergence_report.json` | 最近 10 天真涌现机会（逐日差分口径） |
+| `get_metric_glossary` | `opportunity_contract.py` | 全站指标口径唯一字典 |
+
+> 🔴 `get_chart_diff` 对 `409 NON_COMPARABLE_SNAPSHOTS` **不裸抛异常**：
+> 返回 `usable=false` + `guard`（倍率/原因/hint）+ `rawSummary`，且**不返回 newApps**，
+> 避免 Agent 把采集扩容的补采伪新增当新机会。可比日返回 `usable=true`。
+>
+> 🔴 `get_app_history` 的 `timeline.best_rank` 是**未加权**名次；
+> 新涌现页的 `wLive` / `wBest` 是分榜型加权等效名次，两者不可直接比较。
+
+### 6.1 `get_app_history` 慢端点与窗口口径（P1-1 线上验收修复）
+
+`/api/app/<id>/history` 缺省要逐日扫描**全部**采集日，服务器回环实测 **71.7s**，
+超过 MCP 默认 60s 超时（真调用报 `TimeoutError`）。两条修复**都不增加常驻内存**：
+
+| 手段 | 位置 | 实测 |
+|---|---|---|
+| `?days=N` 窗口下推到 API，只扫最近 N 个采集日 | `api_server.py::_get_app_history` | `days=14` → **15.4s**（冷）/ `days=1` → 0.013s（缓存） |
+| 慢端点**按调用**放宽到 `SLOW_TIMEOUT=180s` + 结果 300s TTL 缓存 | `mcp_server.py` | `days=0` 全历史 71.7s 可正常返回 |
+
+- 全局 `HTTP_TIMEOUT=60` **不变**，普通工具不受影响；`mcp.json` 的 server `timeout`
+  已同步调到 180000ms（改后需重启 WorkBuddy 才生效）。
+- 响应 `meta.window` 带 `days / from / to / available_days`；`days=0` 或缺省时
+  `meta.window=null`，`summary.days_observed` 始终是实际扫描天数。
+- MCP 返回里 `window.derivedScope="window-only"`：**`derived.shape` 只按本次
+  `days` 窗口计算**，窗口含未上榜空白日会改变结论；它与
+  `emergence_report.json` 的 `trajectoryShape`（固定 10 天涌现窗口、只数在榜段）
+  **不是同一口径、不可直接比较**。该分歧已登记进
+  `opportunity_contract.DERIVED_SHAPE_CAVEAT`，会随 `get_metric_glossary` 下发。
+
+## 7. 机会口径契约（P1-2）
+
+`opportunity_contract.py` 是全站口径的**唯一出处**（只声明，不改打分算法）：
+四粒度「新」、四类「天」、`nCc`/`liveNcc`/`wBest` 等覆盖指标、三页不同窗口、
+`CHART_WEIGHT` 转引 `market_tiers`、大市场 T0+T1 十国、采集扩容日、生产门槛常量。
+
+生成器写盘前会调用断言，数字对不上抛 `ContractViolation` 并中止生成：
+- `emit_emergence.py` → `assert_emergence_report()`（漏斗算术、分组求和、信号分型、覆盖口径、权重）
+- `true_opportunity.py` → `assert_true_opportunity()`（门槛常量、漏斗末段、分组、权重）
+- `score_emergence.py` → `assert_funnel()`
+
+对**已部署**产物做复核（不重跑生成器）：
+```bash
+python3 check_opportunity_contract.py --dir /www/wwwroot/opening
+```
+服务器 cron 每日 10:30 自动跑一次审计，结果写 `cron.log`。

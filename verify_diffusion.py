@@ -41,6 +41,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
 import market_tiers  # noqa: E402
 import emergence_trajectory as ET  # noqa: E402
+import opportunity_contract as contract  # noqa: E402
 
 
 def maybe_install_mem_guard(limit_mb=1200):
@@ -65,8 +66,10 @@ HTTP_TIMEOUT = 180
 DEFAULT_CANDIDATES = os.path.join(BASE, "emergence_scan.json")
 DEFAULT_OUT = os.path.join(BASE, "emergence_verified.json")
 
-# 🔴 采集扩容日：这一天的「新增国家」不可信（当天全量首次入档）
-COLLECTION_EXPANSION_DAYS = {"2026-11-21"}
+# 🔴 P1-2：采集扩容日唯一出处 = opportunity_contract.EXPANSION_DAYS。
+#    这一天的「新增国家」不可信（当天全量首次入档）。
+COLLECTION_EXPANSION_DAYS = set(contract.EXPANSION_DAYS)
+EXPANSION_LAST = max(COLLECTION_EXPANSION_DAYS)
 
 
 def _api_key() -> str:
@@ -260,8 +263,8 @@ def main():
         first_n = len(daily[first_day]["ccs"])
         # 扩容日当天新增的国家 = 伪扩散（一次性补采）
         expansion_added = []
-        if "2026-11-21" in daily:
-            expansion_added = sorted(set(daily["2026-11-21"]["ccs"]) - set(daily[base_day]["ccs"]))
+        if EXPANSION_LAST in daily:
+            expansion_added = sorted(set(daily[EXPANSION_LAST]["ccs"]) - set(daily[base_day]["ccs"]))
 
         # 🔴🔴 关键：真扩散必须发生在**采集面稳定之后**。
         #    实测采集面：11-16~11-20 每天 ~3100 个 App（17 国口径）
@@ -269,7 +272,7 @@ def main():
         #    → 11-21 当天的新增全是「补采」，不是「扩散」。
         #    → 11-21 之后（11-22~11-25）的新增才可能是真扩散。
         #    判据 = 扩容后窗口内累计新增国家数 ≥ 3。
-        post_events = [e for e in new_cc_events if e["date"] > "2026-11-21"]
+        post_events = [e for e in new_cc_events if e["date"] > EXPANSION_LAST]
         post_added = sum(e["n"] for e in post_events)
         post_added_ccs = sorted({c for e in post_events for c in e["added"]})
 

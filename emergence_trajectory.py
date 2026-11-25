@@ -18,15 +18,21 @@
 """
 from __future__ import annotations
 
+import os
+import sys
 from datetime import date
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
+import opportunity_contract as contract  # noqa: E402
 
 TRAJECTORY_MIN_STABLE_OBS = 2
 TRAJECTORY_RANK_COLLAPSE = -10.0
 TRAJECTORY_MAX_SCORE = 15
 
-# 与 verify_diffusion.py / scan_new_emergence.py 保持同一常量；
-# 调用方可显式传 expansion_days，本值只是兜底。
-DEFAULT_EXPANSION_DAYS = {"2026-11-21"}
+# 🔴 P1-2：与 verify_diffusion.py / scan_new_emergence.py 共用唯一出处；
+#    调用方可显式传 expansion_days，本值只是兜底。
+DEFAULT_EXPANSION_DAYS = set(contract.EXPANSION_DAYS)
 
 
 def _ncc(daily, day):

@@ -47,6 +47,7 @@ from datetime import date, timedelta
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
 import market_tiers  # noqa: E402
+import opportunity_contract as contract  # noqa: E402
 
 
 def maybe_install_mem_guard(limit_mb=1200):
@@ -75,18 +76,15 @@ _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 HTTP_TIMEOUT = 180
 DEFAULT_OUT = os.path.join(BASE, "emergence_scan.json")
 
-# 🔴 生产门槛（true_opportunity.py 同一批常量，两处必须一致）
-MIN_LIVE_NCC = 3      # 当日在榜国家数
-MIN_SEEN_DAYS = 3     # 在榜天数
-BIG_EFF_MAX = 10      # 大市场直通：等效名次上限
-BIG_SEEN_DAYS = 7     # 大市场直通：在榜天数
-
-# 🔴 采集扩容日：当天 chartFirst 全部是伪首现，整日剔除
-#    （11-21 当天 63 国全量首次入档，chartFirst=1486）
-COLLECTION_EXPANSION_DAYS = {"2026-11-21"}
-
-# 🔴 新品阈值：上架天数 ≤ 30 天算「新品」（releaseDays 来自 releaseDate 计算）
-NEW_RELEASE_DAYS = 30
+# 🔴 P1-2：生产门槛与扩容日改从「口径唯一出处」转引，不再在本文件另写一份。
+#    真机会页 / 新涌现扫描 / 轨迹模块三处曾经各写一遍，改一处忘另一处会
+#    直接造成同名指标两页不一致。
+MIN_LIVE_NCC = contract.MIN_LIVE_NCC      # 当日在榜国家数
+MIN_SEEN_DAYS = contract.MIN_SEEN_DAYS   # 在榜天数
+BIG_EFF_MAX = contract.BIG_EFF_MAX       # 大市场直通：等效名次上限
+BIG_SEEN_DAYS = contract.BIG_SEEN_DAYS   # 大市场直通：在榜天数
+COLLECTION_EXPANSION_DAYS = set(contract.EXPANSION_DAYS)
+NEW_RELEASE_DAYS = contract.NEW_RELEASE_DAYS
 
 # 🔴🔴 「新市场首登」的可信度门槛（11-25 实测发现）
 #   问题：11-22 起 63 国全量采集生效后，`marketFirstToday`（该国此前没采到过
@@ -97,7 +95,7 @@ NEW_RELEASE_DAYS = 30
 #        → 判据：**chartDays（累计在榜天数）必须接近 0**，才可能是真首登。
 #        chartDays 远大于窗口长度 = 这个「首登」是补采造成的，不是真扩散。
 #   口径：chartDays ≤ MARKET_FRESH_MAX 时才承认 market 粒度。
-MARKET_FRESH_MAX = 10   # ≈ 窗口长度（10 天）——超过就是老品补采
+MARKET_FRESH_MAX = contract.MARKET_FRESH_MAX   # ≈ 窗口长度（10 天）——超过就是老品补采
 
 
 def _api_key() -> str:

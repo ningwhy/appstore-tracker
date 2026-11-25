@@ -40,6 +40,22 @@ App Store 榜单追踪 · MCP Server（给 AI Agent 直接查询用）
   3. 环境变量 APPSTORE_API_BASE（默认 https://opening.yan.pub）
 未取到 key 时：raw/segments 类工具返回明确错误，而不是静默失败。
 
+🔴 P1-1 跨日变化工具（11-25 审查整改）
+-------------------------------
+原先 9 个工具全是单日/静态查询，Agent 问「最近有什么变化」只能自己拼 HTTP。
+新增 5 个工具，共 14 个：
+
+  工具                          数据源                          回答什么
+  get_chart_diff               GET /api/diff                两天间新进/掉榜/排名跃升
+  get_trends                   GET /api/trends             周度趋势、品类动能、涨跌榜
+  get_app_history              GET /api/app/<id>/history   单 App 逐日轨迹 + 爬升摘要
+  get_emerging_opportunities   /emergence_report.json      最近 10 天真涌现机会
+  get_metric_glossary          opportunity_contract        全站口径唯一字典
+
+  🔴 get_chart_diff 对 409 NON_COMPARABLE_SNAPSHOTS 不再裸抛异常：
+     返回 usable=false + guard 倍率/原因/hint + rawSummary，且**不给 newApps**，
+     避免 Agent 把采集扩容的 3737 个补采伪新增当新机会。
+
 用法
 ----
   python3 mcp_server.py                    # stdio（WorkBuddy 走这个）
@@ -54,6 +70,9 @@ import urllib.error
 import urllib.parse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE_DIR)
+
+import opportunity_contract as contract  # noqa: E402  （P1-2 口径唯一出处）
 
 # ── 配置 ────────────────────────────────────────────────────────────────
 API_BASE = os.environ.get("APPSTORE_API_BASE", "https://opening.yan.pub").rstrip("/")
@@ -61,6 +80,11 @@ API_BASE = os.environ.get("APPSTORE_API_BASE", "https://opening.yan.pub").rstrip
 # Agent 连续问 3 个问题 = 33 秒等待。
 SLOW_CACHE_TTL = int(os.environ.get("APPSTORE_SLOW_CACHE_TTL", "300"))
 HTTP_TIMEOUT = int(os.environ.get("APPSTORE_HTTP_TIMEOUT", "60"))
+# 🔴 P1-1 线上实测：/api/app/<id>/history 在服务器上全历史扫描需 ~73s，
+#    超过默认 60s → MCP 真调用 TimeoutError。仅对「按需深读」的慢端点
+#    单独放宽上限；**不全局放宽**（否则一个挂掉的端点会拖死所有工具），
+#    也**不把全量历史常驻内存**（第五次整机停摆铁律）。
+SLOW_TIMEOUT = int(os.environ.get("APPSTORE_SLOW_TIMEOUT", "180"))
 
 
 def _load_key():
@@ -90,14 +114,23 @@ _cache = {}          # url → (timestamp, parsed_json)
 _stats = {"http": 0, "cache_hit": 0, "error": 0}
 
 
-def _get_json(url, use_cache=False):
-    """GET 一个 JSON URL，返回解析后的 dict。失败抛 RuntimeError 带原因。"""
+def _request_json(url, use_cache=False, allow_http=(), timeout=None):
+    """GET JSON，返回 ``(payload, http_status)``。
+
+    🔴 P1-1：``allow_http`` 里的状态码不抛错，返回**完整** body。
+       /api/diff 在采集面不可比时返回 409 + 结构化 guard；若统一裸抛
+       ``HTTP 409: {...}``，Agent 只会拿到一段被截断 300 字的 JSON 字符串，
+       guard 里的倍率与原因全丢 → 等于把 P0-1 的护栏白装了。
+
+    🔴 ``timeout`` 是**按调用**的上限，不改动全局 HTTP_TIMEOUT。
+       缺省 None → 走 HTTP_TIMEOUT；慢端点传 SLOW_TIMEOUT。
+    """
     now = time.time()
     if use_cache and url in _cache:
         ts, val = _cache[url]
         if now - ts < SLOW_CACHE_TTL:
             _stats["cache_hit"] += 1
-            return val
+            return val, 200
     if not API_KEY:
         raise RuntimeError(
             "未配置 API Key：设环境变量 APPSTORE_API_KEY，"
@@ -107,12 +140,16 @@ def _get_json(url, use_cache=False):
         "Accept": "application/json",
         "User-Agent": "appstore-tracker-mcp/1.0",
     })
+    status = 200
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as r:
+        with urllib.request.urlopen(req, timeout=timeout or HTTP_TIMEOUT) as r:
             raw = r.read().decode("utf-8")
+            status = getattr(r, "status", 200) or 200
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", "replace")[:300]
-        raise RuntimeError(f"HTTP {e.code}：{body}") from e
+        status = e.code
+        raw = e.read().decode("utf-8", "replace")
+        if status not in allow_http:
+            raise RuntimeError(f"HTTP {status}：{raw[:300]}") from e
     except Exception as e:
         raise RuntimeError(f"请求失败：{e}") from e
     _stats["http"] += 1
@@ -120,12 +157,17 @@ def _get_json(url, use_cache=False):
         val = json.loads(raw)
     except json.JSONDecodeError as e:
         raise RuntimeError(f"响应不是合法 JSON：{raw[:200]}") from e
-    if use_cache:
+    if use_cache and status == 200:
         _cache[url] = (now, val)
-    return val
+    return val, status
 
 
-def _api(path, params=None, use_cache=False):
+def _get_json(url, use_cache=False, timeout=None):
+    """GET 一个 JSON URL，返回解析后的 dict。失败抛 RuntimeError 带原因。"""
+    return _request_json(url, use_cache=use_cache, timeout=timeout)[0]
+
+
+def _api(path, params=None, use_cache=False, timeout=None):
     """调 API 并拆掉 {ok,data,meta,error} 信封，只返回 data。
 
     🔴 拆信封后若 ok=False 会抛错 —— 调用方拿到的永远是成功数据，
@@ -136,7 +178,7 @@ def _api(path, params=None, use_cache=False):
         clean = {k: v for k, v in params.items() if v not in (None, "", [])}
         if clean:
             url += "?" + urllib.parse.urlencode(clean, doseq=True)
-    payload = _get_json(url, use_cache=use_cache)
+    payload = _get_json(url, use_cache=use_cache, timeout=timeout)
     if not isinstance(payload, dict):
         return payload
     if payload.get("ok") is False:
@@ -144,6 +186,20 @@ def _api(path, params=None, use_cache=False):
         raise RuntimeError(
             f"API 返回错误：{err.get('code', 'UNKNOWN')} — {err.get('message', '')}")
     return payload.get("data")
+
+
+def _api_envelope(path, params=None, allow_http=(), use_cache=False, timeout=None):
+    """调 API 返回 ``(完整信封, http_status)``，供需要解释非 2xx 语义的工具用。
+
+    与 ``_api`` 的区别：不拆信封、不把 ok:false 变成异常。
+    """
+    url = API_BASE + path
+    if params:
+        clean = {k: v for k, v in params.items() if v not in (None, "", [])}
+        if clean:
+            url += "?" + urllib.parse.urlencode(clean, doseq=True)
+    return _request_json(url, use_cache=use_cache, allow_http=allow_http,
+                         timeout=timeout)
 
 
 def _static_json(name):
@@ -436,6 +492,274 @@ def health() -> dict:
         "stats": dict(_stats),
         "cachedUrls": len(_cache),
     }
+
+
+# ══════════════════════════════════════════════════════════════════════
+# ④ 跨日变化信号（P1-1，11-25 审查整改）
+#    审查裁定：原先 9 个工具全是单日/静态查询，Agent 问「最近有什么变化」
+#    只能自己拼 HTTP 请求。这里把 /api/diff、/api/trends、
+#    /api/app/<id>/history 和站点新涌现报告包成一次调用。
+# ══════════════════════════════════════════════════════════════════════
+@mcp.tool(
+    description="跨日榜单变化：两天之间新进榜 / 掉榜 / 排名跃升的 App。"
+                "答「昨天到今天什么变了」「有哪些新 App 冒出来」用这个。"
+                "🔴 采集扩容日（如 2026-11-20→11-21，17 国扩到 63 国）会返回 "
+                "comparable=false 的护栏结果：此时 newApps 是补采伪信号，不可用；"
+                "请改用 get_emerging_opportunities（逐日差分口径）。"
+)
+def get_chart_diff(from_date: str = "", to_date: str = "", limit: int = 50) -> dict:
+    """from/to 留空则由 API 取最新一天及其前一天；limit 1-500。"""
+    lim = max(1, min(int(limit), 500))
+    params = {"from": from_date or None, "to": to_date or None, "limit": lim}
+    payload, status = _api_envelope("/api/diff", params, allow_http=(409,))
+    payload = payload if isinstance(payload, dict) else {}
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    inner_meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    outer_meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+    guard = (data.get("guard") or inner_meta.get("guard")
+             or outer_meta.get("guard") or {})
+
+    if payload.get("ok") is False:
+        err = payload.get("error") or {}
+        return {
+            "usable": False,
+            "comparable": False,
+            "httpStatus": status,
+            "errorCode": err.get("code"),
+            "message": err.get("message"),
+            "guard": guard,
+            "reason": guard.get("reason"),
+            "hint": guard.get("hint"),
+            "rawSummary": data.get("raw_summary"),
+            "note": "两天的采集面不可比，new/dropped/rank_changes 全是补采伪信号；"
+                    "rawSummary 只供排查，不能当新机会。请剔除扩容日或改用 "
+                    "get_emerging_opportunities。",
+        }
+
+    summary = data.get("summary") or {}
+    return {
+        "usable": True,
+        "comparable": bool(guard.get("comparable", True)),
+        "httpStatus": status,
+        "from": inner_meta.get("from"),
+        "to": inner_meta.get("to"),
+        "guard": guard,
+        "summary": summary,
+        "newApps": (data.get("new_apps") or [])[:lim],
+        "droppedApps": (data.get("dropped_apps") or [])[:lim],
+        "rankChanges": (data.get("rank_changes") or [])[:lim],
+        "watchNew": (data.get("watch_new") or [])[:lim],
+        "note": "newApps 是跨日 set diff 口径（当日出现/前日未出现），"
+                "不等于「全球首次进榜」；判断新机会请用 "
+                "get_emerging_opportunities 或 get_metric_glossary 看四粒度定义。",
+    }
+
+
+@mcp.tool(
+    description="周度趋势摘要：窗口内新增/掉榜总量、品类动能、涨幅榜与跌幅榜、"
+                "Watch 新进榜。答「这周整体什么趋势」「哪个品类在起量」用这个。"
+                "残缺采集日会自动跳过，见 window.skippedIncompleteDates。"
+)
+def get_trends(window: int = 7, limit: int = 20) -> dict:
+    """window 1-365 天（默认 7）；limit 控制每个榜单返回条数。"""
+    lim = max(1, min(int(limit), 100))
+    w = max(1, min(int(window), 365))
+    data = _api("/api/trends", {"window": w})
+    data = data if isinstance(data, dict) else {}
+    return {
+        "window": data.get("window"),
+        "summary": data.get("summary"),
+        "categoryMomentum": (data.get("category_momentum") or [])[:lim],
+        "topRisers": (data.get("top_risers") or [])[:lim],
+        "topFallers": (data.get("top_fallers") or [])[:lim],
+        "watchNewApps": (data.get("watch_new_apps") or [])[:lim],
+        "counts": {
+            "categoryMomentum": len(data.get("category_momentum") or []),
+            "topRisers": len(data.get("top_risers") or []),
+            "topFallers": len(data.get("top_fallers") or []),
+            "watchNewApps": len(data.get("watch_new_apps") or []),
+        },
+        "note": "rank_delta 正值 = 名次数字变小 = 上升。",
+    }
+
+
+@mcp.tool(
+    description="单个 App 的逐日排名与覆盖国家轨迹，并给出爬升/覆盖/断档摘要。"
+                "答「这个 App 怎么起来的」「是不是先铺量再提排名」用这个。"
+                "返回的是多日聚合结果，不是单日快照。"
+)
+def get_app_history(app_id: str, days: int = 0, limit: int = 120) -> dict:
+    """app_id 如 '6831317859'；days=0 表示全部历史；limit 控制 timeline 条数。
+
+    🔴 days>0 会把窗口**下推到 API**（只扫最近 N 个采集日），不是本地截断：
+       全历史扫描在服务器上约 73s，14 天窗口约十几秒。days=0 仍按需全扫，
+       走 SLOW_TIMEOUT=180s；结果按 URL 缓存 300s，避免连续追问同一 App
+       重复触发全量扫描。
+    """
+    n_days = int(days) if days else 0
+    params = {"days": n_days} if n_days > 0 else None
+    data = _api(f"/api/app/{app_id}/history", params=params,
+                use_cache=True, timeout=SLOW_TIMEOUT)
+    if not isinstance(data, dict) or not data:
+        raise RuntimeError(f"未找到 app_id={app_id} 的历史轨迹")
+    timeline = sorted(data.get("timeline") or [], key=lambda x: x.get("date") or "")
+    total_days = len(timeline)
+    if days and days > 0:
+        timeline = timeline[-int(days):]
+    cap = max(1, min(int(limit), 366))
+    truncated = len(timeline) > cap
+    timeline = timeline[-cap:]
+
+    def rank(t):
+        v = t.get("best_rank")
+        return v if isinstance(v, (int, float)) else None
+
+    def ncc(t):
+        return t.get("countries_count") or 0
+
+    ranks = [rank(t) for t in timeline if rank(t) is not None]
+    first_rank = ranks[0] if ranks else None
+    last_rank = ranks[-1] if ranks else None
+    rank_rise = (first_rank - last_rank) if (first_rank is not None and last_rank is not None) else None
+    coverage_growth = (ncc(timeline[-1]) - ncc(timeline[0])) if timeline else 0
+    mid = len(timeline) // 2
+    early_cov = (ncc(timeline[mid]) - ncc(timeline[0])) if mid > 0 else 0
+    late_rise = (rank(timeline[mid]) - rank(timeline[-1])) if (
+        mid > 0 and rank(timeline[mid]) is not None and rank(timeline[-1]) is not None) else 0
+
+    if early_cov >= 3 and late_rise >= 5:
+        shape = "先铺量再提排名"
+    elif rank_rise is not None and rank_rise > 0:
+        shape = "排名爬升"
+    elif coverage_growth > 0:
+        shape = "覆盖扩张"
+    else:
+        shape = "平稳/回落"
+
+    summary = data.get("summary") or {}
+    return {
+        "app": data.get("app"),
+        "apiSummary": summary,
+        "derived": {
+            "firstDate": timeline[0].get("date") if timeline else None,
+            "lastDate": timeline[-1].get("date") if timeline else None,
+            "daysReturned": len(timeline),
+            "daysAvailable": total_days,
+            "firstRank": first_rank,
+            "lastRank": last_rank,
+            "peakRank": min(ranks) if ranks else None,
+            "rankRise": rank_rise,
+            "firstNcc": ncc(timeline[0]) if timeline else 0,
+            "lastNcc": ncc(timeline[-1]) if timeline else 0,
+            "coverageGrowth": coverage_growth,
+            "earlyCoverageGain": early_cov,
+            "lateRankRise": late_rise,
+            "gapDays": max(0, (summary.get("days_observed") or 0)
+                           - (summary.get("days_in_chart") or 0)),
+            "shape": shape,
+            "truncated": truncated,
+        },
+        "timeline": timeline,
+        "window": {"requestedDays": n_days or None,
+                   "fullHistory": n_days == 0,
+                   "daysObserved": summary.get("days_observed"),
+                   "derivedScope": "window-only",
+                   "slowEndpoint": True},
+        "note": "timeline.best_rank 是跨国家/榜型取最小的**未加权**名次；"
+                "新涌现页的 wLive/wBest 是分榜型加权等效名次，两者不可直接比较。"
+                "见 get_metric_glossary。days=0 为全历史扫描（服务器约 73s），"
+                "需要快答请显式传 days（如 14），窗口下推到 API 只扫最近 N 天。"
+                "🔴 derived.shape 只按**本次窗口内**计算，窗口含未上榜空白日会"
+                "改变结论，与 emergence_report.json 的 trajectoryShape（固定 10 天"
+                "涌现窗口、只数在榜段）不是同一口径，两者不可直接比较。",
+    }
+
+
+@mcp.tool(
+    description="最近 10 天从榜单变化里新涌现的真实机会（游戏/非游戏、新品/老品出海、"
+                "付费榜独占）。这是逐日差分 + 轨迹闸门 + 规模筛后的结果，"
+                "不是跨日 set diff，也不依赖既有专题。"
+                "答「最近有什么新机会冒出来」「有什么新游戏/新工具」用这个。"
+)
+def get_emerging_opportunities(game: str = "all", signal: str = "all",
+                               limit: int = 25, paid_only: bool = False) -> dict:
+    """game: all|game|nongame；signal: all|new|old；paid_only=True 只看付费榜独占。"""
+    lim = max(1, min(int(limit), 100))
+    doc = _static_json("emergence_report.json")
+    if not isinstance(doc, dict):
+        raise RuntimeError("emergence_report.json 结构异常")
+    # 🔴 不静默提供不自洽的数据：产物违反口径契约时直接报错。
+    contract.assert_emergence_report(doc, where="emergence_report.json")
+
+    by = doc.get("byLine") or {}
+    sig = doc.get("signalTypes") or {}
+    groups = {
+        "all": [r for v in by.values() for r in v],
+        "game": list(by.get("game") or []),
+        "nongame": list(by.get("nongame") or []),
+    }
+    if game not in groups:
+        raise RuntimeError("game 必须是 all|game|nongame")
+    rows = groups[game]
+    if signal == "new":
+        rows = [r for r in sig.get("A_新品首发") or [] if game == "all" or bool(r.get("isGame")) == (game == "game")]
+    elif signal == "old":
+        rows = [r for r in sig.get("B_老品出海") or [] if game == "all" or bool(r.get("isGame")) == (game == "game")]
+    elif signal != "all":
+        raise RuntimeError("signal 必须是 all|new|old")
+    if paid_only:
+        rows = [r for r in rows if set(r.get("charts") or []) == {"paid"}]
+    rows = sorted(rows, key=lambda r: -((r.get("score") or {}).get("total") or 0))
+
+    def slim(r):
+        v = r.get("verify") or {}
+        tr = v.get("trajectory") or {}
+        s = r.get("score") or {}
+        return {
+            "id": r.get("id"), "name": r.get("name"),
+            "developer": r.get("developer"), "category": r.get("category"),
+            "isGame": r.get("isGame"), "signalType": r.get("signalType"),
+            "ageType": r.get("ageType"),
+            "releaseDays": r.get("releaseDays"), "chartDays": r.get("chartDays"),
+            "charts": r.get("charts"),
+            "liveNcc": r.get("liveNcc"), "spreadNcc": r.get("spreadNcc"),
+            "wLive": r.get("wLive"), "wBest": r.get("wBest"),
+            "bigHits": r.get("bigHits"), "bigRank": r.get("bigRank"),
+            "score": s.get("total"),
+            "scoreDetail": {k: s.get(k) for k in ("speed", "reach", "rank", "big",
+                                                  "bonus", "penalty", "trajectory")},
+            "postExpansionAddedCcs": v.get("postExpansionAddedCcs"),
+            "trajectoryShape": tr.get("shape"),
+            "trajectoryQualified": tr.get("qualified"),
+            "url": r.get("url"),
+        }
+
+    return {
+        "usable": True,
+        "dataDate": doc.get("dataDate"),
+        "window": doc.get("window"),
+        "expansionDays": doc.get("expansionDays"),
+        "chartWeight": doc.get("chartWeight"),
+        "funnel": doc.get("funnel"),
+        "total": doc.get("total"),
+        "matched": len(rows),
+        "returned": min(len(rows), lim),
+        "opportunities": [slim(r) for r in rows[:lim]],
+        "note": "liveNcc = 数据日当天在榜国家数（打分口径）；"
+                "spreadNcc = 窗口内新增覆盖国家数。付费榜独占已按 -8 分降权，"
+                "且不与免费榜同权。见 get_metric_glossary。",
+    }
+
+
+@mcp.tool(
+    description="获取全站机会指标的**唯一口径字典**：四粒度「新」、四类「天」、"
+                "nCc/liveNcc/wBest 等覆盖指标、三页不同窗口、榜单类型权重、"
+                "大市场名单、采集扩容日、生产门槛常量。"
+                "答「这个字段什么意思」「两页数字为什么不一样」用这个。"
+)
+def get_metric_glossary() -> dict:
+    """返回 opportunity_contract 下发的口径字典（单一来源）。"""
+    return contract.glossary()
 
 
 if __name__ == "__main__":

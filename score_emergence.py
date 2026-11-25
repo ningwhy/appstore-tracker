@@ -65,6 +65,7 @@ sys.path.insert(0, BASE)
 import market_tiers  # noqa: E402
 import true_opportunity as T  # noqa: E402
 import emergence_trajectory as ET  # noqa: E402
+import opportunity_contract as contract  # noqa: E402
 
 DEFAULT_IN = os.path.join(BASE, "emergence_verified.json")
 DEFAULT_OUT = os.path.join(BASE, "emergence_scored.json")
@@ -166,11 +167,8 @@ def build_funnel(scan_summary, src, n_scaled, n_traj, n_subject, n_rows):
         "subjectRejected": n_subject,
         "scored": n_rows,
     }
-    consumed = n_scaled + n_traj + n_subject + n_rows
-    if consumed != f["realDiffusion"]:
-        raise RuntimeError(
-            f"漏斗不自洽：真扩散 {f['realDiffusion']} ≠ 各去向合计 {consumed}"
-        )
+    # 🔴 P1-2：算术自检下沉到口径唯一出处，供所有生成器/审计脚本复用。
+    contract.assert_funnel(f, where="score_emergence.build_funnel")
     return f
 
 

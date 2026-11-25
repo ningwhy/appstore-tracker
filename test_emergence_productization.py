@@ -23,6 +23,7 @@ import run_emergence_pipeline  # noqa: E402
 import scan_new_emergence  # noqa: E402
 import score_emergence  # noqa: E402
 import verify_diffusion  # noqa: E402
+import opportunity_contract  # noqa: E402
 
 FAILED = []
 PASSED = []
@@ -156,6 +157,10 @@ check("P4.5 setup_cron 调度 10:15", "15 10 * * *" in cron_src)
 check("P4.6 setup_cron 调用编排器", "run_emergence_pipeline.py" in cron_src)
 check("P4.7 .gitignore 排除 emergence.html", "emergence.html" in ignore_src)
 check("P4.8 .gitignore 排除最终 JSON", "emergence_report.json" in ignore_src)
+check("P4.9 setup_cron 含 10:30 口径审计",
+      "OPENING_CONTRACT_AUDIT" in cron_src
+      and "check_opportunity_contract.py" in cron_src)
+check("P4.10 .gitignore 排除 P1-3 回测产物", "recall_backtest.json" in ignore_src)
 
 # ── P5：API Key 读取（中文注释行事故回归） ────────────────────────────
 # 事故：api_keys.txt 首行是中文说明，整文件 .strip() 会把中文拼进
@@ -277,9 +282,10 @@ check("P7.3 不含旧的 scanned 假字段", "scanned" not in f_ok)
 try:
     score_emergence.build_funnel(fake_scan, fake_src, 1, 1, 0, 1)
     inconsistent_fails = False
-except RuntimeError as e:
-    inconsistent_fails = "漏斗不自洽" in str(e)
-check("P7.4 数字对不上时直接报错", inconsistent_fails)
+except opportunity_contract.ContractViolation as e:
+    # 🔴 P1-2：算术自检已下沉到口径唯一出处，异常类型与文案都由此定义。
+    inconsistent_fails = "算术不自洽" in str(e)
+check("P7.4 数字对不上时抛 ContractViolation", inconsistent_fails)
 line = emit_emergence.funnel_line(f_ok)
 check("P7.5 渲染含全链路阶段",
       "双口径命中 100" in line and "逐日核验 10" in line and "计分 1" in line, line)

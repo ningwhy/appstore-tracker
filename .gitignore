@@ -119,3 +119,6 @@ __pycache__/
 # ── 服务器侧说明文件（只在服务器 /www/wwwroot/opening/ 下存在）────
 mcp_server.py.README
 *.py.README
+
+# ── P1-3 回测产物（backtest_emergence_recall.py 在服务器生成）────
+recall_backtest.json

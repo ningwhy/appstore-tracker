@@ -45,12 +45,14 @@ from entry_age_distribution import COUNTRIES, TYPES, load_series
 import api_server as srv
 import market_tiers
 import appstore_feed as feed
+import opportunity_contract as contract  # noqa: E402  （P1-2 口径唯一出处）
 
 OUT = os.path.join(BASE, "true_opportunity_data.json")
 HIST_DIR = os.path.join(BASE, "true_opp_history")
 
-WINDOW = 30       # 首现窗口：最近 30 天内首次上榜算新面孔
-FRESH = 7         # 本周新增：首现在最近 7 天
+# 🔴 P1-2：窗口与门槛一律取口径唯一出处，不再在本文件另写一份数字。
+WINDOW = contract.TRUE_OPP_WINDOW_DAYS   # 首现窗口：最近 30 天内首次上榜算新面孔
+FRESH = contract.TRUE_OPP_FRESH_DAYS     # 本周新增：首现在最近 7 天
 MIN_RANK = 100    # bestRank 上限
 MAX_AGE = 365     # releaseDays 上限
 
@@ -100,8 +102,8 @@ MAX_AGE = 365     # releaseDays 上限
 #   而「同时铺开 ≥3 个国家」本身就是最强的潜力信号（回测：live>=3 组
 #   存活 87.8% / 假阳 31.9% / 扩散率 11.6% 为全池最高之一）。
 #   排序层再用「广度 38 分」+「大市场档位 18 分」保证大市场优先。
-MIN_LIVE_NCC = 3    # 当日在榜国家数下限
-MIN_SEEN_DAYS = 3   # 在榜天数下限（与采集规模无关）
+MIN_LIVE_NCC = contract.MIN_LIVE_NCC    # 当日在榜国家数下限
+MIN_SEEN_DAYS = contract.MIN_SEEN_DAYS # 在榜天数下限（与采集规模无关）
 
 # ── 🔴🔴 大市场直通门槛（11-23 第四轮）──────────────────────────────
 #   用户反馈：App 6587576438（setlog）在 JP free 榜连续 110 天在榜、
@@ -125,8 +127,8 @@ MIN_SEEN_DAYS = 3   # 在榜天数下限（与采集规模无关）
 #     eff<=10 & days>=7 是甜点（假阳 29.7%）；
 #     eff<=15 & days>=7 存活最高 91.0% 但假阳 31.4%（略差）；
 #     eff<=20 & days>=7 假阳 32.5%（明显稀释，**不采纳**）。
-BIG_EFF_MAX = 10     # BIG 市场等效名次上限（≤10 = 头部位置）
-BIG_SEEN_DAYS = 7    # 直通还需在榜天数下限（与采集规模无关）
+BIG_EFF_MAX = contract.BIG_EFF_MAX       # BIG 市场等效名次上限（≤10 = 头部位置）
+BIG_SEEN_DAYS = contract.BIG_SEEN_DAYS   # 直通还需在榜天数下限（与采集规模无关）
 
 # ── 市场档位常量（打分与展示用；口径唯一出处仍是 market_tiers.py）──
 # T0 = 美 + 中：合计约占 App Store 净收入 64%
@@ -1108,6 +1110,9 @@ def main():
         "all_ids": sorted(cur_ids),
         "graduated": graduated,
     }
+    # 🔴 P1-2：写盘前校验门槛常量 / 漏斗 / 分组 / 权重与「口径唯一出处」一致。
+    #    真机会页是周报，只在周一生成；一旦数字对不上，宁可这次不出页。
+    contract.assert_true_opportunity(payload, where=os.path.basename(OUT))
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
