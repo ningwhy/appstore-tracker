@@ -73,6 +73,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE_DIR)
 
 import opportunity_contract as contract  # noqa: E402  （P1-2 口径唯一出处）
+# R5：蓝海带产物的自洽断言（纯函数，与生成器/审计器同一份，不复制）
+import blueocean_band  # noqa: E402
 
 # ── 配置 ────────────────────────────────────────────────────────────────
 API_BASE = os.environ.get("APPSTORE_API_BASE", "https://opening.yan.pub").rstrip("/")
@@ -683,7 +685,7 @@ def get_app_history(app_id: str, days: int = 0, limit: int = 120) -> dict:
 )
 def get_emerging_opportunities(game: str = "all", signal: str = "all",
                                limit: int = 25, paid_only: bool = False) -> dict:
-    """game: all|game|nongame；signal: all|new|old；paid_only=True 只看付费榜独占。"""
+    """game: all|game|nongame；signal: all|new|old|watchlist|blueocean；paid_only=True 只看付费榜独占。"""
     lim = max(1, min(int(limit), 100))
     doc = _static_json("emergence_report.json")
     if not isinstance(doc, dict):
@@ -693,23 +695,6 @@ def get_emerging_opportunities(game: str = "all", signal: str = "all",
 
     by = doc.get("byLine") or {}
     sig = doc.get("signalTypes") or {}
-    groups = {
-        "all": [r for v in by.values() for r in v],
-        "game": list(by.get("game") or []),
-        "nongame": list(by.get("nongame") or []),
-    }
-    if game not in groups:
-        raise RuntimeError("game 必须是 all|game|nongame")
-    rows = groups[game]
-    if signal == "new":
-        rows = [r for r in sig.get("A_新品首发") or [] if game == "all" or bool(r.get("isGame")) == (game == "game")]
-    elif signal == "old":
-        rows = [r for r in sig.get("B_老品出海") or [] if game == "all" or bool(r.get("isGame")) == (game == "game")]
-    elif signal != "all":
-        raise RuntimeError("signal 必须是 all|new|old")
-    if paid_only:
-        rows = [r for r in rows if set(r.get("charts") or []) == {"paid"}]
-    rows = sorted(rows, key=lambda r: -((r.get("score") or {}).get("total") or 0))
 
     def slim(r):
         v = r.get("verify") or {}
@@ -734,6 +719,87 @@ def get_emerging_opportunities(game: str = "all", signal: str = "all",
             "url": r.get("url"),
         }
 
+    # 🔴 R6：signal=watchlist 走独立层。不进 byLine/signalTypes，不参与 total，
+    #    只从 report.watchlist 取。观测层与主池互斥（契约已断言）。
+    if signal == "watchlist":
+        rows = list(doc.get("watchlist") or [])
+        if game != "all":
+            rows = [r for r in rows if bool(r.get("isGame")) == (game == "game")]
+        if paid_only:
+            rows = [r for r in rows if set(r.get("charts") or []) == {"paid"}]
+        rows = sorted(rows, key=lambda r: (-(r.get("liveNcc") or 0),
+                                            r.get("wLive") or 999))
+        return {
+            "usable": True,
+            "dataDate": doc.get("dataDate"),
+            "window": doc.get("window"),
+            "layer": "watchlist",
+            "matched": len(rows),
+            "returned": min(len(rows), lim),
+            "opportunities": [slim(r) for r in rows[:lim]],
+            "note": "观察名单 = 当日在榜 <3 国、未过主池门槛，但已命中大市场（T0/T1）"
+                    "且扩容后有净新增的边缘样本。不计入漏斗、不参与打分。"
+                    "是「待确认」不是「已确认」。",
+        }
+    # 🔴 R5：signal=blueocean 走蓝海带层。数据源是独立产物 blueocean_band.json
+    #    （主池的结构性切片，不是另一套扫描）。数据日必须与主池一致——不一致
+    #    说明没接在 emergence 链路里跑，直接拒绝而不是静默返回错位数据。
+    if signal == "blueocean":
+        bo = _static_json("blueocean_band.json")
+        if not isinstance(bo, dict):
+            raise RuntimeError("blueocean_band.json 结构异常或尚未生成（10:15 emergence 链路产出）")
+        blueocean_band.assert_band(bo, where="blueocean_band.json")
+        if str(bo.get("dataDate")) != str(doc.get("dataDate")):
+            raise RuntimeError(
+                "blueocean_band.json 数据日 %s ≠ 主池 %s，拒绝返回（蓝海带未与主池同链路生成）"
+                % (bo.get("dataDate"), doc.get("dataDate")))
+        # 带内 item 不带 isGame（蓝海带只收非游戏白名单品类），game 过滤回主池查
+        pool_games = {str(r.get("id")): bool(r.get("isGame"))
+                      for v in by.values() for r in v}
+        items = list(bo.get("items") or [])
+        if game != "all":
+            items = [i for i in items if bool((pool_games or {}).get(str(i.get("id")))) == (game == "game")]
+        if paid_only:
+            items = [i for i in items if set(i.get("charts") or []) == {"paid"}]
+        cl = bo.get("claim") or {}
+        return {
+            "usable": True,
+            "dataDate": bo.get("dataDate"),
+            "window": bo.get("window"),
+            "layer": "blueocean",
+            "params": bo.get("params"),
+            "summary": bo.get("summary"),
+            "clusters": bo.get("clusters"),
+            "claim": {k: cl.get(k) for k in ("title", "metric", "threshold", "value",
+                                              "z", "state", "stateLabel", "lowSample")},
+            "claimDetail": {k: (cl.get("detail") or {}).get(k)
+                            for k in ("matureCount", "matureValues", "immatureCount",
+                                      "unobservedCount", "notEntrantCount")},
+            "matched": len(items),
+            "returned": min(len(items), lim),
+            "opportunities": [dict(i, score=i.get("scoreTotal")) for i in items[:lim]],
+            "note": "蓝海带 = 主池内「付费榜 × $0.99–$9.99 × 品类白名单 × 当日在榜≥3 × 上架≤120 × 独立开发者」"
+                    "的结构性切片，不另扫榜单。🔴 claim.lowSample=true 时裁决不具统计意义，"
+                    "不得作为结论引用；clusters 来自宽口径池（含老品验证者），只作品类验证证据。",
+        }
+    groups = {
+        "all": [r for v in by.values() for r in v],
+        "game": list(by.get("game") or []),
+        "nongame": list(by.get("nongame") or []),
+    }
+    if game not in groups:
+        raise RuntimeError("game 必须是 all|game|nongame")
+    rows = groups[game]
+    if signal == "new":
+        rows = [r for r in sig.get("A_新品首发") or [] if game == "all" or bool(r.get("isGame")) == (game == "game")]
+    elif signal == "old":
+        rows = [r for r in sig.get("B_老品出海") or [] if game == "all" or bool(r.get("isGame")) == (game == "game")]
+    elif signal != "all":
+        raise RuntimeError("signal 必须是 all|new|old|watchlist|blueocean")
+    if paid_only:
+        rows = [r for r in rows if set(r.get("charts") or []) == {"paid"}]
+    rows = sorted(rows, key=lambda r: -((r.get("score") or {}).get("total") or 0))
+
     return {
         "usable": True,
         "dataDate": doc.get("dataDate"),
@@ -746,8 +812,8 @@ def get_emerging_opportunities(game: str = "all", signal: str = "all",
         "returned": min(len(rows), lim),
         "opportunities": [slim(r) for r in rows[:lim]],
         "note": "liveNcc = 数据日当天在榜国家数（打分口径）；"
-                "spreadNcc = 窗口内新增覆盖国家数。付费榜独占已按 -8 分降权，"
-                "且不与免费榜同权。见 get_metric_glossary。",
+                "spreadNcc = 窗口内新增覆盖国家数。postExpansionAddedCcs = 扩容后净新增国家数"
+                "（掉榜回榜不计入）。付费榜独占 -8 / paid 偏重（无 free）-4。见 get_metric_glossary。",
     }
 
 

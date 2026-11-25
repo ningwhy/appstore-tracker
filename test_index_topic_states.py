@@ -8,6 +8,9 @@
   S2 misread 优先、缺断言 → 候选中、TOPICS 外的新页面自动补状态。
   S3 统计条三格与报告地图卡片标签**同源**，不各算各的、不硬编码数字。
   S4 CSS 同元素类连写、探针断言同步、说明文案不过时。
+  S5 R5 蓝海带页的三态合并：映射四分支 + 合并开关（显式 None = 不合并）。
+     🔴 蓝海态默认读盘 blueocean_band.json；本套件测 topic_tracking 链路时必须
+        显式传 blueocean=None 隔离，否则返回值会随磁盘上另一个文件变化。
 
 🔴 `build_index.py` 是脚本式模块（顶层就写 index.html），**不能 import**。
    这里用 AST 把 `topic_page_states` 单独摘出来在隔离 namespace 里真执行，
@@ -47,15 +50,27 @@ def extract(name):
     tree = ast.parse(BI, filename="build_index.py")
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name == name:
+            # _AUTO 是 build_index 顶层的哨兵（topic_page_states 的 blueocean 默认值）
             ns = {"os": os, "sys": sys, "json": json, "BASE": HERE,
-                  "_TOPIC_DATA_CACHE": None}
+                  "_TOPIC_DATA_CACHE": None, "_AUTO": object()}
             mod = ast.Module(body=[node], type_ignores=[])
             exec(compile(mod, "build_index.py", "exec"), ns)
             return ns[name]
     raise AssertionError("function not found: " + name)
 
 
-states_fn = extract("topic_page_states")
+_raw_states = extract("topic_page_states")
+
+
+def states_fn(track, blueocean=None):
+    """被测函数的隔离入口。
+
+    🔴 必须显式传 blueocean=None：topic_page_states 默认会读磁盘上真实的
+       blueocean_band.json（R5），不隔离的话本套件只测 topic_tracking 链路的
+       夹具会被蓝海页污染（len 对不上 / 蓝海页混进「其它页」集合）。
+       要测蓝海态合并，显式传 dict（见 S5）。
+    """
+    return _raw_states(track, blueocean=blueocean)
 
 with open(pathlib.Path(HERE, "topic_tracking.json"), encoding="utf-8") as f:
     TRACK = json.load(f)
@@ -170,6 +185,49 @@ check("S4.6 时刻表仍保留四态裁决（下轨没被误改）",
 check("S4.7 不硬编码候选数（运行时取 len(clist)）",
       "(str(len(clist)), \"待深读 · 候选中\")" in BI
       and 'f"{len(clist)}", "待深读主题"' not in BI)
+
+# ── S5 R5 蓝海带页三态合并（注入 dict，不读盘）─────────────────────────
+print()
+print("[S5] 蓝海带页：三态映射 + 合并开关（R5）")
+BO_PAGE = "blueocean_paid_tools.html"
+base = states_fn(TRACK, blueocean=None)                 # 基线：只有 topic_tracking 链路
+
+
+def bo(state, low_sample=False, topic=None):
+    c = {"state": state}
+    if low_sample:
+        c["lowSample"] = True
+    if topic:
+        c["topic"] = topic
+    return {"claim": c}
+
+
+check("S5.1 显式 blueocean=None → 不合并蓝海页（隔离契约）",
+      BO_PAGE not in base and len(base) == len(topic_page_kit.TOPICS),
+      str(sorted(base)))
+check("S5.2 蓝海带空产物 → 蓝海页为候选中，不影响其它页",
+      states_fn(TRACK, blueocean={}).get(BO_PAGE) == "candidate"
+      and {p: v for p, v in states_fn(TRACK, blueocean={}).items() if p != BO_PAGE} == base)
+check("S5.3 held 且样本充足 → 跟踪中（11-25 实测态）",
+      states_fn(TRACK, blueocean=bo("held")).get(BO_PAGE) == "tracking")
+check("S5.4 strengthened / refine 且样本充足 → 跟踪中",
+      all(states_fn(TRACK, blueocean=bo(s)).get(BO_PAGE) == "tracking"
+          for s in ("strengthened", "refine")))
+check("S5.5 held 但 lowSample → 候选中（样本不足不得标跟踪中）",
+      states_fn(TRACK, blueocean=bo("held", low_sample=True)).get(BO_PAGE) == "candidate")
+check("S5.6 no_sample → 候选中",
+      states_fn(TRACK, blueocean=bo("no_sample")).get(BO_PAGE) == "candidate")
+check("S5.7 misread → 已误读",
+      states_fn(TRACK, blueocean=bo("misread")).get(BO_PAGE) == "misread")
+check("S5.8 合并蓝海页只多一页，topic_tracking 各页状态不漂移",
+      (lambda s: len(s) == len(base) + 1
+       and {p: v for p, v in s.items() if p != BO_PAGE} == base)(states_fn(TRACK, blueocean=bo("held"))))
+check("S5.9 蓝海页不在 topic_page_kit.TOPICS 里（两套清单互不侵占）",
+      BO_PAGE not in topic_page_kit.TOPICS)
+check("S5.10 生产默认仍读盘合并（_AUTO 哨兵 + 两个调用点未显式传参）",
+      "blueocean=_AUTO" in BI and "_AUTO = object()" in BI
+      and "states = topic_page_states(track)" in BI
+      and "_states = topic_page_states()" in BI)
 
 print()
 print("通过 %d / 失败 %d" % (len(PASSED), len(FAILED)))

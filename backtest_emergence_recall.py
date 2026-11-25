@@ -22,8 +22,13 @@
 · 「真机会」沿用项目既有定义 = spread + survived + 不掉队，
   **不是**「还能升多少名次」（peak_tier_up 对已 Top10 恒 0%，会惩罚最优候选）。
 · C(t) 用生产闸门的可观测等价定义：当日在榜国数 ≥ MIN_LIVE_NCC、
-  扩容后窗口内新增国家 ≥3、轨迹闸门通过。生产扫描还要求首现/新市场首登命中，
-  但「新增国家 ≥3」已蕴含新市场首登，两者在最终池上等价。
+  扩容后窗口内**净新增**国家 ≥3（见 net_added_ccs：当日在榜 − 基线日前曾在榜，
+  不再是 Σ(当日−前一日)——旧口径把回榜重复计入，召回率虚高）、轨迹闸门通过。
+  生产扫描还要求首现/新市场首登命中。⚠️ 「净新增 ≥3」与「通过新鲜度闸门」
+  **不是无条件等价**（11-26 实测）：R2 的 `chartDays>10` 一刀切曾把净新增 29 国的
+  TypeDraw 清空。R2 加第二条路径（chartDays ≥ 0.5×releaseDays，上架后一直在榜的新品）
+  之后，对 releaseDays ≤365 的新品两者才重新等价；releaseDays>365 的老品不在此列——
+  本回测的 C(t) 未建模该边界，故 recall 仍是**上界**。
 · **规模筛（大厂/评分数）未建模** → 本回测的 recall 是生产召回率的**上界**。
 · 首现日期在有限 warmup 窗口内计算；窗口之前就存在的 App 一律视为老品，
   这对「是否落在 10 天新鲜窗内」的判定没有影响。
@@ -168,19 +173,35 @@ def stable_dates(by_day, t, window):
 
 
 def post_expansion_added(by_day, aid, t, window):
-    """扩容后稳定窗口里逐日新增国家的累计次数（生产 postExpansionAddedCcs 口径）。"""
-    days = stable_dates(by_day, t, window)
+    """扩容后稳定窗口的**净新增国家数**（生产 postExpansionAddedCcs 口径）。
+
+    🔴 R1（11-26 整改）：与 verify_diffusion.net_new_after_expansion 同公式。
+    旧口径 Σ(当日−前一日) 会把掉榜又回榜的国家重复计入 → 回测召回率虚高、
+    与生产判据脱节。净新增 = 当日在榜 − 基线日前曾在榜的国家。
+
+    🔴 基线日选择（与生产 base_day 完全一致，否则早期历史日回测作废）：
+      · 窗口内有扩容日 → 基线 = 扩容日（pre_seen 覆盖扩容日及之前，扩容日补采算已知）
+      · 窗口内无扩容日 → 基线 = 窗口首日（pre_seen 只覆盖首日，之后新增的都是扩散）
+    ⚠️ 曾踩坑：无扩容日时若把 pre_seen 覆盖整个窗口（含 t 日本身），
+      会把所有真扩散抹成 0 → 20 个测试日召回率恒 0 → 回测完全作废。
+    """
+    days = window_dates(by_day, t, window)
     if len(days) < 2:
         return 0, 0
-    prev = None
-    added_total = 0
+    exp = contract.EXPANSION_DAYS
+    exp_in_win = [d for d in days if d in exp]
+    cutoff = max(exp_in_win) if exp_in_win else days[0]
+    pre_seen = set()
     for d in days:
+        if d > cutoff:
+            break
         rec = by_day[d].get(aid)
-        cur = set(rec["ccs"]) if rec else set()
-        if prev is not None:
-            added_total += len(cur - prev)
-        prev = cur
-    return added_total, len(days)
+        if rec:
+            pre_seen |= set(rec["ccs"])
+    rec_t = by_day.get(t, {}).get(aid)
+    today = set(rec_t["ccs"]) if rec_t else set()
+    stable = stable_dates(by_day, t, window)
+    return len(today - pre_seen), len(stable)
 
 
 def trajectory_gate(by_day, aid, t, window):

@@ -125,6 +125,17 @@ mcp_server.py.README
 
 # ── P1-3 回测产物（backtest_emergence_recall.py 在服务器生成）────
 recall_backtest.json
+# 🔴 R4 回测产物（backtest_paid_penalty.py 在服务器生成），与上面同类：
+#    历史快照 + 脚本可重造 → 产物不入库。
+#    🔴 决策依据不靠它保存：-4 档被否决的 lift 表写在 score_emergence.py
+#       paid_penalty() 上方注释里，回测数字写在 emergence_upgrade_plan.md。
+#    「为什么这么定」在源码里，才算删掉产物也重造得出来。
+paid_penalty_backtest.json
+
+# ── 线上产物的本地副本（验收对照用，非源码）──────────────────────
+# 验收时从服务器拉回的 emergence_report.json / blueocean_band.json 等切片，
+# 随每次重跑变化 → 产物。固定的验收夹具放 fixtures/（入库），不放这里。
+_online_*/
 
 # ── #86 / #87 产物（服务器本地生成，不入库）────────────────────
 server_health.json

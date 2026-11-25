@@ -164,9 +164,10 @@ check("E17 恶意 App 名不会提前闭合内联脚本",
       and "\\u003c/script\\u003e" in evil_html)
 
 branch = EMIT.split("if args.from_report:")[1].split("src = json.load")[0]
+# render_html(out) / render_html(out, args.top) 都算：首参必须是 out（重渲染读到的报告）
 check("E18 --from-report 分支只读 report 不重算",
       '"--from-report"' in EMIT and "if args.from_report:" in EMIT
-      and "render_html(out)" in branch
+      and re.search(r"render_html\(out[,)]", branch) is not None
       and "json.dump" not in branch
       and "assert_emergence_report" not in branch)
 

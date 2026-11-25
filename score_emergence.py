@@ -48,6 +48,10 @@
    付费榜独占（只在 paid 榜，没有 free/grossing）→ -8
    理由：买断制无留存飞轮（11-25 回测实证：付费榜覆盖国数在 D+14
    跌幅比免费榜多 1.5 国，p=0.0003）。
+   🔴 R4（11-26）paid 偏重（paid+grossing 无 free）→ -4 的提案**被回测否决**，
+   不上线。backtest_paid_penalty.py（20 日 / 4043 候选）：paid_only 真机会率
+   23.4% vs free 23.8%（lift 0.99，无差异）；paid_grossing 仅 7 个样本。
+   详见 paid_penalty() 上方注释。
 
 基础 100 分 + 轨迹 0-15 分 - 付费榜独占 8 分 = 最高 115 分。
 输出：emergence_scored.json + 控制台表格
@@ -121,6 +125,39 @@ def big_score(big_hits, big_rank) -> int:
     if big_rank is not None and big_rank <= 10:
         return 14
     return 7
+
+
+# 🔴🔴 R4（11-26）付费榜降权盲区 —— **回测否决，-4 档不上线**
+#   计划文档假设：paid+grossing（无 free）与 paid 独占同样缺「免费规模」验证，
+#   应加 -4 中档惩罚（Blitzer.de PRO 吃满 rank 25 分、零惩罚是触发案例）。
+#
+#   回测结论（backtest_paid_penalty.py，服务器 20 测试日 / 4043 候选 / D+14）：
+#     组              n     真机会率   lift
+#     free         1798    23.8%    1.01
+#     paid_only    1874    23.4%    0.99   ← 与 free 无统计差异
+#     paid_grossing   7     0.0%    0.00   ← n<30 不可信；20 天里只出现 7 次
+#   ① paid_only 的 lift=0.99：**-8 本身在榜型维度上就没有数据依据**。Blitzer 的
+#      问题在**名次维度**（付费榜是小池塘，de_paid #1 折算后 wBest 仍 1.18 吃满
+#      25 分），不在榜型维度。用榜型 penalty 去修名次折算的 bug 是在错误维度动刀。
+#   ② paid_grossing 是极小众组合（4043 里 7 个），为一个个例建一档惩罚 = 过拟合。
+#   ③ Blitzer 已被 R1（净新增口径，它只剩 ar 1 国）+ R2（空 kinds 剔除）挡在池外，
+#      R4 要修的症状已不存在——R4 是 R1/R2 之前的补丁设计。
+#
+#   处置：-8 保留不动（已上线、有历史回测留痕、改它要重跑 recall 全套），-4 不上线。
+#         函数签名与三档判定保留（R6 蓝海带 / 测试 / MCP 都引用它），但 paid 偏重档
+#         返回 0。🔴 本注释是「否决留痕」：后来者想重新加 -4，先看上面那张表。
+def paid_penalty(charts) -> int:
+    """付费榜降权（纯函数，可单测）。入参 = charts 集合或可迭代。
+
+    当前生效：paid 独占 → -8；其余（含 paid+grossing）→ 0。
+    paid+grossing 的 -4 档已被 backtest_paid_penalty.py 回测否决（见上方注释）。
+    """
+    ch = set(charts or [])
+    if ch == {"paid"}:
+        return -8
+    # if "paid" in ch and "free" not in ch:
+    #     return -4      # ← 回测否决（lift 0.00 但 n=7 不显著；paid_only lift 0.99 本就与 free 无差）
+    return 0
 
 
 # 🔴🔴 规模筛（11-25 决策）——「不可复制」的量化判据
@@ -216,9 +253,8 @@ def main():
         rk = rank_score(r.get("wLive") or 999)
         bg = big_score(r.get("bigHits"), r.get("bigRank"))
         bonus = 10 if r.get("ageType", "").startswith("新品") else 0
-        charts = set(r.get("charts") or [])
-        # 🔴 付费榜独占扣分（回测实证：付费榜掉榜更快）
-        penalty = -8 if charts == {"paid"} else 0
+        # 🔴 R4：付费榜降权扩盲区（paid 独占 -8 / paid 偏重 -4 / 含 free 不罚）
+        penalty = paid_penalty(r.get("charts"))
         total = max(0, sp + rc + rk + bg + bonus + penalty + tj)
         r["score"] = {
             "total": total,
@@ -254,6 +290,9 @@ def main():
             {"id": s["id"], "name": s["name"], "developer": s["developer"],
              "reason": s.get("trajectoryReason")} for s in trajectory_rejected
         ],
+        # 🔴 R6：观察池透传（verify 阶段已筛过 liveNcc<3 + 大市场命中 + 净新增>0）。
+        #    本阶段不做打分、不进 funnel，只透传给 emit 做 cap + 渲染。
+        "watchPool": src.get("watchPool") or [],
         "rows": rows,
     }
     with open(args.out, "w", encoding="utf-8") as f:

@@ -25,9 +25,14 @@ sys.path.insert(0, BASE)
 
 import opportunity_contract as contract  # noqa: E402
 
+# R5 蓝海带的自洽断言由 blueocean_band.assert_band 提供（同一函数在生成器写盘前
+# 也跑一遍）。这里 import 而不是复制：断言只有一份，不会漂。
+import blueocean_band  # noqa: E402
+
 ARTIFACTS = {
     "emergence_report.json": contract.assert_emergence_report,
     "true_opportunity_data.json": contract.assert_true_opportunity,
+    "blueocean_band.json": blueocean_band.assert_band,
 }
 
 
@@ -66,6 +71,41 @@ def check_html_funnel(directory, report):
     return {"ok": True, "checked": len(expected), "line": line.strip()}
 
 
+def check_blueocean_cross(directory, report):
+    """R5 蓝海带 ↔ 新涌现主池 的跨产物不变式（单看任一文件验不出来）。
+
+    ① 数据日必须一致——蓝海带若落后一天，说明它没接在 emergence 链路里跑
+       （计划文档曾误写「并入 09:00 run_pipeline」，此断言就是防那个错）。
+    ② 带内 items 必须是主池 byLine 的子集——蓝海带是主池切片，不是独立扫描。
+    """
+    p = os.path.join(directory, "blueocean_band.json")
+    if not os.path.exists(p):
+        return {"skipped": "blueocean_band.json 不存在"}
+    with open(p, encoding="utf-8") as f:
+        bo = json.load(f)
+    pool = {}
+    for line in ("game", "nongame"):
+        for r in (report.get("byLine") or {}).get(line) or []:
+            pool[str(r.get("id"))] = r
+    if str(bo.get("dataDate")) != str(report.get("dataDate")):
+        raise contract.ContractViolation(
+            "blueocean_band.json 数据日 %s ≠ emergence_report 数据日 %s（蓝海带没与主池同链路生成）"
+            % (bo.get("dataDate"), report.get("dataDate")))
+    stray = [i.get("name") for i in bo.get("items") or [] if str(i.get("id")) not in pool]
+    if stray:
+        raise contract.ContractViolation("blueocean_band.json 含主池外的 App：%s" % stray[:5])
+    # 带内每个 App 的 liveNcc/spreadNcc 必须与主池同源同值（防两边各算一套）
+    drift = []
+    for i in bo.get("items") or []:
+        src = pool.get(str(i.get("id"))) or {}
+        for k in ("liveNcc", "spreadNcc"):
+            if i.get(k) != src.get(k):
+                drift.append("%s.%s band=%s pool=%s" % (i.get("name"), k, i.get(k), src.get(k)))
+    if drift:
+        raise contract.ContractViolation("blueocean_band.json 与主池指标漂移：%s" % drift[:5])
+    return {"ok": True, "items": len(bo.get("items") or []), "dataDate": bo.get("dataDate")}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=BASE, help="站点根目录")
@@ -89,6 +129,13 @@ def main():
                 except contract.ContractViolation as e:
                     results["checks"]["emergence.html"] = {"ok": False, "error": str(e)}
                     raise
+                # R5：蓝海带 ↔ 主池 跨产物不变式（单独记一项，失败同样让审计 FAIL）
+                try:
+                    results["checks"]["blueocean_x_emergence"] = check_blueocean_cross(args.dir, doc)
+                except contract.ContractViolation as e:
+                    results["checks"]["blueocean_x_emergence"] = {"ok": False, "error": str(e)}
+                    results["ok"] = False
+                    results["violations"].append("blueocean_x_emergence: %s" % e)
         except contract.ContractViolation as e:
             results["checks"][name] = {"ok": False, "error": str(e)}
             results["ok"] = False

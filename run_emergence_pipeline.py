@@ -11,6 +11,7 @@ run_pipeline.py 从 collect 开始，重跑会连带 189 段采集；本项目�
 🔴 产物全部落在站点根目录（nginx 不屏蔽根目录）：
    emergence_scan.json / emergence_verified.json / emergence_scored.json
    emergence_report.json / emergence.html / emergence_pipeline.json
+   blueocean_band.json / blueocean_paid_tools.html（R5，emit 之后）
    绝不写 /tmp —— 审查时发现旧链路产物全在 /tmp，能力与产品化断开。
 
 服务器 cron 用 APPSTORE_API_BASE=http://127.0.0.1 + APPSTORE_API_HOST
@@ -35,6 +36,9 @@ OUTPUTS = {
     "report": os.path.join(BASE, "emergence_report.json"),
     "html": os.path.join(BASE, "emergence.html"),
     "meta": os.path.join(BASE, "emergence_pipeline.json"),
+    # R5 蓝海带：主池的结构性切片，数据源 = report，必须排在 emit 之后
+    "blueocean": os.path.join(BASE, "blueocean_band.json"),
+    "blueocean_html": os.path.join(BASE, "blueocean_paid_tools.html"),
 }
 ON_SERVER = os.path.isdir("/www/wwwroot/opening")
 
@@ -151,15 +155,30 @@ def main():
                   "--html", OUTPUTS["html"], "--top", args.top],
                  300, env, steps, OUTPUTS["html"])
         report = assert_outputs()
+        # 🔴 R5 蓝海带：接在 emit 之后而不是 run_pipeline（09:00）。
+        #    emergence_report.json 在本条链路才生成；09:00 的主管线读到的是昨天的
+        #    主池，数据日会与同页其他区块错一天。同链路 = 同锁 = 同数据日。
+        #    expect_path 认 JSON（主产物）；HTML 由 blueocean_band 自身原子写出。
+        run_step("blueocean", "blueocean_band.py",
+                 ["--report", OUTPUTS["report"], "--out", OUTPUTS["blueocean"],
+                  "--html", OUTPUTS["blueocean_html"]],
+                 120, env, steps, OUTPUTS["blueocean"])
         meta["ok"] = True
         meta["dataDate"] = report.get("dataDate")
         meta["window"] = report.get("window")
+        with open(OUTPUTS["blueocean"], encoding="utf-8") as f:
+            bo = json.load(f)
         meta["counts"] = {
             "total": report.get("total"),
             "game": len(report.get("byLine", {}).get("game", [])),
             "nongame": len(report.get("byLine", {}).get("nongame", [])),
             "paidOnly": len(report.get("paidOnly", [])),
             "trajectoryRejected": len(report.get("trajectoryRejected", [])),
+            "watchlist": len(report.get("watchlist") or []),
+            "blueoceanApps": (bo.get("summary") or {}).get("appCount"),
+            "blueoceanDevs": (bo.get("summary") or {}).get("devCount"),
+            "blueoceanClusters": (bo.get("summary") or {}).get("clusterCount"),
+            "blueoceanClaim": (bo.get("claim") or {}).get("state"),
         }
     except Exception as e:
         meta["error"] = repr(e)

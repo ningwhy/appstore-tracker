@@ -55,6 +55,29 @@ TRUE_OPP_WINDOW_DAYS = 30      # 真机会页：30 天首现窗
 TRUE_OPP_FRESH_DAYS = 7        # 真机会页：本周新增 = 近 7 天
 NEW_RELEASE_DAYS = 30          # 上架 ≤30 天算「新品」（与上榜新鲜度是两个轴）
 MARKET_FRESH_MAX = 10          # market 粒度可信度：chartDays ≤10 才可能是真首登
+# 🔴 market 粒度的第二条可信路径（11-26 线上重跑发现 R2 误杀）
+#   MARKET_FRESH_MAX 想挡的是「补采老品冒充首登」（11-22 扩容后 WhatsApp/GTA 等
+#   91 天在榜的老品一次性触发 market）。但它用「chartDays 小」代理「不是补采」，
+#   会误杀「上架后一直在榜的新品」——它们的 chartDays 随上架天数自然增长。
+#   实测被误杀的 TypeDraw chartDays=35/releaseDays=36、Pocket Mac Lab 22/24：
+#   chartDays ≈ releaseDays = 上架以来基本一直在榜，首登是真实扩散而非补采。
+#   → 判据：chartDays ≥ MARKET_FRESH_RATIO × releaseDays 时同样承认 market。
+#   数据分离度（11-25 旧主池 220 个被剔对象）：ratio≥0.5 的 13 个全是 15~152 天
+#   的新品/准新品；>365 天且 ratio≥0.5 的老品 = 0（老品 chartDays 被采集历史
+#   长度封顶，ratio 天然低）。取 0.5 = 「上架以来至少一半时间在榜」。
+#   🔴 没有这条，R2 会清空全部「付费独占 + 上架 11~120 天」的 App —— 正是
+#      R5 蓝海带的定义域：R2 在它们到达 R5 之前就把整个目标人群删光了。
+MARKET_FRESH_RATIO = 0.5
+MARKET_FRESH_REL_MAX = 365     # 安全阀：ratio 路径只对上架 ≤365 天的产品生效（防采集历史变长后老品 ratio 抬升）
+WATCHLIST_MAX = 30             # R6 观察名单上限（人工复核入口，不是第二个主池）
+# 🔴 R6 观察名单的准入判据（11-26 线上重跑发现 watchlist 恒为 0）
+#   实现曾借用 scan 的 `pass` 开关筛观察候选 —— 但 pass = pass_breadth ∨ pass_big，
+#   liveNcc<3 时只能走 pass_big，而 pass_big 要求「大市场等效名次 ≤10 **且** 在榜 ≥7 天」。
+#   于是观察层的实际条件变成四重叠加，线上一个样本都没有（「观察候选 0 个」）。
+#   🔴 观察层是人工复核入口，不是主池的影子：**不借用 pass**，用自己的判据。
+#   计划文档 §R6 的原意就是「2 国在榜 + 其中 1 国是大市场 Top20」：
+WATCH_BIG_RANK_MAX = 20        # 观察名单：大市场名次上限（主池直通是 10）
+WATCH_MIN_SEEN_DAYS = 3        # 观察名单：在榜天数下限（主池直通是 7）
 
 # ══════════════════════════════════════════════════════════════════════
 # ② 口径字典（MCP 工具直接下发，Agent 不用猜字段名）
@@ -247,6 +270,37 @@ def assert_emergence_report(report, where="emergence_report.json"):
     for r in report.get("paidOnly") or []:
         _require(set(r.get("charts") or []) == {"paid"},
                  f"{where} paidOnly 含非付费榜独占：{r.get('id')} charts={r.get('charts')}")
+
+    # 🔴 R6：观察名单是独立层，四条不变式全部锁死。
+    #    ① 与主池互斥（重叠 = 有样本既打分又被当「待确认」，统计污染）
+    #    ② 每条 liveNcc < MIN_LIVE_NCC（≥3 的是主池样本，不是观察样本）
+    #    ③ 条数 ≤ WATCHLIST_MAX（观察名单是人工复核入口，不是第二个主池）
+    #    ④ 每条命中大市场（未命中的边缘样本没有「值得看」的理由）
+    watch = report.get("watchlist")
+    if watch is not None:
+        _require(isinstance(watch, list), f"{where} watchlist 非数组")
+        _require(len(watch) <= WATCHLIST_MAX,
+                 f"{where} watchlist {len(watch)} 条 > 上限 {WATCHLIST_MAX}")
+        w_ids = {str(r.get("id")) for r in watch if r.get("id")}
+        _require(len(w_ids) == len(watch),
+                 f"{where} watchlist 有重复 id")
+        overlap = w_ids & set(rows.keys())
+        _require(not overlap,
+                 f"{where} watchlist 与主池重叠 {len(overlap)} 条：{sorted(overlap)[:5]}")
+        for r in watch:
+            live = r.get("liveNcc")
+            if not isinstance(live, int):
+                live = (r.get("verify") or {}).get("liveNcc")
+            _require(isinstance(live, int) and live < MIN_LIVE_NCC,
+                     f"{where} watchlist row {r.get('id')} liveNcc={live} ≥ {MIN_LIVE_NCC}"
+                     "（≥门槛的是主池样本，不该进观察层）")
+            _require(bool(r.get("bigHits")),
+                     f"{where} watchlist row {r.get('id')} 未命中大市场，无观察价值")
+            v = r.get("verify") or {}
+            post = v.get("postExpansionAddedCcs")
+            _require(isinstance(post, int) and post > 0,
+                     f"{where} watchlist row {r.get('id')} postExpansionAddedCcs={post} "
+                     "≤0（无净新增就不是「有扩散迹象」）")
 
     assert_chart_weights(report.get("chartWeight"), where + ".chartWeight")
     if report.get("expansionDays") is not None:

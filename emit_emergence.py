@@ -50,7 +50,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_IN = os.path.join(BASE, "emergence_scored.json")
 DEFAULT_OUT = os.path.join(BASE, "emergence_report.json")
 DEFAULT_HTML = os.path.join(BASE, "emergence.html")
-NEW_RELEASE_DAYS = 30
+# 🔴 上架新品阈值唯一出处 = opportunity_contract.NEW_RELEASE_DAYS（30 天）。
+#    本页原来自写 NEW_RELEASE_DAYS = 30，与 contract 是两份 → 改一处忘另一处。
+NEW_RELEASE_DAYS = contract.NEW_RELEASE_DAYS
 
 # 🔴 改了 app_hover.js 必须四处一起 bump：generate_report.ASSET_VER /
 #    generate_raw.py / build_index.py / entry_age_trend.html；本页是第五处引用。
@@ -230,6 +232,87 @@ def classify_signal(r: dict) -> str:
     return "B_老品出海"
 
 
+# 🔴🔴 R6（11-26 整改）：观察名单层
+#   边缘样本 = liveNcc < MIN_LIVE_NCC 但已命中大市场。
+#   它们被生产门槛（当日在榜 ≥3 国）挡在主池外，但「能进美国榜/日本榜」
+#   本身是强信号——只是覆盖还太窄。以前直接丢弃，现在单独成层。
+#   🔴 边界（三条，违反任意一条都会污染主池统计）：
+#     ① 不进打分、不进漏斗、不进 byLine/signalTypes/paidOnly；
+#     ② 每个 liveNcc 必须 < MIN_LIVE_NCC（否则就是主池样本，不是观察）；
+#     ③ 也用净新增口径（R1）：postExpansionAddedCcs 字段同名透传，但观察层
+#        只要求 >0（「有扩散迹象」），不要求 ≥3。
+#   🔴 上限 WATCHLIST_MAX=30：观察名单是人工复核入口，不是第二个主池。
+#      数值唯一出处 = opportunity_contract.WATCHLIST_MAX，本文件只转引。
+WATCHLIST_MAX = contract.WATCHLIST_MAX
+
+
+def build_watchlist(rows):
+    """从边缘样本里捞观察名单。rows = 已被主池门槛拒绝的候选（含 verify）。"""
+    out = []
+    for r in rows or []:
+        live = r.get("liveNcc")
+        v = r.get("verify") or {}
+        if isinstance(live, bool) or not isinstance(live, int):
+            live = v.get("liveNcc") or 0
+        if live >= contract.MIN_LIVE_NCC:
+            continue
+        if not r.get("bigHits"):
+            continue
+        v_post = v.get("postExpansionAddedCcs")
+        if not isinstance(v_post, int) or v_post <= 0:
+            continue
+        out.append(r)
+    out.sort(key=lambda r: (-(r.get("liveNcc") or 0), (r.get("wLive") or 999)))
+    return out[:WATCHLIST_MAX]
+
+
+def watchlist_card(r):
+    """观察名单紧凑卡：只展示「为什么值得看」的 4 个字段，不复用主池卡的 5 项指标。"""
+    v = r.get("verify") or {}
+    name = esc(r.get("name") or "未命名")
+    dev = esc(r.get("developer") or "—")
+    url = app_url(r) or ""
+    charts = set(r.get("charts") or [])
+    badges = ['<span class="badge">观察</span>']
+    if charts == {"paid"}:
+        badges.append('<span class="badge warn">付费榜独占</span>')
+    return f"""<article class="card watch">
+  <div class="chead">
+    <a class="cname" href="{esc(url)}" target="_blank" rel="noopener">{name}</a>
+  </div>
+  <div class="badges">{''.join(badges)}</div>
+  <div class="dev">{dev} · {esc(r.get('category') or '—')}</div>
+  <div class="metrics">
+    <span>当日在榜 <b>{esc(v.get('liveNcc', r.get('liveNcc', 0)))}</b> 国</span>
+    <span>扩容后净新增 <b>{esc(v.get('postExpansionAddedCcs', 0))}</b> 国</span>
+    <span>等效名次 <b>#{esc(fmt_num(r.get('wLive')))}</b></span>
+    <span>上架 <b>{esc(r.get('releaseDays') if r.get('releaseDays') is not None else '—')}</b> 天</span>
+  </div>
+  <div class="foot">
+    <span>大市场命中：{esc(country_names(r.get('bigHits')))}</span>
+    <span>榜型：{esc(chart_names(r.get('charts')))}</span>
+  </div>
+</article>"""
+
+
+def watchlist_section(watch):
+    """观察名单区块（默认折叠，避免与主池抢视觉焦点）。"""
+    watch = watch or []
+    if not watch:
+        return ('<section class="watchlist"><h2>观察名单 <small>0</small></h2>'
+                '<p class="empty">本窗口无边缘样本（liveNcc&lt;3 但命中大市场）。</p></section>')
+    cards = "".join(watchlist_card(r) for r in watch)
+    return f"""<section class="watchlist">
+<h2>观察名单 <small>{len(watch)}</small></h2>
+<p class="note">当日在榜 &lt;{contract.MIN_LIVE_NCC} 国、未过主池门槛，但已命中大市场（T0/T1）且扩容后有净新增。
+单独成层：不计入漏斗、不参与打分、不进新品/老品分栏。是「待确认」而不是「已确认」。</p>
+<details class="watchdetails">
+  <summary>展开 {len(watch)} 个边缘样本</summary>
+  <div class="grid">{cards}</div>
+</details>
+</section>"""
+
+
 def score_pills(s):
     s = s or {}
     items = [
@@ -322,7 +405,48 @@ def section(title, rows, limit=25, note=""):
     return f'<section><h2>{esc(title)} <small>{len(rows)}</small></h2>{note_html}<div class="grid">{cards}</div>{more}</section>'
 
 
-def render_html(out):
+def _line_block(title, rows, limit, note):
+    """tab 内的单线区块（游戏线 / 非游戏线），复用 section()。"""
+    return section(title, rows, limit=limit, note=note)
+
+
+def render_tabs(by, sig, top):
+    """R3：新品/老品两栏，默认新品。每栏内再分游戏线/非游戏线，各自按分降序。
+
+    🔴 为什么是 tab 而不是两个平级 section：
+      244 个候选里新品只占 12 个（4.9%），平级排布时新品被 232 个老品淹没，
+      用户翻三屏都看不到。tab 让「新品首发」成为默认视图 = 第一眼就是目标。
+    🔴 打分公式不改（回测已定案权重不动），只改展示分组——这是展示层改造。
+    🔴 每个 tab 内两个 line 分组，而不是 4 个 tab：游戏/非游戏是「线」不是「信号」，
+      新品/老品才是用户要做的决策（跟新品 vs 看老品出海）。
+    """
+    groups = {
+        "game_new": [r for r in (by.get("game") or []) if r.get("signalType") == "A_新品首发"],
+        "game_old": [r for r in (by.get("game") or []) if r.get("signalType") == "B_老品出海"],
+        "nongame_new": [r for r in (by.get("nongame") or []) if r.get("signalType") == "A_新品首发"],
+        "nongame_old": [r for r in (by.get("nongame") or []) if r.get("signalType") == "B_老品出海"],
+    }
+    for k in groups:
+        groups[k].sort(key=lambda x: -((x.get("score") or {}).get("total") or 0))
+    n_new = len(groups["game_new"]) + len(groups["nongame_new"])
+    n_old = len(groups["game_old"]) + len(groups["nongame_old"])
+    return f"""<div class="tabs" role="tablist">
+  <button class="tab active" data-tab="new" role="tab" aria-selected="true">🆕 新品首发（≤{NEW_RELEASE_DAYS} 天）<small>{n_new}</small></button>
+  <button class="tab" data-tab="old" role="tab" aria-selected="false">🚢 老品出海<small>{n_old}</small></button>
+</div>
+<div class="panel active" id="panel-new" role="tabpanel">
+  <p class="note">上架 ≤{NEW_RELEASE_DAYS} 天且窗口内开始上榜、扩散快 → 窗口期还开着，适合早期跟随。默认视图。</p>
+  {_line_block('游戏线 · 新品首发', groups['game_new'], top, '上架 ≤30 天的新游戏。')}
+  {_line_block('非游戏线 · 新品首发', groups['nongame_new'], top, '非游戏新品，优先看付费榜独占之外的可持续形态。')}
+</div>
+<div class="panel" id="panel-old" role="tabpanel">
+  <p class="note">上架 &gt;{NEW_RELEASE_DAYS} 天，但最近新增多个国家上榜 → 验证的是市场而非新品尝鲜。老品出海的机会在于「已被验证的产品进入新市场」，不在于产品本身的新鲜度。</p>
+  {_line_block('游戏线 · 老品出海', groups['game_old'], top, '上架 >30 天的游戏在新市场二次爆发。')}
+  {_line_block('非游戏线 · 老品出海', groups['nongame_old'], top, '老工具/老内容产品在新市场二次爆发。')}
+</div>"""
+
+
+def render_html(out, top=25):
     """纯函数：从最终报告 dict 生成站点 HTML。所有动态文本必须 esc()。"""
     window = out.get("window") or ["—", "—"]
     exp = out.get("expansionDays") or []
@@ -333,12 +457,7 @@ def render_html(out):
     sig = out.get("signalTypes") or {}
     game = by.get("game") or []
     nongame = by.get("nongame") or []
-    groups = {
-        "game_new": [r for r in game if r.get("signalType") == "A_新品首发"],
-        "game_old": [r for r in game if r.get("signalType") == "B_老品出海"],
-        "nongame_new": [r for r in nongame if r.get("signalType") == "A_新品首发"],
-        "nongame_old": [r for r in nongame if r.get("signalType") == "B_老品出海"],
-    }
+    watch = out.get("watchlist") or []
     generated = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     cw_txt = " / ".join(f"{k} {v}" for k, v in cw.items())
     cats = list((out.get("gameCategories") or {}).items())[:8]
@@ -373,6 +492,14 @@ section{{margin:26px 0}}h2{{font-size:18px;margin:0 0 10px}}h2 small{{color:var(
 .pills{{display:flex;gap:4px;flex-wrap:wrap}}.pill{{font-size:11px;background:#f1f3f8;border-radius:5px;padding:2px 6px;color:var(--muted)}}.pill b{{color:var(--ink)}}
 .foot{{border-top:1px dashed var(--line);padding-top:8px;color:var(--muted);font-size:11px;display:flex;flex-direction:column;gap:2px;word-break:break-word}}
 .more{{color:var(--muted);font-size:12px}}.cats{{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 18px}}.cats li{{display:flex;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}}
+.tabs{{display:flex;gap:8px;margin:22px 0 0;border-bottom:2px solid var(--line)}}
+.tab{{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;font-size:14px;padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px}}
+.tab small{{margin-left:6px;background:#f1f3f8;border-radius:999px;padding:0 7px;font-size:11px;font-weight:500}}
+.tab.active{{color:var(--accent);border-bottom-color:var(--accent)}}.tab.active small{{background:#e8ecfb;color:var(--accent)}}
+.panel{{display:none}}.panel.active{{display:block}}
+.watchlist{{margin-top:34px}}.watchdetails summary{{cursor:pointer;color:var(--muted);font-size:13px;padding:8px 0;user-select:none}}
+.watchdetails summary:hover{{color:var(--accent)}}.watchdetails[open] summary{{margin-bottom:12px}}
+.card.watch{{background:#fcfcfd;border-style:dashed}}.card.watch .metrics{{grid-template-columns:repeat(2,minmax(0,1fr))}}
 footer{{color:var(--muted);font-size:12px;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}}
 @media(max-width:640px){{.wrap{{padding:16px 12px 40px}}.tomap{{float:none;display:block;margin:8px 0 0}}.metrics{{grid-template-columns:1fr}}}}
 </style></head><body><div class="wrap">
@@ -396,15 +523,30 @@ footer{{color:var(--muted);font-size:12px;margin-top:30px;border-top:1px solid v
   榜单权重 <code>{esc(cw_txt)}</code>；轨迹最高加 {esc(tf.get('MAX_SCORE', 15))} 分。
   {funnel_line(funnel)}
 </div>
-{section('游戏线 · 新品首发', groups['game_new'], note='上架 ≤30 天，窗口期还开着，适合早期跟随。')}
-{section('游戏线 · 老品出海', groups['game_old'], note='上架 >30 天，但最近新增多个国家上榜，验证的是市场而非新品尝鲜。')}
-{section('非游戏线 · 新品首发', groups['nongame_new'], note='非游戏新品，优先看付费榜独占之外的可持续形态。')}
-{section('非游戏线 · 老品出海', groups['nongame_old'], note='老工具/老内容产品在新市场二次爆发。')}
+{render_tabs(by, sig, top)}
+{watchlist_section(watch)}
 {section('付费榜独占', out.get('paidOnly') or [], limit=15, note='买断制无留存飞轮，单独看，不与免费榜同权。')}
 <section><h2>游戏品类分布 <small>前 8</small></h2><ul class="cats">{cats_html}</ul></section>
 <footer>生成器：emit_emergence.py · 数据同源 REST /api/raw · 本页由服务器 cron 日更，生成时间 {esc(generated)}</footer>
 </div>
 {fb_html}
+<script>
+(function(){{
+  // 🔴 R3 tab 切换：事件委托到 .tabs（不重建的父节点），不在每个按钮上绑 onclick。
+  //    按 MEMORY 铁律「事件委托到不重建的父节点」——避免任何后续 renderGrid 重写 innerHTML 丢事件。
+  var box = document.querySelector('.tabs');
+  if (!box) return;
+  box.addEventListener('click', function(ev){{
+    var btn = ev.target.closest('.tab');
+    if (!btn) return;
+    var key = btn.getAttribute('data-tab');
+    box.querySelectorAll('.tab').forEach(function(t){{ t.classList.toggle('active', t === btn); }});
+    document.querySelectorAll('.panel').forEach(function(p){{
+      p.classList.toggle('active', p.id === 'panel-' + key);
+    }});
+  }});
+}})();
+</script>
 <script src="app_hover.js?v={HOVER_ASSET_VER}"></script>
 </body></html>"""
 
@@ -424,7 +566,7 @@ def main():
     if args.from_report:
         with open(args.out, encoding="utf-8") as f:
             out = json.load(f)
-        html_text = render_html(out)
+        html_text = render_html(out, args.top)
         with open(args.html_out, "w", encoding="utf-8") as f:
             f.write(html_text)
         print(f"[from-report] 仅重渲染 {args.html_out}（{len(html_text)} 字符）")
@@ -445,6 +587,19 @@ def main():
 
     paid_only = [r for r in rows if set(r.get("charts") or []) == {"paid"}]
     paid_only.sort(key=lambda x: -x["score"]["total"])
+
+    # 🔴 R6：观察名单。数据源 = verify 的 watchPool（已排除主池门槛）。
+    #    build_watchlist 再做一次防御性过滤：liveNcc < MIN_LIVE_NCC + 大市场命中 + 净新增>0，
+    #    并 cap 到 WATCHLIST_MAX。🔴 绝不从 rows 里捞——rows 是已计分主池，
+    #    若从 rows 捞会让观察样本进打分/漏斗，违反「不进打分」边界。
+    watch_src = src.get("watchPool") or []
+    watchlist = build_watchlist(watch_src)
+    watch_ids = {str(r.get("id")) for r in watchlist}
+    row_ids = {str(r.get("id")) for r in rows}
+    if watch_ids & row_ids:
+        raise contract.ContractViolation(
+            f"观察名单与主池重叠 {len(watch_ids & row_ids)} 条：{sorted(watch_ids & row_ids)[:5]}。"
+            "观察层必须与主池互斥。")
 
     cats = Counter(r.get("category") or "—" for r in rows)
     game_cats = Counter(r.get("category") or "—" for r in rows if r["isGame"])
@@ -474,6 +629,9 @@ def main():
             "nongame": [r for r in rows if not r["isGame"]],
         },
         "paidOnly": paid_only,
+        # 🔴 R6：观察名单独立数组（≤30 条）。不进 byLine/signalTypes/paidOnly，
+        #    不参与 total 计数，契约断言单独校验。
+        "watchlist": watchlist,
         "categories": dict(cats.most_common()),
         "gameCategories": dict(game_cats.most_common()),
         "nongameCategories": dict(nongame_cats.most_common()),
@@ -485,7 +643,7 @@ def main():
         json.dump(out, f, ensure_ascii=False, indent=1)
 
     # 🔴 P0-3：HTML 是站点根目录的一等产物，不包 try/except（失败必须抛出来）。
-    html_text = render_html(out)
+    html_text = render_html(out, args.top)
     with open(args.html_out, "w", encoding="utf-8") as f:
         f.write(html_text)
 

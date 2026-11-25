@@ -26,6 +26,13 @@
    加权名次 = min( 各榜名次 / 该榜权重 )。
    → 付费榜不剔除（唯一「用户愿意掏钱」信号），但名次折算后不再顶格。
 
+🔴🔴 6. R2（11-26 整改）：kinds 被新鲜度闸门清空 → 必须整行剔除。
+   旧代码 `kinds.discard("market")` 后无条件 `rows.append(ev)`，
+   于是 chartDays=93 的老品（market 命中被清掉、又无 first 命中）
+   以空 kinds 身份留在候选池，绕过了整道闸门。
+   实测 Blitzer.de PRO 正是这样入池并霸榜。现在 `if not kinds: continue`。
+   剔除数写进产物 `skippedEmptyKinds`，漏斗可对账。
+
 数据源：与 MCP 工具 `query_charts` 完全同源（同一 REST /api/raw、同一 Bearer、
 同一参数语义）。MCP 工具受上下文窗口限制无法一次拉 10 天，本脚本等价替代。
 
@@ -94,8 +101,35 @@ NEW_RELEASE_DAYS = contract.NEW_RELEASE_DAYS
 #        它们的 chartDays 高达 91-93 天（= 采集历史全量）。
 #        → 判据：**chartDays（累计在榜天数）必须接近 0**，才可能是真首登。
 #        chartDays 远大于窗口长度 = 这个「首登」是补采造成的，不是真扩散。
-#   口径：chartDays ≤ MARKET_FRESH_MAX 时才承认 market 粒度。
+#   口径：见 market_kind_trusted() —— chartDays ≤ MARKET_FRESH_MAX（窗口内新进），
+#         或 chartDays ≥ MARKET_FRESH_RATIO × releaseDays（上架后一直在榜的新品）。
 MARKET_FRESH_MAX = contract.MARKET_FRESH_MAX   # ≈ 窗口长度（10 天）——超过就是老品补采
+# 🔴 market 粒度的第二条可信路径：上架后一直在榜的新品（chartDays ≈ releaseDays）。
+#    判据与数据依据见 opportunity_contract.MARKET_FRESH_RATIO 上方注释。
+MARKET_FRESH_RATIO = contract.MARKET_FRESH_RATIO
+MARKET_FRESH_REL_MAX = contract.MARKET_FRESH_REL_MAX
+
+
+def market_kind_trusted(chart_days, release_days) -> bool:
+    """market 粒度是否可信（纯函数，可单测）。
+
+    两条路径任一成立即可：
+      ① chartDays ≤ MARKET_FRESH_MAX            窗口内新进（原规则）
+      ② chartDays ≥ RATIO × releaseDays         上架以来至少一半时间在榜
+         且 releaseDays ≤ REL_MAX                （安全阀：只对一年内的产品生效）
+
+    🔴 ② 救的是「上架后一直在榜的新品」：它们的 chartDays 随上架天数增长，
+       会被 ① 误杀。老品的 chartDays 被采集历史长度封顶，ratio 天然 <0.5，
+       所以 ② 在结构上放不进补采老品。
+    🔴 releaseDays 未知/非正数 → 只能走 ①（不凭空认定可信）。
+    """
+    if chart_days <= MARKET_FRESH_MAX:
+        return True
+    if not isinstance(release_days, (int, float)) or release_days <= 0:
+        return False
+    if release_days > MARKET_FRESH_REL_MAX:
+        return False
+    return chart_days >= MARKET_FRESH_RATIO * release_days
 
 
 def _api_key() -> str:
@@ -400,6 +434,7 @@ def main():
                       + (f"  （扩容日整批剔除 {n_exp}）" if expanded else ""))
                 del apps  # 🔴 立刻释放当日列表
     rows = []
+    skipped_empty_kinds = 0   # 🔴 R2：kinds 被新鲜度闸门清空后剔除的数量
     for aid, rec in raw.items():
         rec["id"] = aid
         ev = evaluate(rec, big)
@@ -409,8 +444,19 @@ def main():
         # 🔴 market 粒度必须过「新鲜度」门槛，否则老品补采会伪装成新涌现。
         #    first 粒度天然干净（chartFirstToday 要求从未在任何国上榜），
         #    但仍记录 chartDays 供人工复核。
-        if "market" in kinds and ev["chartDays"] > MARKET_FRESH_MAX:
+        # 🔴 11-26：判据抽成 market_kind_trusted()——原「chartDays > 10 一刀切」
+        #    会把「上架后一直在榜的新品」一并清掉（见该函数 docstring）。
+        if "market" in kinds and not market_kind_trusted(ev.get("chartDays"), ev.get("releaseDays")):
             kinds.discard("market")
+        # 🔴🔴 R2（11-26 整改）：kinds 被清空 = 没有任何可信的首登口径 → 直接跳过。
+        #    旧代码只 discard 不删行 → 空 kinds 的老品仍然 append 进 rows/passed，
+        #    绕过了新鲜度闸门的全部意图。实测 Blitzer.de PRO（chartDays=93，
+        #    仅 market 命中）正走这条路径入池，叠加 R1 环比口径后霸榜头名。
+        #    🔴 判据：kinds 为空就 continue，不 append、不进 rows、不进 passed。
+        #       注意这必须放在 freshMarket/kinds 赋值之前，否则会写出空列表字段。
+        if not kinds:
+            skipped_empty_kinds += 1
+            continue
         ev["kinds"] = sorted(kinds)
         ev["freshMarket"] = "market" in kinds
         # 🔴 新品 vs 老品：releaseDays 是上架天数，与「上榜新鲜度」是两个轴。
@@ -451,10 +497,16 @@ def main():
             "MIN_SEEN_DAYS": MIN_SEEN_DAYS,
             "BIG_EFF_MAX": BIG_EFF_MAX,
             "BIG_SEEN_DAYS": BIG_SEEN_DAYS,
+            "MARKET_FRESH_MAX": MARKET_FRESH_MAX,
+            "MARKET_FRESH_RATIO": MARKET_FRESH_RATIO,
+            "MARKET_FRESH_REL_MAX": MARKET_FRESH_REL_MAX,
             "CHART_WEIGHT": market_tiers.CHART_WEIGHT,
         },
         "dayStats": day_stats,
         "totalFirst": len(rows),
+        # 🔴 R2：新鲜度闸门清空 kinds 后剔除的数量（不进 rows/passed）。
+        #    与 totalFirst 相加 = 原始去重命中数，漏斗可逐段对账。
+        "skippedEmptyKinds": skipped_empty_kinds,
         "excludedCount": len(dropped),
         "excluded": [{"id": r["id"], "name": r["name"], "developer": r["developer"],
                        "reason": r["excludeReason"]} for r in dropped],
@@ -464,7 +516,8 @@ def main():
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=1)
 
-    print(f"\n合计 first（剔除扩容后）{len(rows)} 个｜排除主体 {len(dropped)} 个｜"
+    print(f"\n合计 first（剔除扩容后）{len(rows)} 个｜新鲜度闸门剔除 {skipped_empty_kinds} 个｜"
+          f"排除主体 {len(dropped)} 个｜"
           f"剩余 {len(kept)}｜过生产门槛 {len(result['passed'])}")
     print(f"→ {args.out}")
 

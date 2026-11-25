@@ -26,6 +26,22 @@
 🔴 P0-2（11-25 审查整改）：逐日索引同时保留「当日加权最优名次 wRank」，
    并用 emergence_trajectory 提炼爬升速度 / 先铺量再提排名 / 断档重回。
    这些轨迹特征会进入 score_emergence 的准入与打分，不再只用于展示。
+
+🔴🔴 R1（11-26 整改）：真扩散判据 = **净新增**，不是环比求和。
+─────────────────────────────────────────────────────────────────────
+旧口径 postExpansionAddedCcs = Σ(当日 − 前一日) 逐日累加，有两个漏洞：
+  ① 掉榜又回榜的同一个国家被重复计入；
+  ② 不扣除「扩容前就在榜、扩容日整批剔除、之后又回来」的国家。
+实测铁证（Blitzer.de PRO，chartDays=93 的老品）：
+  gb 11-16 起在榜 → 11-21 后消失 → 11-23 回榜；
+  eg 11-16~11-18 在榜 → 掉 5 天 → 11-24 回榜；ar 才是唯一真新增。
+  旧口径 = 3（gb/eg/ar）→ isRealDiffusion=True → 霸榜头名。
+  净新增口径 = 1（仅 ar）→ 不满足 ≥3 → 出局。
+净新增 = 当日在榜 − 扩容前（含扩容日之前所有天）曾在榜的国家集合。
+实现 = net_new_after_expansion()（纯函数）；旧字段 postExpansionEvents 改名
+postExpansionDailyEvents，明示只是诊断明细、不可累加当扩散计数。
+🔴 下游三处同步：score_emergence.speed_score / backtest_emergence_recall.
+post_expansion_added / MCP get_emerging_opportunities。
 """
 from __future__ import annotations
 
@@ -70,6 +86,31 @@ DEFAULT_OUT = os.path.join(BASE, "emergence_verified.json")
 #    这一天的「新增国家」不可信（当天全量首次入档）。
 COLLECTION_EXPANSION_DAYS = set(contract.EXPANSION_DAYS)
 EXPANSION_LAST = max(COLLECTION_EXPANSION_DAYS)
+
+
+def is_watch_candidate(c, min_live: int) -> bool:
+    """R6 观察名单候选判据（纯函数，可单测）。**不借用 scan 的 pass 开关。**
+
+    🔴 11-26 线上重跑发现 watchlist 恒为 0：上一版写成
+       `c.get("pass") and liveNcc < min_live and bigHits`。但
+       pass = pass_breadth ∨ pass_big —— liveNcc<3 时 pass_breadth 必为 False，
+       只能走 pass_big（要求 bigRank ≤10 **且** chartDays ≥7）。四重叠加后
+       线上 76 个「live<3 ∧ 命中大市场」样本全部落选（66 个 bigRank>10、10 个 chartDays<7）。
+    🔴 观察层是人工复核入口，不是主池的影子 → 用自己的宽松判据：
+         ① liveNcc < min_live（≥门槛的是主池样本）
+         ② 命中大市场
+         ③ 大市场等效名次 ≤ WATCH_BIG_RANK_MAX（20；主池直通 10）
+         ④ 在榜 ≥ WATCH_MIN_SEEN_DAYS（3；主池直通 7）
+       净新增 >0 的条件在 verify 逐日核验之后才判（watch_pool），不在此处。
+    """
+    if (c.get("liveNcc") or 0) >= min_live:
+        return False
+    if not c.get("bigHits"):
+        return False
+    rank = c.get("bigRank")
+    if not isinstance(rank, (int, float)) or rank > contract.WATCH_BIG_RANK_MAX:
+        return False
+    return (c.get("chartDays") or 0) >= contract.WATCH_MIN_SEEN_DAYS
 
 
 def _api_key() -> str:
@@ -186,6 +227,56 @@ def fetch_day_index(data_date: str) -> dict:
     return idx
 
 
+def net_new_after_expansion(daily: dict, window: list, expansion_days) -> tuple:
+    """R1 净新增口径（纯函数，可被单元测试注入合成数据）。
+
+    返回 (post_added_ccs: list[str], post_events: list[dict])：
+      · post_added_ccs = 当日在榜 − 基线日（含）之前曾在榜的国家
+        → 只认「基线前从未在榜、之后才首次出现」的国家 = 真扩散。
+      · post_events    = 逐日环比明细（诊断用，🔴 不可累加当扩散计数）。
+
+    🔴 为什么不用 Σ(当日−前一日)：
+      掉榜又回榜的国家会被重复计入（Blitzer 的 gb/eg 正是这样被算成扩散的）。
+
+    🔴🔴 基线日选择（与 backtest_emergence_recall.post_expansion_added 完全一致）：
+      · 窗口内有采集扩容日 → 基线 = 最晚扩容日。扩容日当天 63 国全量首次入档，
+        当天新增全是补采 → 必须算作「已知」。这是 11-21 扩容后的当前生产情形。
+      · 窗口内无扩容日       → 基线 = 窗口首日。
+        ⚠️ 这是扩容日滑出 10 天窗口后（2026-12-01 起）的必然情形。
+        若此时仍用「窗口首日之前」当基线 → pre_seen 恒空 → 当日全部国家都算净新增
+        → 老品被整批误判真扩散。所以必须退化到「首日 = 基线」。
+    🔴 两处（生产 / 回测）必须同一公式，否则回测与生产脱节。
+    """
+    exp = set(expansion_days or contract.EXPANSION_DAYS)
+    win = [str(d) for d in (window or [])]
+    if not win:
+        return [], []
+    exp_in_win = [d for d in win if d in exp]
+    cutoff = max(exp_in_win) if exp_in_win else win[0]
+
+    pre_seen = set()
+    for d in win:
+        if d > cutoff:
+            break
+        pre_seen |= set((daily.get(d) or {}).get("ccs") or [])
+
+    latest = win[-1]
+    today_ccs = set((daily.get(latest) or {}).get("ccs") or [])
+    post_added_ccs = sorted(today_ccs - pre_seen)
+
+    # 逐日环比明细：只在基线日之后算（扩容日 / 首日当天的新增是补采，不算）
+    post_events = []
+    prev = None
+    for d in win:
+        cur = set((daily.get(d) or {}).get("ccs") or [])
+        if prev is not None and d > cutoff:
+            added = sorted(cur - prev)
+            if added:
+                post_events.append({"date": d, "added": added, "n": len(added)})
+        prev = cur
+    return post_added_ccs, post_events
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--candidates", default=DEFAULT_CANDIDATES)
@@ -204,7 +295,26 @@ def main():
     # 🔴 只核验第一阶段过门槛的候选
     cands = [c for c in src["candidates"]
              if c.get("pass") and c.get("liveNcc", 0) >= args.min_live]
-    print(f"待核验候选 {len(cands)} 个（数据日 {latest}）")
+    # 🔴🔴 R6（11-26 整改）：观察名单候选 = liveNcc < min_live 但已命中大市场。
+    #    以前这批在 verify 入口就被丢弃，连逐日核验都没做 → 「进了美国榜但只覆盖 2 国」
+    #    这种强信号彻底不可见。现在纳入核验（day_index 是全量索引，零额外请求），
+    #    但单独归入 watchPool，绝不进 realDiffusion / 主池。
+    #    🔴 边界：watchPool 只要求 post_added > 0（有扩散迹象），不要求 ≥3。
+    #
+    # 🔴🔴 11-26 线上重跑发现 watchlist 恒为 0 —— 上一版借用 `pass` 筛观察候选，
+    #    而 pass = pass_breadth ∨ pass_big：liveNcc<3 时只能走 pass_big，它要求
+    #    「大市场等效名次 ≤10 **且** 在榜 ≥7 天」。四重叠加 → 线上一个都没有。
+    #    观察层是人工复核入口，不是主池的影子 → **不借用 pass**，用自己的判据：
+    #      ① liveNcc < min_live（否则是主池样本）
+    #      ② 命中大市场
+    #      ③ 大市场等效名次 ≤ WATCH_BIG_RANK_MAX（20；主池直通是 10）
+    #      ④ 在榜 ≥ WATCH_MIN_SEEN_DAYS（3；主池直通是 7）
+    #    注意 scan 的 candidates = 排除主体后的全部行（不要求 pass），这批样本就在其中。
+    #    判据抽成 is_watch_candidate()（纯函数，有单测）——🔴 测试必须测这个生产者，
+    #    不能只测 emit.build_watchlist 那个消费者：消费者喂现成的行当然对，
+    #    但线上从来没有行能到达它（R2⊗R5 同构的盲区）。
+    watch_cands = [c for c in src["candidates"] if is_watch_candidate(c, args.min_live)]
+    print(f"待核验候选 {len(cands)} 个（数据日 {latest}）｜观察候选 {len(watch_cands)} 个")
 
     # 🔴 逐日建全量索引（每天 6 次请求）
     window = []
@@ -219,8 +329,10 @@ def main():
         print(f"  索引 {d}: {len(day_index[d])} 个 App", flush=True)
 
     results = []
-    for c in cands:
+    watch_results = []
+    for c in list(cands) + list(watch_cands):
         aid = str(c["id"])
+        is_watch = c in watch_cands
         daily = {}
         for d in window:
             rec = day_index[d].get(aid)
@@ -271,10 +383,27 @@ def main():
         #                11-21 起 ~6000 个 App（63 国口径）
         #    → 11-21 当天的新增全是「补采」，不是「扩散」。
         #    → 11-21 之后（11-22~11-25）的新增才可能是真扩散。
-        #    判据 = 扩容后窗口内累计新增国家数 ≥ 3。
-        post_events = [e for e in new_cc_events if e["date"] > EXPANSION_LAST]
-        post_added = sum(e["n"] for e in post_events)
-        post_added_ccs = sorted({c for e in post_events for c in e["added"]})
+        #
+        # 🔴🔴 R1（11-26 整改）：判据必须是**净新增**，不是环比求和。
+        #    旧口径 post_added = Σ(当日 − 前一日) 逐日累加：
+        #      · 同一个国家掉榜又回榜会被重复计入
+        #      · 不扣除「扩容前就在榜、扩容日被剔除、之后又回来」的国家
+        #    实测铁证（Blitzer.de PRO）：gb 11-16 起在榜 → 11-21 后消失 → 11-23 回榜；
+        #    eg 11-16~11-18 在榜 → 掉 5 天 → 11-24 回榜。两国都是回榜，不是扩散。
+        #    旧口径算出 post_added=3（gb/eg/ar）→ isRealDiffusion=True → 霸榜头名。
+        #    净新增口径只认「扩容前从未在榜 + 扩容日补采不算 + 之后首次出现」的国家。
+        #    → Blitzer 净新增 = 1（仅 ar）→ 不再满足 ≥3 → 出局。
+        #    🔴 下游三处必须同步换口径，否则回测与生产脱节：
+        #      ① score_emergence.speed_score 吃的就是这个 postExpansionAddedCcs；
+        #      ② backtest_emergence_recall.post_expansion_added 必须是同一公式；
+        #      ③ MCP get_emerging_opportunities 透传该字段。
+        #    实现见 net_new_after_expansion()（纯函数，可单测）。
+        #    🔴 入参传整个扩容日集合而非 EXPANSION_LAST：窗口内无扩容日时
+        #       （扩容日滑出 10 天窗后必然发生）要退化到「首日 = 基线」，
+        #       否则 pre_seen 恒空 → 当日全部国家被误判净新增。
+        post_added_ccs, post_events = net_new_after_expansion(
+            daily, window, COLLECTION_EXPANSION_DAYS)
+        post_added = len(post_added_ccs)
 
         r = dict(c)
         r["verify"] = {
@@ -285,7 +414,9 @@ def main():
             "totalAddedCcs": total_added,
             "postExpansionAddedCcs": post_added,
             "postExpansionAddedList": post_added_ccs,
-            "postExpansionEvents": post_events,
+            # 🔴 R1：字段改名，明示这是「逐日环比诊断明细」，不是净新增口径。
+            #    旧名 postExpansionEvents 会被下游误当成扩散计数累加 → 回榜被算扩散。
+            "postExpansionDailyEvents": post_events,
             "yesterdayAddedCcs": y_added_ccs,
             "yesterdayAddedN": y_added,
             "baseDay": base_day,
@@ -303,11 +434,17 @@ def main():
         # 🔴 P0-2：逐日轨迹只在扩容后稳定窗口计算，避免把补采 0→N 国当扩散。
         r["verify"]["trajectory"] = ET.trajectory_features(
             daily, window, COLLECTION_EXPANSION_DAYS)
-        results.append(r)
+        # 🔴 R6：观察候选单独归池，绝不进 results（否则会污染 realDiffusion/漏斗）。
+        if is_watch:
+            watch_results.append(r)
+        else:
+            results.append(r)
     # 🔴 内存：索引用完即释放
     day_index.clear()
 
     real = [r for r in results if r["verify"]["isRealDiffusion"]]
+    # 🔴 R6：观察名单只保留「扩容后有净新增」的边缘样本（>0 即可，不要求 ≥3）。
+    watch_pool = [r for r in watch_results if r["verify"]["postExpansionAddedCcs"] > 0]
     out = {
         "dataDate": latest,
         "window": window,
@@ -317,6 +454,9 @@ def main():
         "realDiffusion": real,
         "backfillLookalike": [r for r in results if r["verify"]["looksBackfill"]],
         "all": results,
+        # 🔴 R6：观察池（liveNcc<3 但命中大市场 + 有净新增）。不进 realDiffusion，
+        #    不计入 verifySummary / funnel；由 emit 阶段 cap 到 30 条渲染折叠区。
+        "watchPool": watch_pool,
         # 🔴 把上游计数透传给打分/HTML，漏斗才能逐段对得上。
         #    totalFirst = 双口径去重命中（扩容日已剔除）；excludedCount = 大厂等主体排除。
         "scanSummary": {

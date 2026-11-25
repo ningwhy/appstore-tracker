@@ -47,6 +47,37 @@ border-radius:14px}a{color:#3654c8}h1{font-size:24px;margin:0 0 10px}p{color:#66
 
 ensure_emergence_placeholder()
 
+
+def ensure_blueocean_placeholder():
+    """R5：蓝海带页同 emergence 占位策略——首页有入口就不能是死链。
+
+    由 10:15 的 emergence 链路（emit 之后）生成；09:00 build_index 先写占位页。
+    🔴 必须认「真实报告标记」而不是「文件存在」：占位页本身也是文件，
+       若只判存在就永远不更新。与 run_emergence_pipeline.assert_outputs 同思路。
+    """
+    p = os.path.join(BASE, "blueocean_paid_tools.html")
+    marker = "生成器：blueocean_band.py"
+    if os.path.exists(p):
+        try:
+            with open(p, encoding="utf-8") as f:
+                if marker in f.read():
+                    return
+        except Exception:
+            pass
+    with open(p, "w", encoding="utf-8") as f:
+        f.write("""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蓝海带 · 付费榜轻量专业工具</title><style>body{margin:0;background:#f6f7fb;color:#1f2733;
+font:14px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+.wrap{max-width:720px;margin:80px auto;padding:28px;background:#fff;border:1px solid #e6e9f0;
+border-radius:14px}a{color:#3654c8}h1{font-size:24px;margin:0 0 10px}p{color:#667085}</style>
+</head><body><div class="wrap"><h1>蓝海带 · 付费榜轻量专业工具</h1>
+<p>今日报告正在生成。服务器每日 10:15 新涌现链路生成主池后立即切片产出本页。</p>
+<p><a href="index.html">返回首页 / 报告地图</a></p></div></body></html>""")
+
+
+ensure_blueocean_placeholder()
+
 # 批次K：App 名统一走超链接。
 # 修复前：初期机会表、涨跌榜表的 App 名全是裸文本，读者无法从入口页跳到七麦详情。
 # 统一助手在这里，raw / analysis / report 三个生成器共用同一套转义与降级规则。
@@ -396,7 +427,10 @@ def build_schedule_axis():
 _TOPIC_DATA_CACHE = None
 
 
-def topic_page_states(track=None):
+_AUTO = object()      # 哨兵：区分「没传」与「显式传 None」
+
+
+def topic_page_states(track=None, blueocean=_AUTO):
     """专题页 → 生命周期三态（#105）。
 
     🔴 唯一来源是 ``topic_tracking.json`` 的 ``verdicts[].topic/state``，
@@ -405,6 +439,11 @@ def topic_page_states(track=None):
          ``tracking``  跟踪中 = 已发布且有活跃可证伪断言；
          ``misread``   已误读 = 断言被实测判为「信号误读」，需重写或下架。
     🔴 同一页多条断言时 misread 优先（最严重状态不能被 held 覆盖）。
+
+    ``blueocean``：R5 蓝海带页的裁决（见函数末尾）。默认读盘（生产两处调用）；
+    显式传 ``None`` = 不合并，返回值只由 ``track`` 决定 —— 测试注入夹具时必须
+    显式传 None，否则函数会去读磁盘上真实的 blueocean_band.json，把被测链路
+    之外的页面混进返回值（入参相同、返回值却随另一个文件变化 = 隔离泄漏）。
     """
     if track is None:
         _c, track = _load_topic_data()
@@ -440,6 +479,28 @@ def topic_page_states(track=None):
         p = v.get("topic") or ""
         if p and p not in out:
             out[p] = state_of(v.get("state"))
+    # 🔴 R5：蓝海带页的裁决在独立产物 blueocean_band.json 里（不在 topic_tracking）。
+    #    它和专题系统走同一个 judge()，但数据源/链路独立，这里补读一份。
+    #    no_sample / lowSample → candidate（无可裁决样本 = 仍在攒证据，不能标「跟踪中」）。
+    # 🔴 由 blueocean 参数决定是否合并：_AUTO=读盘（生产）、None=不合并（测试隔离）、
+    #    dict=直接用（注入夹具）。不能无条件读盘——见 docstring 的隔离泄漏说明。
+    if blueocean is None:
+        return out
+    if blueocean is _AUTO:
+        try:
+            with open(os.path.join(BASE, "blueocean_band.json"), encoding="utf-8") as f:
+                blueocean = json.load(f)
+        except Exception:
+            blueocean = {}
+    bo = blueocean or {}
+    bo_topic = (bo.get("claim") or {}).get("topic") or "blueocean_paid_tools.html"
+    bo_state = (bo.get("claim") or {}).get("state")
+    if bo_state in ("misread",):
+        out[bo_topic] = "misread"
+    elif bo_state in ("held", "strengthened", "refine") and not (bo.get("claim") or {}).get("lowSample"):
+        out[bo_topic] = "tracking"
+    else:
+        out[bo_topic] = "candidate"
     return out
 
 
@@ -748,6 +809,11 @@ def build_report_map():
                   "主题 token 聚类 + 大市场首次突破，非日更数据",
                   answer="这个细分模式成立了吗、能不能进",
                   win="<b>45 天滚动窗</b>内 ≥4 个独立开发者 · 断言<b>每日复核</b>"),
+            tcard("blueocean_paid_tools.html", "💎 付费轻工具 · 蓝海带",
+                  "付费榜 $0.99–$9.99 的独立开发者轻工具：谁刚进来、哪些品类已有多人独立验证。",
+                  "新涌现主池切片：付费榜 × 价格带 × 品类白名单 × 上架≤120 天 × 独立开发者",
+                  answer="哪个付费轻工具带有真实供给进入、我能不能切一刀",
+                  win="<b>10 天滚动窗</b>主池 · 集群用<b>不限上架天数</b>的宽口径 · 断言「新进入者 14 天 liveNcc 中位数≥5」<b>每日复核</b>"),
             tcard("opportunity_2026-11-05_v9_photo_filter_metapreset.html", "🎞️ 相机滤镜 · 元滤镜可行性",
                   "相机滤镜原理、AI 生成 LUT 的「元滤镜」产品可行性、拍照辅助需求包全景。",
                   "技术可行性研究 + 需求包扫描，非日更数据",

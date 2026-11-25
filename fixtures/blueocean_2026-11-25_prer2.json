@@ -1,0 +1,5288 @@
+{
+ "_note": "2026-11-25 数据日、R2 生效**之前**的主池切片（服务器 _bak_20261126a/emergence_report.json）。用途：R5 blueocean_band 的真实数据回放夹具——它是 R5 判据的纯净输入（7 个入带 App + 宽口径池老品验证者 + 被拒对照）。🔴 为什么固化：线上 emergence_report.json 是随每次重跑变化的活文件，R2 生效后主池 244→29、入带 7→4；测试若读活文件，结果取决于谁最后跑了管线而不是代码是否正确。🔴 本夹具只验证「给定含目标 App 的 byLine，R5 能正确筛出它们」；「上游 R2 之后还能产出这些 App」由 test_emergence_upgrade_r1_r6 R2c.10 单独锁。",
+ "_source": "/www/wwwroot/opening/_bak_20261126a/emergence_report.json",
+ "_dataDate": "2026-11-25",
+ "_rowsInPool": 244,
+ "_inBand": [
+  "6800616114",
+  "6805318319",
+  "6816793607",
+  "6822194774",
+  "6826478625",
+  "6827445474",
+  "6828383349"
+ ],
+ "_widePool": [
+  "1033342465",
+  "1062745479",
+  "1313164055",
+  "1449584007",
+  "1451668865",
+  "1581140954",
+  "1633243177",
+  "1661419573",
+  "357404131",
+  "407160120",
+  "497716362",
+  "557405467",
+  "582584117",
+  "6447090616",
+  "6449003064",
+  "6738342400",
+  "6756866511",
+  "6763737180",
+  "6766740987",
+  "6800616114",
+  "6805318319",
+  "6816793607",
+  "6822194774",
+  "6826478625",
+  "6827445474",
+  "6828383349",
+  "754105884",
+  "908905093",
+  "963034692"
+ ],
+ "dataDate": "2026-11-25",
+ "window": [
+  "2026-11-16",
+  "2026-11-17",
+  "2026-11-18",
+  "2026-11-19",
+  "2026-11-20",
+  "2026-11-21",
+  "2026-11-22",
+  "2026-11-23",
+  "2026-11-24",
+  "2026-11-25"
+ ],
+ "expansionDays": [
+  "2026-11-21"
+ ],
+ "byLine": {
+  "nongame": [
+   {
+    "id": "6826478625",
+    "name": "Pocket Mac Lab",
+    "developer": "Declann Tan",
+    "category": "Productivity",
+    "price": 5.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 12,
+    "spreadNcc": 14,
+    "releaseDays": 24,
+    "releaseDate": "2026-11-01",
+    "chartFirst": "2026-11-04",
+    "chartDays": 22,
+    "streakDays": 22,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "sa": 26,
+      "cm": 47,
+      "th": 35,
+      "it": 96,
+      "mn": 18,
+      "eg": 11,
+      "ng": 24,
+      "es": 31,
+      "id": 29,
+      "in": 54,
+      "ca": 55,
+      "my": 56,
+      "za": 74,
+      "au": 96
+     }
+    },
+    "verify": {
+     "liveNcc": 12,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "eg",
+        "ph"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 31.76,
+       "rawRank": 27
+      },
+      "2026-11-17": {
+       "ccs": [
+        "eg",
+        "in",
+        "ph",
+        "th"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 62.35,
+       "rawRank": 53
+      },
+      "2026-11-18": {
+       "ccs": [
+        "eg",
+        "th"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 95.29,
+       "rawRank": 81
+      },
+      "2026-11-19": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 91.76,
+       "rawRank": 78
+      },
+      "2026-11-20": {
+       "ccs": [
+        "id"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 44.71,
+       "rawRank": 38
+      },
+      "2026-11-21": {
+       "ccs": [
+        "cm",
+        "id",
+        "sa"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 51.76,
+       "rawRank": 44
+      },
+      "2026-11-22": {
+       "ccs": [
+        "cm",
+        "it",
+        "sa",
+        "th"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 30.59,
+       "rawRank": 26
+      },
+      "2026-11-23": {
+       "ccs": [
+        "cm",
+        "id"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 56.47,
+       "rawRank": 48
+      },
+      "2026-11-24": {
+       "ccs": [
+        "cm",
+        "eg",
+        "es",
+        "id",
+        "in",
+        "mn",
+        "ng",
+        "sa",
+        "th"
+       ],
+       "segs": 9,
+       "present": true,
+       "wRank": 21.18,
+       "rawRank": 18
+      },
+      "2026-11-25": {
+       "ccs": [
+        "au",
+        "ca",
+        "cm",
+        "eg",
+        "es",
+        "id",
+        "in",
+        "mn",
+        "my",
+        "ng",
+        "th",
+        "za"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 12.94,
+       "rawRank": 11
+      }
+     },
+     "postExpansionAddedCcs": 14
+    }
+   },
+   {
+    "id": "6828383349",
+    "name": "DuoFridge",
+    "developer": "Bigear Company Co., Ltd.",
+    "category": "Lifestyle",
+    "price": 1.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 4,
+    "spreadNcc": 5,
+    "releaseDays": 17,
+    "releaseDate": "2026-11-08",
+    "chartFirst": "2026-11-11",
+    "chartDays": 15,
+    "streakDays": 5,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "tw": 3,
+      "my": 16,
+      "cn": 28,
+      "ca": 71,
+      "kr": 85
+     }
+    },
+    "verify": {
+     "liveNcc": 4,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "cn"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 71.76,
+       "rawRank": 61
+      },
+      "2026-11-17": {
+       "ccs": [
+        "cn"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 97.65,
+       "rawRank": 83
+      },
+      "2026-11-18": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-19": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-20": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-21": {
+       "ccs": [
+        "cn",
+        "my",
+        "tw"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 91.76,
+       "rawRank": 78
+      },
+      "2026-11-22": {
+       "ccs": [
+        "cn"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 116.47,
+       "rawRank": 99
+      },
+      "2026-11-23": {
+       "ccs": [
+        "tw"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 82.35,
+       "rawRank": 70
+      },
+      "2026-11-24": {
+       "ccs": [
+        "ca",
+        "cn",
+        "my",
+        "tw"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 3.53,
+       "rawRank": 3
+      },
+      "2026-11-25": {
+       "ccs": [
+        "cn",
+        "kr",
+        "my",
+        "tw"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      }
+     },
+     "postExpansionAddedCcs": 5
+    }
+   },
+   {
+    "id": "6805318319",
+    "name": "ROLLIE'S: 35mm Film Camera",
+    "developer": "마야크루",
+    "category": "Photo & Video",
+    "price": 3.0,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 16,
+    "spreadNcc": 16,
+    "releaseDays": 76,
+    "releaseDate": "2026-09-10",
+    "chartFirst": "2026-10-09",
+    "chartDays": 48,
+    "streakDays": 33,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "id": 2,
+      "th": 2,
+      "vn": 2,
+      "kr": 5,
+      "in": 6,
+      "br": 7,
+      "it": 12,
+      "tr": 13,
+      "fr": 19,
+      "ca": 20,
+      "es": 26,
+      "au": 38,
+      "us": 43,
+      "de": 65,
+      "gb": 74,
+      "jp": 91
+     }
+    },
+    "verify": {
+     "liveNcc": 16,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "br",
+        "id",
+        "in",
+        "jp",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-17": {
+       "ccs": [
+        "br",
+        "id",
+        "in",
+        "jp",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-18": {
+       "ccs": [
+        "br",
+        "id",
+        "in",
+        "jp",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-19": {
+       "ccs": [
+        "br",
+        "id",
+        "in",
+        "jp",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-20": {
+       "ccs": [
+        "br",
+        "id",
+        "in",
+        "jp",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-21": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "gb",
+        "id",
+        "in",
+        "jp",
+        "kr",
+        "my",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "gb",
+        "id",
+        "in",
+        "jp",
+        "kr",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-23": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "gb",
+        "id",
+        "in",
+        "jp",
+        "kr",
+        "my",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 3.53,
+       "rawRank": 3
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "gb",
+        "id",
+        "in",
+        "jp",
+        "kr",
+        "th",
+        "us",
+        "vn"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 3.53,
+       "rawRank": 3
+      },
+      "2026-11-25": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "de",
+        "es",
+        "fr",
+        "gb",
+        "id",
+        "in",
+        "it",
+        "jp",
+        "kr",
+        "th",
+        "tr",
+        "us",
+        "vn"
+       ],
+       "segs": 16,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      }
+     },
+     "postExpansionAddedCcs": 6
+    }
+   },
+   {
+    "id": "6447090616",
+    "name": "Whisper Notes - Speech to Text",
+    "developer": "SmashMelon LLC",
+    "category": "Productivity",
+    "price": 7.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 20,
+    "spreadNcc": 25,
+    "releaseDays": 1331,
+    "releaseDate": "2023-04-04",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 88,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "lk": 12,
+      "sn": 17,
+      "de": 16,
+      "pl": 16,
+      "fr": 27,
+      "cm": 32,
+      "es": 35,
+      "kz": 33,
+      "za": 38,
+      "ua": 40,
+      "mn": 54,
+      "it": 22,
+      "in": 74,
+      "my": 76,
+      "ca": 83,
+      "tz": 6,
+      "uz": 35,
+      "ru": 73,
+      "id": 84,
+      "vn": 48,
+      "sa": 23,
+      "br": 61,
+      "ar": 73,
+      "mx": 76,
+      "co": 84
+     }
+    },
+    "verify": {
+     "liveNcc": 20,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "br",
+        "de",
+        "pk"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 32.94,
+       "rawRank": 28
+      },
+      "2026-11-17": {
+       "ccs": [
+        "br",
+        "de",
+        "id",
+        "pk",
+        "vn"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 21.18,
+       "rawRank": 18
+      },
+      "2026-11-18": {
+       "ccs": [
+        "br",
+        "de",
+        "id",
+        "pk",
+        "vn"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 22.35,
+       "rawRank": 19
+      },
+      "2026-11-19": {
+       "ccs": [
+        "br",
+        "de",
+        "in",
+        "pk",
+        "vn"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 21.18,
+       "rawRank": 18
+      },
+      "2026-11-20": {
+       "ccs": [
+        "br",
+        "de",
+        "ru",
+        "th",
+        "vn"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 20.0,
+       "rawRank": 17
+      },
+      "2026-11-21": {
+       "ccs": [
+        "br",
+        "ca",
+        "cm",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "mn",
+        "ph",
+        "pl",
+        "sn",
+        "ua",
+        "za"
+       ],
+       "segs": 13,
+       "present": true,
+       "wRank": 12.94,
+       "rawRank": 11
+      },
+      "2026-11-22": {
+       "ccs": [
+        "ca",
+        "cm",
+        "de",
+        "es",
+        "fr",
+        "in",
+        "it",
+        "kz",
+        "lk",
+        "mn",
+        "my",
+        "pl",
+        "sn",
+        "ua",
+        "za"
+       ],
+       "segs": 15,
+       "present": true,
+       "wRank": 14.12,
+       "rawRank": 12
+      },
+      "2026-11-23": {
+       "ccs": [
+        "cm",
+        "de",
+        "es",
+        "fr",
+        "id",
+        "it",
+        "kz",
+        "lk",
+        "mn",
+        "pl",
+        "ru",
+        "sn",
+        "tz",
+        "uz"
+       ],
+       "segs": 14,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      },
+      "2026-11-24": {
+       "ccs": [
+        "cm",
+        "de",
+        "fr",
+        "it",
+        "kz",
+        "lk",
+        "my",
+        "pl",
+        "sa",
+        "tz",
+        "ua",
+        "uz",
+        "vn"
+       ],
+       "segs": 13,
+       "present": true,
+       "wRank": 14.12,
+       "rawRank": 12
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "br",
+        "cm",
+        "co",
+        "de",
+        "es",
+        "fr",
+        "id",
+        "in",
+        "it",
+        "lk",
+        "mx",
+        "pl",
+        "ru",
+        "sa",
+        "tz",
+        "ua",
+        "uz",
+        "vn",
+        "za"
+       ],
+       "segs": 20,
+       "present": true,
+       "wRank": 18.82,
+       "rawRank": 16
+      }
+     },
+     "postExpansionAddedCcs": 21
+    }
+   },
+   {
+    "id": "6763737180",
+    "name": "YoungPhoto - Aesthetic Camera",
+    "developer": "Seungyun Kim",
+    "category": "Photo & Video",
+    "price": 1.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 17,
+    "spreadNcc": 18,
+    "releaseDays": 152,
+    "releaseDate": "2026-06-26",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 90,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "tw": 4,
+      "th": 7,
+      "ph": 9,
+      "id": 10,
+      "kr": 11,
+      "vn": 13,
+      "mm": 14,
+      "my": 13,
+      "np": 44,
+      "sa": 50,
+      "in": 82,
+      "mn": 21,
+      "iq": 22,
+      "pe": 27,
+      "ci": 8,
+      "eg": 26,
+      "uz": 61,
+      "kz": 98
+     }
+    },
+    "verify": {
+     "liveNcc": 17,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "id",
+        "ph",
+        "pk",
+        "th",
+        "vn"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 16.47,
+       "rawRank": 14
+      },
+      "2026-11-17": {
+       "ccs": [
+        "br",
+        "id",
+        "in",
+        "mx",
+        "ph",
+        "pk",
+        "th",
+        "vn"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 17.65,
+       "rawRank": 15
+      },
+      "2026-11-18": {
+       "ccs": [
+        "id",
+        "in",
+        "ph",
+        "pk",
+        "th",
+        "vn"
+       ],
+       "segs": 6,
+       "present": true,
+       "wRank": 8.24,
+       "rawRank": 7
+      },
+      "2026-11-19": {
+       "ccs": [
+        "id",
+        "ph",
+        "th",
+        "vn"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 14.12,
+       "rawRank": 12
+      },
+      "2026-11-20": {
+       "ccs": [
+        "id",
+        "in",
+        "ph",
+        "th",
+        "vn"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 10.59,
+       "rawRank": 9
+      },
+      "2026-11-21": {
+       "ccs": [
+        "co",
+        "id",
+        "it",
+        "kr",
+        "mm",
+        "my",
+        "np",
+        "ph",
+        "th",
+        "tw",
+        "vn"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      },
+      "2026-11-22": {
+       "ccs": [
+        "id",
+        "in",
+        "kr",
+        "mm",
+        "my",
+        "np",
+        "ph",
+        "sa",
+        "th",
+        "tw",
+        "vn"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      },
+      "2026-11-23": {
+       "ccs": [
+        "id",
+        "iq",
+        "kr",
+        "mm",
+        "mn",
+        "my",
+        "np",
+        "pe",
+        "ph",
+        "sa",
+        "th",
+        "tw",
+        "vn"
+       ],
+       "segs": 13,
+       "present": true,
+       "wRank": 4.71,
+       "rawRank": 4
+      },
+      "2026-11-24": {
+       "ccs": [
+        "id",
+        "in",
+        "iq",
+        "kr",
+        "mm",
+        "mn",
+        "my",
+        "np",
+        "pe",
+        "ph",
+        "sa",
+        "th",
+        "tw",
+        "vn"
+       ],
+       "segs": 14,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ci",
+        "eg",
+        "id",
+        "in",
+        "iq",
+        "kr",
+        "kz",
+        "mm",
+        "mn",
+        "my",
+        "np",
+        "pe",
+        "ph",
+        "th",
+        "tw",
+        "uz",
+        "vn"
+       ],
+       "segs": 17,
+       "present": true,
+       "wRank": 9.41,
+       "rawRank": 8
+      }
+     },
+     "postExpansionAddedCcs": 10
+    }
+   },
+   {
+    "id": "6449003064",
+    "name": "Goblin Tools",
+    "developer": "Skyhook",
+    "category": "Productivity",
+    "price": 1.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 12,
+    "spreadNcc": 15,
+    "releaseDays": 1274,
+    "releaseDate": "2023-05-31",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 77,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "pk": 28,
+      "us": 36,
+      "de": 47,
+      "gb": 27,
+      "in": 42,
+      "au": 27,
+      "ca": 17,
+      "za": 47,
+      "fr": 74,
+      "gh": 7,
+      "br": 55,
+      "es": 57,
+      "pl": 59,
+      "sa": 78,
+      "my": 85
+     }
+    },
+    "verify": {
+     "liveNcc": 12,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "in",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 48.24,
+       "rawRank": 41
+      },
+      "2026-11-17": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 63.53,
+       "rawRank": 54
+      },
+      "2026-11-18": {
+       "ccs": [
+        "de",
+        "gb",
+        "in",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 34.12,
+       "rawRank": 29
+      },
+      "2026-11-19": {
+       "ccs": [
+        "br",
+        "de",
+        "gb",
+        "in",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 52.94,
+       "rawRank": 45
+      },
+      "2026-11-20": {
+       "ccs": [
+        "de",
+        "gb",
+        "in",
+        "pk",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 32.94,
+       "rawRank": 28
+      },
+      "2026-11-21": {
+       "ccs": [
+        "au",
+        "ca",
+        "de",
+        "gb",
+        "pk",
+        "pl",
+        "us"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 31.76,
+       "rawRank": 27
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "ca",
+        "de",
+        "fr",
+        "gb",
+        "pk",
+        "us",
+        "za"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 43.53,
+       "rawRank": 37
+      },
+      "2026-11-23": {
+       "ccs": [
+        "au",
+        "ca",
+        "de",
+        "fr",
+        "gb",
+        "in",
+        "pk",
+        "us"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "gb",
+        "gh",
+        "in",
+        "us"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 8.24,
+       "rawRank": 7
+      },
+      "2026-11-25": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "de",
+        "es",
+        "gb",
+        "gh",
+        "in",
+        "my",
+        "pl",
+        "sa",
+        "us"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 17.65,
+       "rawRank": 15
+      }
+     },
+     "postExpansionAddedCcs": 10
+    }
+   },
+   {
+    "id": "6822194774",
+    "name": "TypeDraw",
+    "developer": "Trautmann & Dorre GbR Shaped Agency",
+    "category": "Productivity",
+    "price": 4.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 21,
+    "spreadNcc": 29,
+    "releaseDays": 36,
+    "releaseDate": "2026-10-20",
+    "chartFirst": "2026-10-22",
+    "chartDays": 35,
+    "streakDays": 35,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "mz": 6,
+      "iq": 7,
+      "ci": 8,
+      "sa": 8,
+      "de": 26,
+      "us": 28,
+      "es": 31,
+      "au": 35,
+      "mx": 42,
+      "ph": 42,
+      "it": 29,
+      "gb": 49,
+      "tw": 43,
+      "in": 48,
+      "ca": 57,
+      "id": 64,
+      "kr": 60,
+      "jp": 81,
+      "mg": 85,
+      "eg": 10,
+      "my": 17,
+      "fr": 35,
+      "th": 52,
+      "pk": 14,
+      "lk": 19,
+      "pl": 87,
+      "mn": 16,
+      "ar": 69,
+      "cn": 78
+     }
+    },
+    "verify": {
+     "liveNcc": 21,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "cd",
+        "de",
+        "eg",
+        "in",
+        "jp",
+        "mx",
+        "ng",
+        "ph",
+        "pk",
+        "th",
+        "us"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 14.12,
+       "rawRank": 12
+      },
+      "2026-11-17": {
+       "ccs": [
+        "br",
+        "cd",
+        "de",
+        "eg",
+        "id",
+        "in",
+        "jp",
+        "mx",
+        "ng",
+        "ph",
+        "pk",
+        "th",
+        "us"
+       ],
+       "segs": 13,
+       "present": true,
+       "wRank": 16.47,
+       "rawRank": 14
+      },
+      "2026-11-18": {
+       "ccs": [
+        "br",
+        "cd",
+        "de",
+        "eg",
+        "id",
+        "in",
+        "mx",
+        "ng",
+        "ph",
+        "pk",
+        "th",
+        "us"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-19": {
+       "ccs": [
+        "br",
+        "cd",
+        "de",
+        "id",
+        "in",
+        "jp",
+        "ng",
+        "ph",
+        "pk",
+        "th",
+        "us"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-20": {
+       "ccs": [
+        "br",
+        "cd",
+        "de",
+        "eg",
+        "id",
+        "in",
+        "mx",
+        "ng",
+        "ph",
+        "pk",
+        "us"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 24.71,
+       "rawRank": 21
+      },
+      "2026-11-21": {
+       "ccs": [
+        "ar",
+        "au",
+        "ca",
+        "ci",
+        "de",
+        "eg",
+        "gb",
+        "id",
+        "in",
+        "it",
+        "jp",
+        "mg",
+        "my",
+        "mz",
+        "ph",
+        "sa",
+        "tw",
+        "us"
+       ],
+       "segs": 18,
+       "present": true,
+       "wRank": 3.53,
+       "rawRank": 3
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "ca",
+        "ci",
+        "de",
+        "eg",
+        "es",
+        "gb",
+        "id",
+        "in",
+        "iq",
+        "it",
+        "jp",
+        "kr",
+        "mg",
+        "mx",
+        "mz",
+        "ph",
+        "sa",
+        "tw",
+        "us"
+       ],
+       "segs": 20,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      },
+      "2026-11-23": {
+       "ccs": [
+        "au",
+        "ca",
+        "ci",
+        "de",
+        "fr",
+        "gb",
+        "id",
+        "in",
+        "iq",
+        "it",
+        "jp",
+        "kr",
+        "my",
+        "mz",
+        "ph",
+        "sa",
+        "th",
+        "tw",
+        "us"
+       ],
+       "segs": 19,
+       "present": true,
+       "wRank": 9.41,
+       "rawRank": 8
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "ca",
+        "ci",
+        "de",
+        "eg",
+        "es",
+        "fr",
+        "gb",
+        "id",
+        "iq",
+        "it",
+        "kr",
+        "lk",
+        "my",
+        "mz",
+        "ph",
+        "pk",
+        "pl",
+        "sa",
+        "th",
+        "tw",
+        "us"
+       ],
+       "segs": 22,
+       "present": true,
+       "wRank": 10.59,
+       "rawRank": 9
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "ca",
+        "ci",
+        "cn",
+        "de",
+        "eg",
+        "fr",
+        "gb",
+        "in",
+        "iq",
+        "it",
+        "kr",
+        "lk",
+        "mn",
+        "my",
+        "mz",
+        "ph",
+        "pk",
+        "sa",
+        "tw",
+        "us"
+       ],
+       "segs": 21,
+       "present": true,
+       "wRank": 11.76,
+       "rawRank": 10
+      }
+     },
+     "postExpansionAddedCcs": 16
+    }
+   },
+   {
+    "id": "6766740987",
+    "name": "Control Remoto TV por Wi-Fi",
+    "developer": "春城 贾",
+    "category": "Utilities",
+    "price": 9.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 14,
+    "spreadNcc": 18,
+    "releaseDays": 201,
+    "releaseDate": "2026-05-08",
+    "chartFirst": "2026-10-23",
+    "chartDays": 34,
+    "streakDays": 4,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "mx": 64,
+      "br": 18,
+      "kz": 25,
+      "in": 44,
+      "iq": 12,
+      "za": 16,
+      "gh": 24,
+      "sa": 25,
+      "mn": 26,
+      "pe": 17,
+      "fr": 46,
+      "uz": 51,
+      "de": 45,
+      "vn": 49,
+      "eg": 50,
+      "co": 33,
+      "ph": 60,
+      "es": 43
+     }
+    },
+    "verify": {
+     "liveNcc": 14,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-17": {
+       "ccs": [
+        "mx"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 114.12,
+       "rawRank": 97
+      },
+      "2026-11-18": {
+       "ccs": [
+        "br"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 96.47,
+       "rawRank": 82
+      },
+      "2026-11-19": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-20": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-21": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-22": {
+       "ccs": [
+        "br",
+        "in",
+        "kz"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 23.53,
+       "rawRank": 20
+      },
+      "2026-11-23": {
+       "ccs": [
+        "br",
+        "co",
+        "de",
+        "eg",
+        "fr",
+        "gh",
+        "in",
+        "iq",
+        "kz",
+        "mn",
+        "pe",
+        "sa",
+        "uz",
+        "vn",
+        "za"
+       ],
+       "segs": 15,
+       "present": true,
+       "wRank": 14.12,
+       "rawRank": 12
+      },
+      "2026-11-24": {
+       "ccs": [
+        "br",
+        "de",
+        "fr",
+        "gh",
+        "in",
+        "iq",
+        "kz",
+        "mn",
+        "mx",
+        "pe",
+        "ph",
+        "sa",
+        "uz",
+        "vn",
+        "za"
+       ],
+       "segs": 15,
+       "present": true,
+       "wRank": 20.0,
+       "rawRank": 17
+      },
+      "2026-11-25": {
+       "ccs": [
+        "br",
+        "co",
+        "de",
+        "eg",
+        "es",
+        "fr",
+        "gh",
+        "in",
+        "iq",
+        "kz",
+        "mn",
+        "pe",
+        "vn",
+        "za"
+       ],
+       "segs": 14,
+       "present": true,
+       "wRank": 22.35,
+       "rawRank": 19
+      }
+     },
+     "postExpansionAddedCcs": 20
+    }
+   },
+   {
+    "id": "497716362",
+    "name": "TonalEnergy Tuner & Metronome",
+    "developer": "TonalEnergy, Inc",
+    "category": "Music",
+    "price": 6.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 8,
+    "spreadNcc": 10,
+    "releaseDays": 5394,
+    "releaseDate": "2012-02-17",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 90,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "us": 26,
+      "pk": 30,
+      "de": 59,
+      "it": 33,
+      "ke": 8,
+      "fr": 37,
+      "ca": 47,
+      "au": 63,
+      "th": 68,
+      "es": 72
+     }
+    },
+    "verify": {
+     "liveNcc": 8,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "de",
+        "pk",
+        "us"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 30.59,
+       "rawRank": 26
+      },
+      "2026-11-17": {
+       "ccs": [
+        "de",
+        "pk",
+        "th",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-18": {
+       "ccs": [
+        "pk",
+        "th",
+        "us"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 23.53,
+       "rawRank": 20
+      },
+      "2026-11-19": {
+       "ccs": [
+        "de",
+        "pk",
+        "th",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 20.0,
+       "rawRank": 17
+      },
+      "2026-11-20": {
+       "ccs": [
+        "de",
+        "th",
+        "us"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 23.53,
+       "rawRank": 20
+      },
+      "2026-11-21": {
+       "ccs": [
+        "au",
+        "ca",
+        "co",
+        "de",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 24.71,
+       "rawRank": 21
+      },
+      "2026-11-22": {
+       "ccs": [
+        "de",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-23": {
+       "ccs": [
+        "de",
+        "it",
+        "us"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 32.94,
+       "rawRank": 28
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "ca",
+        "co",
+        "de",
+        "it",
+        "us"
+       ],
+       "segs": 6,
+       "present": true,
+       "wRank": 30.59,
+       "rawRank": 26
+      },
+      "2026-11-25": {
+       "ccs": [
+        "au",
+        "ca",
+        "de",
+        "es",
+        "fr",
+        "ke",
+        "th",
+        "us"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 9.41,
+       "rawRank": 8
+      }
+     },
+     "postExpansionAddedCcs": 8
+    }
+   },
+   {
+    "id": "6800616114",
+    "name": "play_music_theory",
+    "developer": "TALA RAE SCHLOSSBERG",
+    "category": "Music",
+    "price": 1.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 7,
+    "spreadNcc": 14,
+    "releaseDays": 98,
+    "releaseDate": "2026-08-19",
+    "chartFirst": "2026-09-02",
+    "chartDays": 85,
+    "streakDays": 84,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "es": 44,
+      "au": 45,
+      "us": 41,
+      "tw": 57,
+      "gb": 64,
+      "fr": 62,
+      "ca": 52,
+      "za": 47,
+      "ug": 3,
+      "ph": 59,
+      "co": 64,
+      "mx": 71,
+      "it": 48,
+      "de": 88
+     }
+    },
+    "verify": {
+     "liveNcc": 7,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "id",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 72.94,
+       "rawRank": 62
+      },
+      "2026-11-17": {
+       "ccs": [
+        "id",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 76.47,
+       "rawRank": 65
+      },
+      "2026-11-18": {
+       "ccs": [
+        "mx",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 63.53,
+       "rawRank": 54
+      },
+      "2026-11-19": {
+       "ccs": [
+        "ph",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 52.94,
+       "rawRank": 45
+      },
+      "2026-11-20": {
+       "ccs": [
+        "us"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 60.0,
+       "rawRank": 51
+      },
+      "2026-11-21": {
+       "ccs": [
+        "au",
+        "es",
+        "gb",
+        "sa",
+        "tw",
+        "us"
+       ],
+       "segs": 6,
+       "present": true,
+       "wRank": 55.29,
+       "rawRank": 47
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "ca",
+        "es",
+        "fr",
+        "gb",
+        "tw",
+        "us"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 51.76,
+       "rawRank": 44
+      },
+      "2026-11-23": {
+       "ccs": [
+        "au",
+        "ca",
+        "es",
+        "fr",
+        "gb",
+        "tw",
+        "us",
+        "za"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 55.29,
+       "rawRank": 47
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "ca",
+        "co",
+        "fr",
+        "gb",
+        "mx",
+        "ph",
+        "ug",
+        "us"
+       ],
+       "segs": 9,
+       "present": true,
+       "wRank": 3.53,
+       "rawRank": 3
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ca",
+        "de",
+        "gb",
+        "it",
+        "ph",
+        "ug",
+        "us"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      }
+     },
+     "postExpansionAddedCcs": 9
+    }
+   },
+   {
+    "id": "1581140954",
+    "name": "Noir - Dark Mode for Safari",
+    "developer": "Jeffrey Kuiken",
+    "category": "Utilities",
+    "price": 2.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 10,
+    "spreadNcc": 17,
+    "releaseDays": 1892,
+    "releaseDate": "2021-09-20",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 88,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "sa": 31,
+      "rw": 46,
+      "ng": 63,
+      "ph": 69,
+      "cd": 70,
+      "np": 72,
+      "zm": 76,
+      "bw": 79,
+      "us": 80,
+      "td": 86,
+      "cm": 92,
+      "es": 98,
+      "gh": 6,
+      "ca": 76,
+      "lk": 18,
+      "kz": 85,
+      "tz": 11
+     }
+    },
+    "verify": {
+     "liveNcc": 10,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "br",
+        "cd",
+        "ng",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 62.35,
+       "rawRank": 53
+      },
+      "2026-11-17": {
+       "ccs": [
+        "cd",
+        "ng",
+        "us"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 88.24,
+       "rawRank": 75
+      },
+      "2026-11-18": {
+       "ccs": [
+        "cd",
+        "ng",
+        "ph",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 85.88,
+       "rawRank": 73
+      },
+      "2026-11-19": {
+       "ccs": [
+        "cd"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 90.59,
+       "rawRank": 77
+      },
+      "2026-11-20": {
+       "ccs": [
+        "br",
+        "cd",
+        "eg",
+        "ng",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 18.82,
+       "rawRank": 16
+      },
+      "2026-11-21": {
+       "ccs": [
+        "bw",
+        "cd",
+        "cm",
+        "eg",
+        "es",
+        "kz",
+        "ng",
+        "np",
+        "rw",
+        "td",
+        "zm"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 52.94,
+       "rawRank": 45
+      },
+      "2026-11-22": {
+       "ccs": [
+        "bw",
+        "cd",
+        "cm",
+        "es",
+        "ng",
+        "np",
+        "ph",
+        "rw",
+        "sa",
+        "td",
+        "us",
+        "zm"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 36.47,
+       "rawRank": 31
+      },
+      "2026-11-23": {
+       "ccs": [
+        "bw",
+        "ca",
+        "cd",
+        "cm",
+        "gh",
+        "ng",
+        "np",
+        "ph",
+        "rw",
+        "td",
+        "us",
+        "zm"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      },
+      "2026-11-24": {
+       "ccs": [
+        "cd",
+        "cm",
+        "gh",
+        "kz",
+        "lk",
+        "np",
+        "rw",
+        "td",
+        "us",
+        "zm"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 15.29,
+       "rawRank": 13
+      },
+      "2026-11-25": {
+       "ccs": [
+        "cd",
+        "cm",
+        "gh",
+        "lk",
+        "np",
+        "rw",
+        "td",
+        "tz",
+        "us",
+        "zm"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 12.94,
+       "rawRank": 11
+      }
+     },
+     "postExpansionAddedCcs": 8
+    }
+   },
+   {
+    "id": "1661419573",
+    "name": "atvTools",
+    "developer": "Oleksandr Hamlii",
+    "category": "Utilities",
+    "price": 0.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 10,
+    "spreadNcc": 17,
+    "releaseDays": 1417,
+    "releaseDate": "2023-01-08",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 90,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "br": 22,
+      "th": 18,
+      "es": 37,
+      "cn": 41,
+      "fr": 60,
+      "ua": 50,
+      "it": 77,
+      "ca": 87,
+      "iq": 11,
+      "sa": 42,
+      "co": 46,
+      "in": 73,
+      "ma": 28,
+      "vn": 20,
+      "uz": 30,
+      "id": 73,
+      "my": 84
+     }
+    },
+    "verify": {
+     "liveNcc": 10,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "br",
+        "cn",
+        "th",
+        "tr"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-17": {
+       "ccs": [
+        "br",
+        "cn",
+        "th"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 24.71,
+       "rawRank": 21
+      },
+      "2026-11-18": {
+       "ccs": [
+        "br",
+        "cn",
+        "th"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-19": {
+       "ccs": [
+        "br",
+        "cn",
+        "th",
+        "vn"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 22.35,
+       "rawRank": 19
+      },
+      "2026-11-20": {
+       "ccs": [
+        "br",
+        "cn",
+        "th",
+        "vn"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 22.35,
+       "rawRank": 19
+      },
+      "2026-11-21": {
+       "ccs": [
+        "br",
+        "cn",
+        "co",
+        "mx",
+        "sa",
+        "th",
+        "vn"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 24.71,
+       "rawRank": 21
+      },
+      "2026-11-22": {
+       "ccs": [
+        "br",
+        "ca",
+        "cn",
+        "es",
+        "fr",
+        "it",
+        "th",
+        "ua"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-23": {
+       "ccs": [
+        "br",
+        "cn",
+        "co",
+        "es",
+        "fr",
+        "in",
+        "iq",
+        "sa",
+        "th",
+        "ua"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 12.94,
+       "rawRank": 11
+      },
+      "2026-11-24": {
+       "ccs": [
+        "br",
+        "cn",
+        "co",
+        "in",
+        "iq",
+        "ma",
+        "sa",
+        "th",
+        "ua",
+        "vn"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 21.18,
+       "rawRank": 18
+      },
+      "2026-11-25": {
+       "ccs": [
+        "br",
+        "cn",
+        "id",
+        "iq",
+        "ma",
+        "my",
+        "sa",
+        "th",
+        "uz",
+        "vn"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 23.53,
+       "rawRank": 20
+      }
+     },
+     "postExpansionAddedCcs": 14
+    }
+   },
+   {
+    "id": "1449584007",
+    "name": "Koala Sampler • Beat Maker",
+    "developer": "Mazbox Limited",
+    "category": "Music",
+    "price": 4.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 11,
+    "spreadNcc": 17,
+    "releaseDays": 2826,
+    "releaseDate": "2019-02-28",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 90,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "it": 42,
+      "gb": 36,
+      "de": 55,
+      "pl": 61,
+      "au": 44,
+      "us": 77,
+      "br": 50,
+      "uz": 46,
+      "ar": 47,
+      "es": 65,
+      "th": 82,
+      "mx": 63,
+      "ca": 69,
+      "tw": 84,
+      "fr": 51,
+      "co": 57,
+      "jp": 76
+     }
+    },
+    "verify": {
+     "liveNcc": 11,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "de",
+        "gb",
+        "in",
+        "jp",
+        "mx",
+        "th",
+        "us"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 69.41,
+       "rawRank": 59
+      },
+      "2026-11-17": {
+       "ccs": [
+        "br",
+        "gb",
+        "th",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 70.59,
+       "rawRank": 60
+      },
+      "2026-11-18": {
+       "ccs": [
+        "de",
+        "gb",
+        "th",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 70.59,
+       "rawRank": 60
+      },
+      "2026-11-19": {
+       "ccs": [
+        "gb",
+        "jp",
+        "mx",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 70.59,
+       "rawRank": 60
+      },
+      "2026-11-20": {
+       "ccs": [
+        "de",
+        "gb",
+        "jp",
+        "mx",
+        "th"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 58.82,
+       "rawRank": 50
+      },
+      "2026-11-21": {
+       "ccs": [
+        "ca",
+        "co",
+        "de",
+        "es",
+        "gb",
+        "id",
+        "mx",
+        "pl",
+        "th",
+        "us"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 70.59,
+       "rawRank": 60
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "br",
+        "de",
+        "gb",
+        "it",
+        "pl",
+        "us"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-23": {
+       "ccs": [
+        "ar",
+        "au",
+        "br",
+        "de",
+        "es",
+        "gb",
+        "it",
+        "mx",
+        "pl",
+        "th",
+        "us",
+        "uz"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 42.35,
+       "rawRank": 36
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "de",
+        "es",
+        "gb",
+        "it",
+        "th",
+        "tw",
+        "us",
+        "uz"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 70.59,
+       "rawRank": 60
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "ca",
+        "co",
+        "de",
+        "es",
+        "fr",
+        "gb",
+        "it",
+        "jp",
+        "mx",
+        "us"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      }
+     },
+     "postExpansionAddedCcs": 15
+    }
+   },
+   {
+    "id": "6756866511",
+    "name": "IIWII: Film Simulation Camera",
+    "developer": "Joshua Johannes Hoffmann",
+    "category": "Photo & Video",
+    "price": 1.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 9,
+    "spreadNcc": 12,
+    "releaseDays": 322,
+    "releaseDate": "2026-01-07",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 25,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "ph": 4,
+      "id": 25,
+      "tr": 49,
+      "mm": 55,
+      "my": 30,
+      "mx": 43,
+      "sa": 75,
+      "au": 87,
+      "br": 72,
+      "in": 83,
+      "it": 90,
+      "ar": 94
+     }
+    },
+    "verify": {
+     "liveNcc": 9,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "id",
+        "ph",
+        "tr"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 29.41,
+       "rawRank": 25
+      },
+      "2026-11-17": {
+       "ccs": [
+        "ph",
+        "tr"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 48.24,
+       "rawRank": 41
+      },
+      "2026-11-18": {
+       "ccs": [
+        "id",
+        "ph",
+        "tr"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-19": {
+       "ccs": [
+        "tr"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 92.94,
+       "rawRank": 79
+      },
+      "2026-11-20": {
+       "ccs": [
+        "tr"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 63.53,
+       "rawRank": 54
+      },
+      "2026-11-21": {
+       "ccs": [
+        "mm",
+        "tr"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 54.12,
+       "rawRank": 46
+      },
+      "2026-11-22": {
+       "ccs": [
+        "mm",
+        "tr"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 57.65,
+       "rawRank": 49
+      },
+      "2026-11-23": {
+       "ccs": [
+        "au",
+        "id",
+        "mm",
+        "mx",
+        "my",
+        "ph",
+        "sa",
+        "tr"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 4.71,
+       "rawRank": 4
+      },
+      "2026-11-24": {
+       "ccs": [
+        "br",
+        "id",
+        "mm",
+        "mx",
+        "my",
+        "ph",
+        "tr"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "id",
+        "in",
+        "it",
+        "mm",
+        "mx",
+        "my",
+        "ph",
+        "tr"
+       ],
+       "segs": 9,
+       "present": true,
+       "wRank": 11.76,
+       "rawRank": 10
+      }
+     },
+     "postExpansionAddedCcs": 10
+    }
+   },
+   {
+    "id": "582584117",
+    "name": "Solocator - GPS Field Camera",
+    "developer": "Civi Corp",
+    "category": "Navigation",
+    "price": 0.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 8,
+    "spreadNcc": 11,
+    "releaseDays": 5098,
+    "releaseDate": "2012-12-09",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 9,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "ci": 5,
+      "ma": 13,
+      "za": 20,
+      "ng": 16,
+      "gb": 24,
+      "ca": 26,
+      "au": 23,
+      "cd": 9,
+      "it": 52,
+      "id": 76,
+      "ar": 86
+     }
+    },
+    "verify": {
+     "liveNcc": 8,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "gb"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 58.82,
+       "rawRank": 50
+      },
+      "2026-11-17": {
+       "ccs": [
+        "gb",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 58.82,
+       "rawRank": 50
+      },
+      "2026-11-18": {
+       "ccs": [
+        "gb",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 58.82,
+       "rawRank": 50
+      },
+      "2026-11-19": {
+       "ccs": [
+        "gb",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 58.82,
+       "rawRank": 50
+      },
+      "2026-11-20": {
+       "ccs": [
+        "gb",
+        "us"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 58.82,
+       "rawRank": 50
+      },
+      "2026-11-21": {
+       "ccs": [
+        "au",
+        "ca",
+        "ci",
+        "gb",
+        "ng",
+        "us"
+       ],
+       "segs": 6,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "ca",
+        "ci",
+        "gb",
+        "ma",
+        "ng",
+        "za"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 8.24,
+       "rawRank": 7
+      },
+      "2026-11-23": {
+       "ccs": [
+        "cd",
+        "ci",
+        "ma",
+        "ng"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 3.53,
+       "rawRank": 3
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "ca",
+        "cd",
+        "ci",
+        "gb",
+        "id",
+        "it",
+        "ma",
+        "ng",
+        "za"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "au",
+        "ca",
+        "cd",
+        "ci",
+        "gb",
+        "ma",
+        "ng"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 12.94,
+       "rawRank": 11
+      }
+     },
+     "postExpansionAddedCcs": 10
+    }
+   },
+   {
+    "id": "963034692",
+    "name": "Streaks",
+    "developer": "Crunchy Bagel",
+    "category": "Health & Fitness",
+    "price": 5.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 18,
+    "spreadNcc": 21,
+    "releaseDays": 4195,
+    "releaseDate": "2015-05-31",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 90,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "mz": 8,
+      "ke": 25,
+      "rw": 42,
+      "za": 44,
+      "pk": 46,
+      "mw": 49,
+      "au": 28,
+      "ug": 64,
+      "pl": 46,
+      "fr": 28,
+      "de": 31,
+      "np": 7,
+      "ca": 22,
+      "us": 63,
+      "gb": 38,
+      "bw": 100,
+      "es": 91,
+      "in": 35,
+      "sa": 31,
+      "it": 68,
+      "br": 90
+     }
+    },
+    "verify": {
+     "liveNcc": 18,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "in",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 28.24,
+       "rawRank": 24
+      },
+      "2026-11-17": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "id",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 54.12,
+       "rawRank": 46
+      },
+      "2026-11-18": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "in",
+        "ng",
+        "us"
+       ],
+       "segs": 6,
+       "present": true,
+       "wRank": 15.29,
+       "rawRank": 13
+      },
+      "2026-11-19": {
+       "ccs": [
+        "de",
+        "gb",
+        "ng",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 40.0,
+       "rawRank": 34
+      },
+      "2026-11-20": {
+       "ccs": [
+        "de",
+        "gb",
+        "in",
+        "ng",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 67.06,
+       "rawRank": 57
+      },
+      "2026-11-21": {
+       "ccs": [
+        "au",
+        "bw",
+        "ca",
+        "de",
+        "fr",
+        "gb",
+        "in",
+        "ke",
+        "mw",
+        "mx",
+        "mz",
+        "np",
+        "pk",
+        "pl",
+        "rw",
+        "tz",
+        "ug",
+        "us"
+       ],
+       "segs": 18,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "bw",
+        "ca",
+        "de",
+        "fr",
+        "gb",
+        "ke",
+        "mw",
+        "mz",
+        "np",
+        "pk",
+        "pl",
+        "rw",
+        "ug",
+        "us",
+        "za"
+       ],
+       "segs": 16,
+       "present": true,
+       "wRank": 9.41,
+       "rawRank": 8
+      },
+      "2026-11-23": {
+       "ccs": [
+        "au",
+        "ca",
+        "de",
+        "fr",
+        "gb",
+        "in",
+        "ke",
+        "mw",
+        "mx",
+        "mz",
+        "np",
+        "pk",
+        "pl",
+        "rw",
+        "th",
+        "ug",
+        "us"
+       ],
+       "segs": 18,
+       "present": true,
+       "wRank": 4.71,
+       "rawRank": 4
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "ca",
+        "de",
+        "es",
+        "fr",
+        "gb",
+        "in",
+        "ke",
+        "mw",
+        "mz",
+        "np",
+        "pk",
+        "pl",
+        "rw",
+        "ug",
+        "us"
+       ],
+       "segs": 16,
+       "present": true,
+       "wRank": 8.24,
+       "rawRank": 7
+      },
+      "2026-11-25": {
+       "ccs": [
+        "au",
+        "br",
+        "ca",
+        "de",
+        "es",
+        "fr",
+        "gb",
+        "in",
+        "it",
+        "ke",
+        "mw",
+        "mz",
+        "np",
+        "pl",
+        "rw",
+        "sa",
+        "ug",
+        "us"
+       ],
+       "segs": 18,
+       "present": true,
+       "wRank": 11.76,
+       "rawRank": 10
+      }
+     },
+     "postExpansionAddedCcs": 8
+    }
+   },
+   {
+    "id": "1062745479",
+    "name": "HeartWatch: Heart Rate Monitor",
+    "developer": "Tantsissa",
+    "category": "Health & Fitness",
+    "price": 8.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 18,
+    "spreadNcc": 25,
+    "releaseDays": 4005,
+    "releaseDate": "2015-12-07",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 90,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "fr": 38,
+      "iq": 40,
+      "au": 41,
+      "de": 41,
+      "rw": 41,
+      "ne": 46,
+      "bf": 48,
+      "es": 42,
+      "tw": 49,
+      "sn": 57,
+      "mz": 66,
+      "ca": 56,
+      "mw": 85,
+      "mm": 89,
+      "bw": 90,
+      "us": 88,
+      "cd": 97,
+      "ke": 98,
+      "cm": 99,
+      "gh": 100,
+      "lk": 11,
+      "it": 79,
+      "cn": 77,
+      "in": 82,
+      "kz": 95
+     }
+    },
+    "verify": {
+     "liveNcc": 18,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "cn",
+        "de",
+        "eg",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 20.0,
+       "rawRank": 17
+      },
+      "2026-11-17": {
+       "ccs": [
+        "cn",
+        "de",
+        "eg",
+        "in",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 52.94,
+       "rawRank": 45
+      },
+      "2026-11-18": {
+       "ccs": [
+        "cn",
+        "de",
+        "eg",
+        "in",
+        "us"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 63.53,
+       "rawRank": 54
+      },
+      "2026-11-19": {
+       "ccs": [
+        "cn",
+        "de",
+        "us"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 57.65,
+       "rawRank": 49
+      },
+      "2026-11-20": {
+       "ccs": [
+        "br",
+        "cn",
+        "de",
+        "us"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 67.06,
+       "rawRank": 57
+      },
+      "2026-11-21": {
+       "ccs": [
+        "au",
+        "bf",
+        "bw",
+        "ca",
+        "cd",
+        "cm",
+        "cn",
+        "de",
+        "fr",
+        "gh",
+        "iq",
+        "ke",
+        "mm",
+        "mw",
+        "mz",
+        "ne",
+        "rw",
+        "sn",
+        "us"
+       ],
+       "segs": 19,
+       "present": true,
+       "wRank": 34.12,
+       "rawRank": 29
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "bf",
+        "bw",
+        "ca",
+        "cd",
+        "cm",
+        "de",
+        "es",
+        "fr",
+        "gh",
+        "iq",
+        "ke",
+        "mm",
+        "mw",
+        "mz",
+        "ne",
+        "rw",
+        "sn",
+        "tw",
+        "us"
+       ],
+       "segs": 20,
+       "present": true,
+       "wRank": 44.71,
+       "rawRank": 38
+      },
+      "2026-11-23": {
+       "ccs": [
+        "au",
+        "bf",
+        "bw",
+        "ca",
+        "cm",
+        "cn",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ke",
+        "lk",
+        "mm",
+        "mw",
+        "mz",
+        "ne",
+        "rw",
+        "sn",
+        "tw"
+       ],
+       "segs": 19,
+       "present": true,
+       "wRank": 12.94,
+       "rawRank": 11
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "bf",
+        "bw",
+        "de",
+        "ke",
+        "lk",
+        "mm",
+        "mw",
+        "mz",
+        "ne",
+        "rw",
+        "sn",
+        "tw",
+        "us"
+       ],
+       "segs": 14,
+       "present": true,
+       "wRank": 31.76,
+       "rawRank": 27
+      },
+      "2026-11-25": {
+       "ccs": [
+        "au",
+        "bf",
+        "bw",
+        "ca",
+        "cm",
+        "cn",
+        "de",
+        "in",
+        "kz",
+        "lk",
+        "mm",
+        "mw",
+        "mz",
+        "ne",
+        "rw",
+        "sn",
+        "tw",
+        "us"
+       ],
+       "segs": 18,
+       "present": true,
+       "wRank": 48.24,
+       "rawRank": 41
+      }
+     },
+     "postExpansionAddedCcs": 11
+    }
+   },
+   {
+    "id": "1633243177",
+    "name": "Ableton Note",
+    "developer": "Ableton AG",
+    "category": "Music",
+    "price": 6.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 9,
+    "spreadNcc": 12,
+    "releaseDays": 1499,
+    "releaseDate": "2022-10-18",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 14,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "au": 43,
+      "ar": 51,
+      "pl": 63,
+      "de": 66,
+      "fr": 33,
+      "it": 74,
+      "ca": 90,
+      "kr": 76,
+      "co": 50,
+      "gb": 51,
+      "es": 49,
+      "my": 57
+     }
+    },
+    "verify": {
+     "liveNcc": 9,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "de"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 104.71,
+       "rawRank": 89
+      },
+      "2026-11-17": {
+       "ccs": [
+        "de"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 104.71,
+       "rawRank": 89
+      },
+      "2026-11-18": {
+       "ccs": [
+        "de"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 91.76,
+       "rawRank": 78
+      },
+      "2026-11-19": {
+       "ccs": [
+        "de",
+        "eg"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 41.18,
+       "rawRank": 35
+      },
+      "2026-11-20": {
+       "ccs": [
+        "de",
+        "eg"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 20.0,
+       "rawRank": 17
+      },
+      "2026-11-21": {
+       "ccs": [
+        "ar",
+        "au",
+        "de",
+        "eg",
+        "es",
+        "fr",
+        "gb",
+        "it",
+        "us",
+        "vn"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 60.0,
+       "rawRank": 51
+      },
+      "2026-11-22": {
+       "ccs": [
+        "au",
+        "de",
+        "eg",
+        "es",
+        "fr",
+        "gb",
+        "vn"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-23": {
+       "ccs": [
+        "ar",
+        "au",
+        "ca",
+        "de",
+        "fr",
+        "it",
+        "kr",
+        "pl"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 50.59,
+       "rawRank": 43
+      },
+      "2026-11-24": {
+       "ccs": [
+        "au",
+        "co",
+        "de",
+        "fr",
+        "gb",
+        "it",
+        "kr"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 38.82,
+       "rawRank": 33
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "au",
+        "de",
+        "es",
+        "fr",
+        "gb",
+        "it",
+        "kr",
+        "my"
+       ],
+       "segs": 9,
+       "present": true,
+       "wRank": 48.24,
+       "rawRank": 41
+      }
+     },
+     "postExpansionAddedCcs": 10
+    }
+   },
+   {
+    "id": "407160120",
+    "name": "VirtualDJ Remote",
+    "developer": "Atomix Productions America Inc.",
+    "category": "Music",
+    "price": 9.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 7,
+    "spreadNcc": 8,
+    "releaseDays": 5823,
+    "releaseDate": "2010-12-15",
+    "chartFirst": "2026-09-05",
+    "chartDays": 82,
+    "streakDays": 5,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "eg": 45,
+      "cd": 4,
+      "mg": 13,
+      "pe": 26,
+      "mw": 77,
+      "ve": 95,
+      "gh": 6,
+      "ar": 79
+     }
+    },
+    "verify": {
+     "liveNcc": 7,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "eg"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 52.94,
+       "rawRank": 45
+      },
+      "2026-11-17": {
+       "ccs": [
+        "eg"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 90.59,
+       "rawRank": 77
+      },
+      "2026-11-18": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-19": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-20": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-21": {
+       "ccs": [
+        "mg",
+        "mw",
+        "ve"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-22": {
+       "ccs": [
+        "mg",
+        "mw"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      },
+      "2026-11-23": {
+       "ccs": [
+        "mg",
+        "mw",
+        "ve"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 11.76,
+       "rawRank": 10
+      },
+      "2026-11-24": {
+       "ccs": [
+        "cd",
+        "mg",
+        "mw",
+        "pe",
+        "ve"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 4.71,
+       "rawRank": 4
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "cd",
+        "gh",
+        "mg",
+        "mw",
+        "pe",
+        "ve"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      }
+     },
+     "postExpansionAddedCcs": 5
+    }
+   },
+   {
+    "id": "357404131",
+    "name": "Slow Shutter Cam",
+    "developer": "Cogitap Software",
+    "category": "Photo & Video",
+    "price": 2.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 16,
+    "spreadNcc": 20,
+    "releaseDays": 6118,
+    "releaseDate": "2010-02-23",
+    "chartFirst": "2026-08-31",
+    "chartDays": 87,
+    "streakDays": 5,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "np": 19,
+      "iq": 38,
+      "it": 39,
+      "mw": 42,
+      "lk": 52,
+      "rw": 53,
+      "mz": 60,
+      "ml": 72,
+      "mm": 74,
+      "ug": 79,
+      "af": 81,
+      "ke": 90,
+      "dz": 95,
+      "in": 76,
+      "tz": 99,
+      "co": 82,
+      "th": 74,
+      "es": 41,
+      "tw": 74,
+      "ar": 77
+     }
+    },
+    "verify": {
+     "liveNcc": 16,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-17": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-18": {
+       "ccs": [
+        "ph"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 116.47,
+       "rawRank": 99
+      },
+      "2026-11-19": {
+       "ccs": [
+        "in"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 114.12,
+       "rawRank": 97
+      },
+      "2026-11-20": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-21": {
+       "ccs": [
+        "af",
+        "dz",
+        "iq",
+        "ke",
+        "lk",
+        "ml",
+        "mm",
+        "mw",
+        "mz",
+        "np",
+        "rw",
+        "tz",
+        "ug",
+        "za"
+       ],
+       "segs": 14,
+       "present": true,
+       "wRank": 20.0,
+       "rawRank": 17
+      },
+      "2026-11-22": {
+       "ccs": [
+        "af",
+        "dz",
+        "in",
+        "iq",
+        "it",
+        "ke",
+        "lk",
+        "ml",
+        "mm",
+        "mw",
+        "mz",
+        "np",
+        "rw",
+        "tz",
+        "ug"
+       ],
+       "segs": 15,
+       "present": true,
+       "wRank": 22.35,
+       "rawRank": 19
+      },
+      "2026-11-23": {
+       "ccs": [
+        "af",
+        "co",
+        "dz",
+        "in",
+        "iq",
+        "ke",
+        "lk",
+        "ml",
+        "mm",
+        "mw",
+        "mz",
+        "np",
+        "rw",
+        "th",
+        "ug"
+       ],
+       "segs": 15,
+       "present": true,
+       "wRank": 25.88,
+       "rawRank": 22
+      },
+      "2026-11-24": {
+       "ccs": [
+        "af",
+        "dz",
+        "iq",
+        "ke",
+        "lk",
+        "ml",
+        "mm",
+        "mw",
+        "mz",
+        "np",
+        "rw",
+        "ug"
+       ],
+       "segs": 12,
+       "present": true,
+       "wRank": 28.24,
+       "rawRank": 24
+      },
+      "2026-11-25": {
+       "ccs": [
+        "af",
+        "ar",
+        "dz",
+        "es",
+        "it",
+        "ke",
+        "lk",
+        "ml",
+        "mm",
+        "mw",
+        "mz",
+        "np",
+        "rw",
+        "th",
+        "tw",
+        "ug"
+       ],
+       "segs": 16,
+       "present": true,
+       "wRank": 29.41,
+       "rawRank": 25
+      }
+     },
+     "postExpansionAddedCcs": 9
+    }
+   },
+   {
+    "id": "908905093",
+    "name": "Lumy",
+    "developer": "Raja Vijayaraman",
+    "category": "Photo & Video",
+    "price": 7.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 3,
+    "spreadNcc": 4,
+    "releaseDays": 4472,
+    "releaseDate": "2014-08-27",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 5,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "ar": 56,
+      "zm": 3,
+      "pk": 43,
+      "gh": 7
+     }
+    },
+    "verify": {
+     "liveNcc": 3,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "ru"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 97.65,
+       "rawRank": 83
+      },
+      "2026-11-17": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-18": {
+       "ccs": [
+        "ru"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 68.24,
+       "rawRank": 58
+      },
+      "2026-11-19": {
+       "ccs": [
+        "br",
+        "ru"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 83.53,
+       "rawRank": 71
+      },
+      "2026-11-20": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-21": {
+       "ccs": [
+        "sa"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 58.82,
+       "rawRank": 50
+      },
+      "2026-11-22": {
+       "ccs": [
+        "ar"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 65.88,
+       "rawRank": 56
+      },
+      "2026-11-23": {
+       "ccs": [
+        "pk"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 22.35,
+       "rawRank": 19
+      },
+      "2026-11-24": {
+       "ccs": [
+        "pk",
+        "zm"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 3.53,
+       "rawRank": 3
+      },
+      "2026-11-25": {
+       "ccs": [
+        "gh",
+        "pk",
+        "zm"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      }
+     },
+     "postExpansionAddedCcs": 4
+    }
+   },
+   {
+    "id": "6816793607",
+    "name": "GigClick: Metronome, Setlist",
+    "developer": "MATTHEW PETER WHIMP",
+    "category": "Music",
+    "price": 0.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 3,
+    "spreadNcc": 4,
+    "releaseDays": 29,
+    "releaseDate": "2026-10-27",
+    "chartFirst": "2026-11-10",
+    "chartDays": 16,
+    "streakDays": 9,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "uz": 29,
+      "pl": 93,
+      "my": 51,
+      "ar": 80
+     }
+    },
+    "verify": {
+     "liveNcc": 3,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-17": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 77.65,
+       "rawRank": 66
+      },
+      "2026-11-18": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 28.24,
+       "rawRank": 24
+      },
+      "2026-11-19": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 85.88,
+       "rawRank": 73
+      },
+      "2026-11-20": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 77.65,
+       "rawRank": 66
+      },
+      "2026-11-21": {
+       "ccs": [
+        "my",
+        "np",
+        "th",
+        "uz"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-22": {
+       "ccs": [
+        "np"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 95.29,
+       "rawRank": 81
+      },
+      "2026-11-23": {
+       "ccs": [
+        "vn"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 107.06,
+       "rawRank": 91
+      },
+      "2026-11-24": {
+       "ccs": [
+        "pl",
+        "uz"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 34.12,
+       "rawRank": 29
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "my",
+        "uz"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 60.0,
+       "rawRank": 51
+      }
+     },
+     "postExpansionAddedCcs": 5
+    }
+   },
+   {
+    "id": "1033342465",
+    "name": "Just Press Record",
+    "developer": "Open Planet Software",
+    "category": "Utilities",
+    "price": 6.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 4,
+    "spreadNcc": 8,
+    "releaseDays": 4082,
+    "releaseDate": "2015-09-21",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 6,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "mz": 2,
+      "pk": 60,
+      "mw": 70,
+      "sa": 81,
+      "td": 95,
+      "za": 57,
+      "it": 90,
+      "es": 65
+     }
+    },
+    "verify": {
+     "liveNcc": 4,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-17": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-18": {
+       "ccs": [
+        "de"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 114.12,
+       "rawRank": 97
+      },
+      "2026-11-19": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-20": {
+       "ccs": [
+        "pk"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 11.76,
+       "rawRank": 10
+      },
+      "2026-11-21": {
+       "ccs": [
+        "mw",
+        "pk",
+        "td"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 45.88,
+       "rawRank": 39
+      },
+      "2026-11-22": {
+       "ccs": [
+        "mw",
+        "mz",
+        "pk",
+        "sa",
+        "td"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 2.35,
+       "rawRank": 2
+      },
+      "2026-11-23": {
+       "ccs": [
+        "it",
+        "mw",
+        "mz",
+        "pk",
+        "td",
+        "za"
+       ],
+       "segs": 6,
+       "present": true,
+       "wRank": 5.88,
+       "rawRank": 5
+      },
+      "2026-11-24": {
+       "ccs": [
+        "mw",
+        "mz",
+        "td"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      },
+      "2026-11-25": {
+       "ccs": [
+        "es",
+        "mw",
+        "mz",
+        "td"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 7.06,
+       "rawRank": 6
+      }
+     },
+     "postExpansionAddedCcs": 5
+    }
+   },
+   {
+    "id": "1451668865",
+    "name": "Holyrics",
+    "developer": "Vinicius Lima da Silva",
+    "category": "Utilities",
+    "price": 0.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 3,
+    "spreadNcc": 3,
+    "releaseDays": 2825,
+    "releaseDate": "2019-03-01",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 88,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "gh": 8,
+      "br": 29,
+      "mz": 41
+     }
+    },
+    "verify": {
+     "liveNcc": 3,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "br"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 15.29,
+       "rawRank": 13
+      },
+      "2026-11-17": {
+       "ccs": [
+        "br"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 17.65,
+       "rawRank": 15
+      },
+      "2026-11-18": {
+       "ccs": [
+        "br"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 22.35,
+       "rawRank": 19
+      },
+      "2026-11-19": {
+       "ccs": [
+        "br"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 28.24,
+       "rawRank": 24
+      },
+      "2026-11-20": {
+       "ccs": [
+        "br"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 27.06,
+       "rawRank": 23
+      },
+      "2026-11-21": {
+       "ccs": [
+        "ar",
+        "br",
+        "co",
+        "es",
+        "mz"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 27.06,
+       "rawRank": 23
+      },
+      "2026-11-22": {
+       "ccs": [
+        "br",
+        "co",
+        "mz"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 29.41,
+       "rawRank": 25
+      },
+      "2026-11-23": {
+       "ccs": [
+        "ar",
+        "br",
+        "co",
+        "mx",
+        "mz"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 15.29,
+       "rawRank": 13
+      },
+      "2026-11-24": {
+       "ccs": [
+        "ar",
+        "br",
+        "mz"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 18.82,
+       "rawRank": 16
+      },
+      "2026-11-25": {
+       "ccs": [
+        "br",
+        "gh",
+        "mz"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 9.41,
+       "rawRank": 8
+      }
+     },
+     "postExpansionAddedCcs": 3
+    }
+   },
+   {
+    "id": "6738342400",
+    "name": "Tampermonkey",
+    "developer": "Jan Biniok",
+    "category": "Productivity",
+    "price": 2.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 4,
+    "spreadNcc": 10,
+    "releaseDays": 737,
+    "releaseDate": "2024-11-18",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 11,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "pl": 30,
+      "id": 48,
+      "sa": 70,
+      "tw": 78,
+      "za": 84,
+      "kr": 87,
+      "br": 97,
+      "my": 97,
+      "pk": 20,
+      "co": 98
+     }
+    },
+    "verify": {
+     "liveNcc": 4,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "cn",
+        "pk"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 63.53,
+       "rawRank": 54
+      },
+      "2026-11-17": {
+       "ccs": [
+        "cn",
+        "pk"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 87.06,
+       "rawRank": 74
+      },
+      "2026-11-18": {
+       "ccs": [
+        "cn",
+        "id",
+        "pk"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 52.94,
+       "rawRank": 45
+      },
+      "2026-11-19": {
+       "ccs": [
+        "cn",
+        "vn"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 70.59,
+       "rawRank": 60
+      },
+      "2026-11-20": {
+       "ccs": [
+        "cn",
+        "id"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 92.94,
+       "rawRank": 79
+      },
+      "2026-11-21": {
+       "ccs": [
+        "es",
+        "pl"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 78.82,
+       "rawRank": 67
+      },
+      "2026-11-22": {
+       "ccs": [
+        "br",
+        "id",
+        "kr",
+        "my",
+        "pl",
+        "sa",
+        "tw",
+        "za"
+       ],
+       "segs": 8,
+       "present": true,
+       "wRank": 35.29,
+       "rawRank": 30
+      },
+      "2026-11-23": {
+       "ccs": [
+        "pl"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 83.53,
+       "rawRank": 71
+      },
+      "2026-11-24": {
+       "ccs": [
+        "pl"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 43.53,
+       "rawRank": 37
+      },
+      "2026-11-25": {
+       "ccs": [
+        "co",
+        "id",
+        "pk",
+        "pl"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 23.53,
+       "rawRank": 20
+      }
+     },
+     "postExpansionAddedCcs": 10
+    }
+   },
+   {
+    "id": "6827445474",
+    "name": "FoldTick: Duo Fold Counter",
+    "developer": "Tan Teck Hean",
+    "category": "Utilities",
+    "price": 0.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 4,
+    "spreadNcc": 5,
+    "releaseDays": 20,
+    "releaseDate": "2026-11-05",
+    "chartFirst": "2026-11-10",
+    "chartDays": 16,
+    "streakDays": 5,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "th": 12,
+      "pk": 14,
+      "my": 34,
+      "ph": 46,
+      "mn": 18
+     }
+    },
+    "verify": {
+     "liveNcc": 4,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "pk",
+        "th"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 60.0,
+       "rawRank": 51
+      },
+      "2026-11-17": {
+       "ccs": [
+        "de",
+        "eg",
+        "ph",
+        "pk",
+        "th"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 27.06,
+       "rawRank": 23
+      },
+      "2026-11-18": {
+       "ccs": [
+        "de",
+        "eg",
+        "ph",
+        "th"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 28.24,
+       "rawRank": 24
+      },
+      "2026-11-19": {
+       "ccs": [
+        "eg",
+        "ph"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-20": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-21": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 87.06,
+       "rawRank": 74
+      },
+      "2026-11-22": {
+       "ccs": [
+        "ph",
+        "th"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 29.41,
+       "rawRank": 25
+      },
+      "2026-11-23": {
+       "ccs": [
+        "my",
+        "ph",
+        "pk",
+        "th"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 14.12,
+       "rawRank": 12
+      },
+      "2026-11-24": {
+       "ccs": [
+        "my",
+        "ph",
+        "pk",
+        "th"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 28.24,
+       "rawRank": 24
+      },
+      "2026-11-25": {
+       "ccs": [
+        "mn",
+        "ph",
+        "pk",
+        "th"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 21.18,
+       "rawRank": 18
+      }
+     },
+     "postExpansionAddedCcs": 4
+    }
+   },
+   {
+    "id": "557405467",
+    "name": "Network Analyzer Pro: IP Tools",
+    "developer": "Techet",
+    "category": "Utilities",
+    "price": 3.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 4,
+    "spreadNcc": 6,
+    "releaseDays": 5180,
+    "releaseDate": "2012-09-18",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 5,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "pl": 80,
+      "rw": 89,
+      "de": 95,
+      "in": 98,
+      "iq": 27,
+      "es": 87
+     }
+    },
+    "verify": {
+     "liveNcc": 4,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-17": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-18": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-19": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-20": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-21": {
+       "ccs": [
+        "rw"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 104.71,
+       "rawRank": 89
+      },
+      "2026-11-22": {
+       "ccs": [
+        "rw"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 104.71,
+       "rawRank": 89
+      },
+      "2026-11-23": {
+       "ccs": [
+        "de",
+        "rw"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 105.88,
+       "rawRank": 90
+      },
+      "2026-11-24": {
+       "ccs": [
+        "de",
+        "in",
+        "pl",
+        "rw"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 94.12,
+       "rawRank": 80
+      },
+      "2026-11-25": {
+       "ccs": [
+        "es",
+        "iq",
+        "pl",
+        "rw"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 31.76,
+       "rawRank": 27
+      }
+     },
+     "postExpansionAddedCcs": 5
+    }
+   },
+   {
+    "id": "754105884",
+    "name": "NightCap Camera: Long Exposure",
+    "developer": "RTD",
+    "category": "Photo & Video",
+    "price": 2.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 7,
+    "spreadNcc": 10,
+    "releaseDays": 4731,
+    "releaseDate": "2013-12-12",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 6,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "ph": 97,
+      "sa": 33,
+      "my": 66,
+      "np": 79,
+      "ml": 87,
+      "th": 91,
+      "mm": 92,
+      "gb": 93,
+      "it": 58,
+      "eg": 63
+     }
+    },
+    "verify": {
+     "liveNcc": 7,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 62.35,
+       "rawRank": 53
+      },
+      "2026-11-17": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-18": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-19": {
+       "ccs": [],
+       "segs": 0,
+       "present": false,
+       "wRank": null,
+       "rawRank": null
+      },
+      "2026-11-20": {
+       "ccs": [
+        "ph"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 114.12,
+       "rawRank": 97
+      },
+      "2026-11-21": {
+       "ccs": [
+        "gb",
+        "in",
+        "ml",
+        "mm",
+        "my",
+        "np",
+        "tw"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 82.35,
+       "rawRank": 70
+      },
+      "2026-11-22": {
+       "ccs": [
+        "gb",
+        "ml",
+        "mm",
+        "my",
+        "np",
+        "sa",
+        "th"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 38.82,
+       "rawRank": 33
+      },
+      "2026-11-23": {
+       "ccs": [
+        "ml",
+        "mm",
+        "np"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 95.29,
+       "rawRank": 81
+      },
+      "2026-11-24": {
+       "ccs": [
+        "eg",
+        "ml",
+        "mm",
+        "np",
+        "sa"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 34.12,
+       "rawRank": 29
+      },
+      "2026-11-25": {
+       "ccs": [
+        "eg",
+        "gb",
+        "it",
+        "ml",
+        "mm",
+        "np",
+        "sa"
+       ],
+       "segs": 7,
+       "present": true,
+       "wRank": 54.12,
+       "rawRank": 46
+      }
+     },
+     "postExpansionAddedCcs": 6
+    }
+   },
+   {
+    "id": "1313164055",
+    "name": "EE35 Film Camera",
+    "developer": "EIGHTIVE DESIGN, Inc.",
+    "category": "Photo & Video",
+    "price": 1.99,
+    "charts": [
+     "paid"
+    ],
+    "liveNcc": 4,
+    "spreadNcc": 4,
+    "releaseDays": 3296,
+    "releaseDate": "2017-11-15",
+    "chartFirst": "2026-08-27",
+    "chartDays": 91,
+    "streakDays": 26,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "th": 27,
+      "ng": 42,
+      "rw": 49,
+      "zm": 89
+     }
+    },
+    "verify": {
+     "liveNcc": 4,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 42.35,
+       "rawRank": 36
+      },
+      "2026-11-17": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 41.18,
+       "rawRank": 35
+      },
+      "2026-11-18": {
+       "ccs": [
+        "id",
+        "th"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 42.35,
+       "rawRank": 36
+      },
+      "2026-11-19": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 82.35,
+       "rawRank": 70
+      },
+      "2026-11-20": {
+       "ccs": [
+        "th"
+       ],
+       "segs": 1,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-21": {
+       "ccs": [
+        "rw",
+        "zm"
+       ],
+       "segs": 2,
+       "present": true,
+       "wRank": 56.47,
+       "rawRank": 48
+      },
+      "2026-11-22": {
+       "ccs": [
+        "rw",
+        "th",
+        "zm"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 49.41,
+       "rawRank": 42
+      },
+      "2026-11-23": {
+       "ccs": [
+        "id",
+        "rw",
+        "th",
+        "zm"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 34.12,
+       "rawRank": 29
+      },
+      "2026-11-24": {
+       "ccs": [
+        "rw",
+        "th",
+        "zm"
+       ],
+       "segs": 3,
+       "present": true,
+       "wRank": 30.59,
+       "rawRank": 26
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ng",
+        "rw",
+        "th",
+        "zm"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 31.76,
+       "rawRank": 27
+      }
+     },
+     "postExpansionAddedCcs": 3
+    }
+   },
+   {
+    "id": "498732510",
+    "name": "Blitzer.de PRO",
+    "developer": "Eifrig Media",
+    "category": "Navigation",
+    "price": 0.49,
+    "charts": [
+     "paid",
+     "grossing"
+    ],
+    "liveNcc": 10,
+    "spreadNcc": 10,
+    "releaseDays": 5355,
+    "releaseDate": "2012-03-27",
+    "chartFirst": "2026-08-25",
+    "chartDays": 93,
+    "streakDays": 88,
+    "isGame": false,
+    "ccRankByChart": {
+     "paid": {
+      "de": 1,
+      "pl": 2,
+      "ua": 8,
+      "it": 13,
+      "fr": 14,
+      "es": 16,
+      "eg": 57,
+      "tr": 62,
+      "ar": 82,
+      "ma": 95
+     },
+     "grossing": {
+      "de": 62
+     }
+    },
+    "verify": {
+     "liveNcc": 10,
+     "daily": {
+      "2026-11-16": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "tr"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-17": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "tr"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-18": {
+       "ccs": [
+        "de",
+        "eg",
+        "gb",
+        "tr"
+       ],
+       "segs": 5,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-19": {
+       "ccs": [
+        "de",
+        "gb",
+        "tr"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-20": {
+       "ccs": [
+        "de",
+        "gb",
+        "tr"
+       ],
+       "segs": 4,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-21": {
+       "ccs": [
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ma",
+        "my",
+        "pl",
+        "tr",
+        "ua"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-22": {
+       "ccs": [
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ma",
+        "pl",
+        "tr",
+        "ua"
+       ],
+       "segs": 9,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-23": {
+       "ccs": [
+        "de",
+        "es",
+        "fr",
+        "gb",
+        "it",
+        "ma",
+        "pl",
+        "tr",
+        "ua"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-24": {
+       "ccs": [
+        "de",
+        "eg",
+        "es",
+        "fr",
+        "it",
+        "ma",
+        "pl",
+        "tr",
+        "ua"
+       ],
+       "segs": 10,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      },
+      "2026-11-25": {
+       "ccs": [
+        "ar",
+        "de",
+        "eg",
+        "es",
+        "fr",
+        "it",
+        "ma",
+        "pl",
+        "tr",
+        "ua"
+       ],
+       "segs": 11,
+       "present": true,
+       "wRank": 1.18,
+       "rawRank": 1
+      }
+     },
+     "postExpansionAddedCcs": 3
+    }
+   }
+  ],
+  "game": []
+ }
+}
