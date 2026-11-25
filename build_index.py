@@ -1309,7 +1309,7 @@ html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
   show(0);
 }})();
 </script>
-<script src="app_hover.js?v=20261125b"></script>
+<script src="app_hover.js?v=20261125c"></script>
 </body></html>"""
 
 # 国家名表从 appstore_feed.COUNTRIES 动态注入（不硬编码，避免扩国家时漏更新）

@@ -15,7 +15,21 @@ C. 成熟产品：已在 score_emergence 的规模筛里剔出主表，只作参
    HTML  = emergence.html
    首页报告地图由 build_index.py 提供入口，服务器 cron 日更。
 
+🔴 11-25 用户反馈整改：本页曾是全站唯一「没有详情弹窗、点了不跳七麦」的页面。
+   两个根因叠加：
+   ① app_card() 用 r["url"]（Apple apps.apple.com 链接），而全站 app_hover.js
+      只扫描 a[href*="appid/"] 的七麦链接 → 图标/截图/hover 全部不会注入；
+   ② render_html() 根本没引入 app_hover.js。
+   另外本页 244 个 App 里有 81 个不在 app_media.json（10 天窗口含已掉榜 App，
+   而媒体库只按当日在榜构建）→ app_hover.js 的 showTip() 遇到 !m 会直接 return，
+   只补脚本仍有 1/3 卡片不弹。故本页同时注入精简明细 __APP_HOVER_FALLBACK__，
+   由 app_hover.js 在无媒体数据时渲染兜底详情卡。
+
+🔴 --from-report：只从 emergence_report.json 重渲染 HTML，不重算任何数据。
+   改「长什么样」时用，避免为了刷一个外观把 4 阶段扫描结果回退到旧 scored。
+
 运行：python3 emit_emergence.py --in emergence_scored.json
+      python3 emit_emergence.py --from-report          # 仅重渲染外观
 """
 from __future__ import annotations
 
@@ -37,6 +51,11 @@ DEFAULT_IN = os.path.join(BASE, "emergence_scored.json")
 DEFAULT_OUT = os.path.join(BASE, "emergence_report.json")
 DEFAULT_HTML = os.path.join(BASE, "emergence.html")
 NEW_RELEASE_DAYS = 30
+
+# 🔴 改了 app_hover.js 必须四处一起 bump：generate_report.ASSET_VER /
+#    generate_raw.py / build_index.py / entry_age_trend.html；本页是第五处引用。
+#    一致性由 test_app_media_gap.py V 组 + test_emergence_hover.py E 组锁死。
+HOVER_ASSET_VER = "20261125c"
 
 
 def esc(value):
@@ -88,6 +107,118 @@ def country_names(codes, limit=6):
     names = [f"{feed.COUNTRY_NAME.get(c, c)}" for c in codes[:limit]]
     more = f" +{len(codes) - limit}" if len(codes) > limit else ""
     return "、".join(names) + more
+
+
+def market_codes(r: dict) -> set:
+    """返回该 App 真实出现过的市场代码集合，用于挑七麦详情店面。
+
+    🔴 不能用 bigHits 单独决定：bigHits 只有 10 个大市场，很多小国 App 会是空集。
+       ccRankByChart = {榜型: {国家码: 名次}} 才是完整出现市场。
+    """
+    ccs = set()
+    for per_cc in (r.get("ccRankByChart") or {}).values():
+        if isinstance(per_cc, dict):
+            ccs.update(str(c) for c in per_cc if c)
+    ccs.update(str(c) for c in (r.get("bigHits") or []) if c)
+    return ccs
+
+
+def qimai_cc_priority():
+    """七麦店面优先级，三级全部派生自既有唯一来源，不在本页硬编码国家顺序。
+
+    ① feed.QIMAI_PRIMARY（七麦优先店面）→ ② market_tiers.TIERS 分档 T0/T1/T2
+    → ③ feed.COUNTRIES 人口降序补齐 T3（32 个小国分档里没有显式列出）。
+
+    🔴 不能直接 feed.pick_country(ccs)：它在 6 个优先市场都不命中时取
+       sorted(ccs)[0]（字母序最小国）→ 实测 244 张卡里 41 张落到 bf/af 等
+       小国店面，七麦上大概率无数据页。按市场价值排序才是有意义的默认值。
+    """
+    # 🔴 TIERS 里有 ae/hk 两个历史市场权重不在 63 国采集清单里（T2 遗留）。
+    #    它们永远不会出现在 market_codes()，但混进优先级会让「覆盖 63 国」
+    #    这条不变式失真，也容易被后来者误读成可采集市场 → 先按清单过滤。
+    valid = {row[0] for row in feed.COUNTRIES}
+    order, seen = [], set()
+
+    def add(c):
+        if c and c in valid and c not in seen:
+            seen.add(c)
+            order.append(c)
+
+    for c in feed.QIMAI_PRIMARY:
+        add(c)
+    for tier in sorted(market_tiers.TIERS):
+        for c in (market_tiers.TIERS[tier].get("ccs") or {}):
+            add(c)
+    for c in (row[0] for row in feed.COUNTRIES):
+        add(c)
+    return order
+
+
+_QIMAI_CC_PRIORITY = None
+
+
+def app_url(r: dict):
+    """七麦详情链接：appid + 该 App 实际出现过的最有代表性的店面。
+
+    🔴 绝不沿用 r['url'] —— 上游写的是 apps.apple.com/app/id...，
+       既不是七麦，也不含 appid/，会让全站 hover 组件完全扫不到这张卡。
+    """
+    global _QIMAI_CC_PRIORITY
+    aid = str(r.get("id") or "").strip()
+    if not aid.isdigit():
+        return None
+    if _QIMAI_CC_PRIORITY is None:
+        _QIMAI_CC_PRIORITY = qimai_cc_priority()
+    ccs = market_codes(r)
+    for c in _QIMAI_CC_PRIORITY:
+        if c in ccs:
+            return feed.qimai_url(aid, c)
+    return feed.qimai_url(aid, "us")
+
+
+def fallback_payload(out: dict) -> dict:
+    """精简明细：给 app_media.json 里查不到的 App 做 hover 兜底详情卡。
+
+    只留用户能读懂的 9 个字段，244 个 App ≈ 40KB，不复制整份 2.6MB 报告。
+    键 = appid 字符串，与 app_hover.js 的 MEDIA[appId] 同构。
+    """
+    rows = list(out.get("byLine", {}).get("game") or [])
+    rows += list(out.get("byLine", {}).get("nongame") or [])
+    rows += list(out.get("paidOnly") or [])
+    fb = {}
+    for r in rows:
+        aid = str(r.get("id") or "").strip()
+        if not aid or aid in fb:
+            continue
+        v = r.get("verify") or {}
+        fb[aid] = {
+            "name": r.get("name") or "未命名",
+            "developer": r.get("developer") or "—",
+            "category": r.get("category") or "—",
+            "signal": r.get("signalType") or "—",
+            "line": "游戏" if r.get("isGame") else "非游戏",
+            "charts": chart_names(r.get("charts")),
+            "liveNcc": v.get("liveNcc", r.get("liveNcc", 0)),
+            "postAdded": v.get("postExpansionAddedCcs", 0),
+            "wLive": r.get("wLive"),
+            "bigHits": country_names(r.get("bigHits")),
+            "qimai": app_url(r),
+        }
+    return fb
+
+
+def fallback_script(out: dict) -> str:
+    """把兜底明细内联进 HTML。
+
+    🔴 内联 JSON 必须转义 '<'，否则 App 名里出现 </script> 会提前闭合脚本标签
+       （P3 测试的注入样本正是这个名字）。
+    """
+    raw = (json.dumps(fallback_payload(out), ensure_ascii=False,
+                      separators=(",", ":"))
+           .replace("<", "\\u003c").replace(">", "\\u003e")
+           .replace("&", "\\u0026"))
+    return ('<script id="__emergenceFallback" type="application/json">'
+            + raw + '</script>')
 
 
 def classify_signal(r: dict) -> str:
@@ -144,7 +275,8 @@ def app_card(r):
     aid = esc(r.get("id"))
     name = esc(r.get("name") or "未命名")
     dev = esc(r.get("developer") or "—")
-    url = r.get("url") or f"https://apps.apple.com/app/id{aid}"
+    # 🔴 强制七麦：详见 app_url() 注释。r['url'] 是 Apple 链接，必须忽略。
+    url = app_url(r) or ""
     charts = set(r.get("charts") or [])
     paid_only = charts == {"paid"}
     badges = [
@@ -213,6 +345,7 @@ def render_html(out):
     cats_html = "".join(
         f'<li><span>{esc(k)}</span><b>{esc(v)}</b></li>' for k, v in cats
     ) or '<li><span>—</span><b>0</b></li>'
+    fb_html = fallback_script(out)
     return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>新涌现机会 · App Store 多市场榜单</title>
@@ -270,7 +403,10 @@ footer{{color:var(--muted);font-size:12px;margin-top:30px;border-top:1px solid v
 {section('付费榜独占', out.get('paidOnly') or [], limit=15, note='买断制无留存飞轮，单独看，不与免费榜同权。')}
 <section><h2>游戏品类分布 <small>前 8</small></h2><ul class="cats">{cats_html}</ul></section>
 <footer>生成器：emit_emergence.py · 数据同源 REST /api/raw · 本页由服务器 cron 日更，生成时间 {esc(generated)}</footer>
-</div></body></html>"""
+</div>
+{fb_html}
+<script src="app_hover.js?v={HOVER_ASSET_VER}"></script>
+</body></html>"""
 
 
 def main():
@@ -279,7 +415,21 @@ def main():
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--html", dest="html_out", default=DEFAULT_HTML)
     ap.add_argument("--top", type=int, default=25)
+    ap.add_argument("--from-report", action="store_true",
+                    help="只从 --out 的最终报告重渲染 HTML，不重算任何数据")
     args = ap.parse_args()
+
+    # 🔴 改外观时绝不重跑 4 阶段扫描：线上 emergence_scored.json 与 report 可能
+    #    不同步，用旧 scored 重算会把已发布的报告内容悄悄回退。此分支只读 report。
+    if args.from_report:
+        with open(args.out, encoding="utf-8") as f:
+            out = json.load(f)
+        html_text = render_html(out)
+        with open(args.html_out, "w", encoding="utf-8") as f:
+            f.write(html_text)
+        print(f"[from-report] 仅重渲染 {args.html_out}（{len(html_text)} 字符）")
+        print(f"[from-report] 未改动 {args.out}，数据日 {out.get('dataDate')}")
+        return
 
     src = json.load(open(args.inp, encoding="utf-8"))
     rows = src["rows"]

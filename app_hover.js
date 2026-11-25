@@ -14,6 +14,30 @@
   var APPID_RE = /appid\/(\d+)/i;
   var CC_RE = /country\/([a-z]{2})/i;
 
+  // 🔴 11-25：文本进 innerHTML 前必须转义。fallback 明细来自页面内联 JSON，
+  //    App 名/开发者是第三方采集文本，不能像自有 MEDIA 字段那样直接拼接。
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // 页面级兜底明细：新涌现页 10 天窗口里有约 1/3 App 不在 app_media.json
+  // （媒体库只按当日在榜构建），这些 App 过去连一张卡片都弹不出来。
+  // 支持两种注入：window.__APP_HOVER_FALLBACK__ 或 <script id="__emergenceFallback">。
+  var FB = null;
+  function fallbackData() {
+    if (FB && Object.keys(FB).length) return FB;
+    FB = window.__APP_HOVER_FALLBACK__ || {};
+    if (!Object.keys(FB).length) {
+      var el = document.getElementById('__emergenceFallback');
+      if (el) {
+        try { FB = JSON.parse(el.textContent || '{}') || {}; } catch (e) { FB = {}; }
+      }
+    }
+    return FB;
+  }
+
   // 国家 → 苹果商店货币
   var CC_CUR = {in:'INR',cn:'CNY',us:'USD',id:'IDR',pk:'PKR',ng:'NGN',br:'BRL',ru:'RUB',
     mx:'MXN',jp:'JPY',ph:'PHP',eg:'EGP',cd:'USD',vn:'VND',tr:'TRY',de:'EUR',
@@ -261,13 +285,65 @@
     document.body.appendChild(tip);
     return tip;
   }
+  // 🔴 11-25：媒体库查不到时不再「什么都不弹」。新涌现页把本页已有的机会明细
+  //    内联成 JSON，这里渲染成一张最小详情卡；其它页没有内联数据时，至少给出
+  //    App 名 + 从所在行/卡片抓到的一段可读文本 + 七麦跳转提示。
+  //    绝不显示空白浮层，也绝不把「无图」误报成「组件坏了」。
+  function showFallbackTip(appId, ev, cc) {
+    var t = ensureTip();
+    lastTipEv = ev || lastTipEv;
+    var a = ev && ev.currentTarget;
+    var f = fallbackData()[appId] || {};
+    var label = (a && a.getAttribute('data-appname')) ||
+                (a && (a.textContent || '')) || f.name || ('App ' + appId);
+    label = String(label).replace(/\s+/g, ' ').trim();
+    var h = [];
+    h.push('<div style="font-size:14px;font-weight:650;color:#1f2733;margin-bottom:6px">' +
+      esc(label) + '</div>');
+    var meta = [];
+    if (f.line) meta.push(esc(f.line));
+    if (f.signal && f.signal !== '—') meta.push(esc(f.signal));
+    if (f.category && f.category !== '—') meta.push(esc(f.category));
+    if (meta.length) {
+      h.push('<div style="font-size:11px;color:#495057;line-height:1.6">' +
+        meta.join(' · ') + '</div>');
+    }
+    if (f.developer && f.developer !== '—') {
+      h.push('<div style="font-size:11px;color:#667085;margin:3px 0 6px">开发者 ' +
+        esc(f.developer) + '</div>');
+    }
+    var nums = [];
+    if (f.liveNcc) nums.push('当日在榜 <b>' + esc(f.liveNcc) + '</b> 国');
+    if (f.postAdded) nums.push('扩容后新增 <b>' + esc(f.postAdded) + '</b> 国');
+    if (f.wLive) nums.push('等效名次 <b>#' + esc(f.wLive) + '</b>');
+    if (nums.length) {
+      h.push('<div style="font-size:11px;color:#3654c8;line-height:1.7;margin-bottom:5px">' +
+        nums.join(' · ') + '</div>');
+    }
+    if (f.charts && f.charts !== '—') {
+      h.push('<div style="font-size:11px;color:#495057">榜型 ' + esc(f.charts) + '</div>');
+    }
+    if (f.bigHits && f.bigHits !== '—') {
+      h.push('<div style="font-size:11px;color:#495057">大市场 ' + esc(f.bigHits) + '</div>');
+    }
+    h.push('<div class="shotempty">媒体库暂无该 App 的苹果官方图标与截图，' +
+      '以上为本页收录的机会明细。</div>');
+    h.push('<div style="font-size:10px;color:#a3a9b1;margin-top:4px">点击名称打开七麦数据详情（' +
+      esc(String(cc || 'us').toUpperCase()) + ' 店面）</div>');
+    t.dataset.id = 'fb|' + appId + '|' + (cc || '');
+    t.innerHTML = h.join('');
+    t.style.display = 'block';
+    moveTip(ev);
+  }
+
   function showTip(appId, ev, cc) {
     var m = MEDIA && MEDIA[appId];
     // 🔴 11-22：早退条件放宽 —— 原来要求必须有截图(m.s)才出卡片，
     //    导致「无截图的 App 完全没有任何信息可看」。
     //    现在改成：**只要有 media 就出卡片**，截图区按有无动态决定。
     //    （实测 app_media.json 里 99.3% 有截图，但仍有 ~95 个 App 无图。）
-    if (!m) return;
+    // 🔴 11-25：!m 不能直接 return —— 新涌现页 244 个 App 有 81 个不在媒体库。
+    if (!m) { showFallbackTip(appId, ev, cc); return; }
     lastTipEv = ev || lastTipEv;
     var hasShots = !!(m.s && m.s.length);
     var t = ensureTip();
@@ -420,8 +496,11 @@
     var ccM = CC_RE.exec(href);
     var cc = ccM ? ccM[1] : '';
     var media = MEDIA && MEDIA[appId];
+    // 图标/徽章注入前的纯文本 App 名，供无媒体数据时的兜底详情卡使用
+    var label = (a.textContent || '').replace(/\s+/g, ' ').trim();
     done.add(a);
     a.setAttribute('data-appid', appId);
+    a.setAttribute('data-appname', label);
 
     // 🔴 11-21 排版整改：raw 页表格是**密集数据表**，不是卡片列表。
     // 行内徽章（付费/价格/二级分类/🌍N国）与同一行的其它列 100% 重复：

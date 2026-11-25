@@ -133,7 +133,11 @@ check("P3.1 包含页面标题", "新涌现机会" in html_text)
 check("P3.2 包含数据日", "2026-11-25" in html_text)
 check("P3.3 包含窗口", "2026-11-16" in html_text and "2026-11-25" in html_text)
 check("P3.4 App 名被转义", "&lt;script&gt;" in html_text)
-check("P3.5 不出现未转义 script 标签", "<script>" not in html_text)
+# 🔴 11-25：页面现在自带两个合法 script 标签（fallback JSON + app_hover.js）。
+#    旧断言 "<script>" not in html_text 会把合法标签也误判成注入；
+#    真正要防的是用户提供的 App 名里那段未转义脚本。
+check("P3.5 不出现未转义的用户注入 script",
+      "<script>alert(1)</script>" not in html_text)
 check("P3.6 开发者名被转义", "Indie &lt;Dev&gt;" in html_text)
 check("P3.7 包含轨迹形态", "先铺量再提排名" in html_text)
 check("P3.8 包含轨迹分", "轨迹" in html_text)
@@ -142,6 +146,14 @@ check("P3.10 是完整 HTML", html_text.startswith("<!DOCTYPE html>"))
 check("P3.11 漏斗从双口径命中开始", "双口径命中 100" in html_text)
 check("P3.12 漏斗逐段到计分", "真扩散 4" in html_text and "计分 1" in html_text)
 check("P3.13 不再出现「扫描 N」假漏斗", "扫描 100" not in html_text)
+check("P3.14 卡片链接走七麦 appid 路径（上游 Apple url 必须被忽略）",
+      "www.qimai.cn/app/baseinfo/appid/1000000001/country/" in html_text
+      and "apps.apple.com" not in html_text)
+check("P3.15 引入全站 hover 组件", 'app_hover.js?v=' in html_text)
+check("P3.16 注入兜底明细且内联 JSON 已转义 <",
+      '__emergenceFallback' in html_text and "\\u003cscript" in html_text)
+check("P3.17 兜底明细含该 App 的真实字段",
+      "Indie \\u003cDev\\u003e" in html_text and '"liveNcc":37' in html_text)
 
 # ── P4：首页与 cron 配置 ──────────────────────────────────────────────
 print()

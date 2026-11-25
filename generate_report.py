@@ -33,10 +33,13 @@ REPORT = os.path.join(BASE, "report.html")
 #   🔴 11-25 更正：**不是全局单一来源**。report.html / analysis.html 由本常量注入
 #   （generate_analysis.py 转引 g.ASSET_VER）；但 generate_raw.py、build_index.py、
 #   entry_age_trend.html 是脚本内字面量 → bump 必须**四处一起改**，
-#   否则 raw / 首页 / 新进分布页仍吃旧缓存。一致性由 test_app_media_gap.py 锁死。
+#   否则 raw / 首页 / 新进分布页仍吃旧缓存。
+#   🔴 11-25 追加第五处：emit_emergence.py 的 HOVER_ASSET_VER（新涌现页自带模板）。
+#   test_app_media_gap.py V 组锁前四处，test_emergence_hover.py E 组锁第五处。
 #   版本史：20261122a 初版筛选器 / 20261122b 修三处真 bug（活锁、分组判定、作用域）
 #           20261123b 专题三态 / 20261125b hover 卡片放大 + 横图自适应 + 无图兜底
-ASSET_VER = "20261125b"
+#           20261125c 无媒体数据也弹详情卡 + 新涌现页接回 qimai/hover
+ASSET_VER = "20261125c"
 
 # 以下常量统一来自 appstore_feed（63 国 × free/paid/grossing），三处不再各写一份
 SEG_ORDER = feed.SEG_ORDER

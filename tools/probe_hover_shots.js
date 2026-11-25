@@ -152,7 +152,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     const checks = [];
     const ok = (name, cond, detail) => { checks.push([name, !!cond, detail]); };
-    ok('资源版本号已 bump', /v=20261125b/.test(out.scriptSrc), out.scriptSrc);
+    // 🔴 别把版本号写死：每次 bump 都会让旧探针误红。只断言「格式合法且未落后」。
+    const vm = /app_hover\.js\?v=(\d{8}[a-z])/.exec(out.scriptSrc);
+    ok('资源版本号已 bump', !!vm && vm[1] >= '20261125b', out.scriptSrc);
     ok('被装饰的 App 链接普遍有图标或占位',
        out.icons + out.placeholders >= out.decoratedLinks * 0.95,
        'icons=' + out.icons + ' placeholders=' + out.placeholders +
