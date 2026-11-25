@@ -30,7 +30,8 @@
 同一参数语义）。MCP 工具受上下文窗口限制无法一次拉 10 天，本脚本等价替代。
 
 用法:
-  python3 scan_new_emergence.py --days 10 --out /tmp/emergence_10d.json
+  python3 scan_new_emergence.py --days 10
+  # 默认输出站点根目录 emergence_scan.json，不再写 /tmp
 """
 from __future__ import annotations
 
@@ -43,12 +44,36 @@ import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
 import market_tiers  # noqa: E402
+
+
+def maybe_install_mem_guard(limit_mb=1200):
+    """🔴 服务器侧常驻 cron 必须自带内存自尽护栏。
+
+    10:15 的每日扫描要逐日拉 10 天 × 189 段快照；整机 2G 内存，
+    外挂 watchdog 在「整机用户态僵死」时自己都拿不到时间片。
+    只装进程内护栏（RLIMIT_AS + RSS 守护线程 + os._exit）。
+    本机开发目录不是 /www/wwwroot/opening → 不装，避免 RLIMIT_AS 干扰调试。
+    """
+    if not os.path.isdir("/www/wwwroot/opening"):
+        return False
+    import mem_guard
+    mem_guard.install(limit_mb=limit_mb)
+    return True
+
+
+maybe_install_mem_guard()
 
 API_BASE = os.environ.get("APPSTORE_API_BASE", "https://opening.yan.pub").rstrip("/")
 API_KEY = os.environ.get("APPSTORE_API_KEY", "")
+# 🔴 P0-3：服务器回环访问时用 APPSTORE_API_HOST 指定 nginx 虚拟主机，
+# 并显式禁用代理，避免公网 Cloudflare / 环境 HTTP_PROXY 干扰 cron。
+API_HOST = os.environ.get("APPSTORE_API_HOST", "").strip()
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 HTTP_TIMEOUT = 180
+DEFAULT_OUT = os.path.join(BASE, "emergence_scan.json")
 
 # 🔴 生产门槛（true_opportunity.py 同一批常量，两处必须一致）
 MIN_LIVE_NCC = 3      # 当日在榜国家数
@@ -76,15 +101,35 @@ MARKET_FRESH_MAX = 10   # ≈ 窗口长度（10 天）——超过就是老品�
 
 
 def _api_key() -> str:
+    """取 API Key：环境变量优先，其次 api_keys.txt 第一行有效 key。
+
+    🔴 必须逐行读并跳过 ``#`` 注释/空行（与 api_server._load_keys、
+    mcp_server._load_key 口径一致）。整文件 .strip() 会把中文说明行拼进
+    Authorization header，urllib 在 latin-1 编码时直接抛
+    UnicodeEncodeError，且错误点离真正原因很远。
+    """
     global API_KEY
     if API_KEY:
         return API_KEY
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_keys.txt")
+    p = os.path.join(BASE, "api_keys.txt")
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
-            API_KEY = f.read().strip()
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.lower().startswith("admin:"):
+                    line = line.split(":", 1)[1].strip()
+                if line:
+                    API_KEY = line
+                    break
     if not API_KEY:
         raise SystemExit("未配置 API Key：设 APPSTORE_API_KEY 或放 api_keys.txt")
+    bad = [c for c in API_KEY if ord(c) > 127 or ord(c) < 32]
+    if bad:
+        raise SystemExit(
+            "API Key 含非 ASCII/控制字符，疑似读进了注释行；"
+            "检查 api_keys.txt 首行是否为 '#' 注释")
     return API_KEY
 
 
@@ -94,12 +139,15 @@ def api(path: str, params: dict | None = None) -> list:
         clean = {k: v for k, v in params.items() if v not in (None, "", [], 0)}
         if clean:
             url += "?" + urllib.parse.urlencode(clean, doseq=True)
-    req = urllib.request.Request(url, headers={
+    headers = {
         "Authorization": f"Bearer {_api_key()}",
         "Accept": "application/json",
         "User-Agent": "appstore-tracker-scan/1.0",
-    })
-    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as r:
+    }
+    if API_HOST:
+        headers["Host"] = API_HOST
+    req = urllib.request.Request(url, headers=headers)
+    with _OPENER.open(req, timeout=HTTP_TIMEOUT) as r:
         payload = json.loads(r.read().decode("utf-8"))
     if isinstance(payload, dict):
         if not payload.get("ok", True):
@@ -247,7 +295,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=10)
     ap.add_argument("--kinds", default="first,market")
-    ap.add_argument("--out", default="/tmp/emergence.json")
+    ap.add_argument("--out", default=DEFAULT_OUT)
     args = ap.parse_args()
 
     meta = fetch_meta()

@@ -22,6 +22,30 @@ import api_server as apisrv
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(BASE, "index.html")
+EMERGENCE_HTML = os.path.join(BASE, "emergence.html")
+
+
+def ensure_emergence_placeholder():
+    """🔴 P0-3：首页报告地图加了 emergence.html 入口，就必须保证链接不是死链。
+
+    emergence.html 由 10:15 的独立 cron 生成；09:00 build_index 先写一个占位页，
+    真实产物生成后直接覆盖。只用「文件不存在」判断，不覆盖已有真实报告。
+    """
+    if os.path.exists(EMERGENCE_HTML):
+        return
+    with open(EMERGENCE_HTML, "w", encoding="utf-8") as f:
+        f.write("""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新涌现机会</title><style>body{margin:0;background:#f6f7fb;color:#1f2733;
+font:14px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+.wrap{max-width:720px;margin:80px auto;padding:28px;background:#fff;border:1px solid #e6e9f0;
+border-radius:14px}a{color:#3654c8}h1{font-size:24px;margin:0 0 10px}p{color:#667085}</style>
+</head><body><div class="wrap"><h1>新涌现机会</h1>
+<p>今日报告正在生成。服务器每日 10:15 运行逐日差分与轨迹打分后更新本页。</p>
+<p><a href="index.html">返回首页 / 报告地图</a></p></div></body></html>""")
+
+
+ensure_emergence_placeholder()
 
 # 批次K：App 名统一走超链接。
 # 修复前：初期机会表、涨跌榜表的 App 名全是裸文本，读者无法从入口页跳到七麦详情。
@@ -328,6 +352,7 @@ def build_schedule_axis():
       09:35 momentum（每日）→ 动量看板
       09:50 last30days（每日）→ 30 天资讯
       09:55 build_app_media（每日）→ App 图标/付费价格徽章
+      10:15 run_emergence_pipeline（每日）→ 新涌现机会 HTML + JSON
     """
     rows = [
         ("09:00", "每日", "每日研判 · 分榜段日报 · 原始数据 · 本页",
@@ -342,6 +367,8 @@ def build_schedule_axis():
          "名次位移回看 7 天", "mfreq-daily"),
         ("09:50", "每日", "30 天资讯",
          "滚动 30 天 · <b>每日重建但可能零新增</b>", "mfreq-daily"),
+        ("10:15", "每日", "新涌现机会",
+         "10 天滚动窗 · 扩容后逐日差分 + 名次/覆盖轨迹", "mfreq-daily"),
         ("09:10", "每日", "专题候选池扫描",
          "大市场首次突破 → 主题聚类 → 候选 · <b>45 天滚动窗</b>", "mfreq-daily"),
         ("09:12", "每日", "专题断言复核",
@@ -574,6 +601,11 @@ def build_report_map():
                  "首现≤21天 + ≥3国 + 榜位≤60 + 社媒取证证据", "daily",
                  answer="哪个标的正在爆发、能不能复制",
                  win="<b>21 天首现窗</b> · 爆发速度回看 <b>7 天</b>"),
+            card("emergence.html", "新涌现机会",
+                 "不依赖既有专题：直接从最近 10 天榜单变化里扫新冒头的游戏与非游戏。",
+                 "双口径首现 + 剔除扩容日 + 逐日差分 + 轨迹闸门 + 规模筛", "daily",
+                 answer="最近 7/10 天从榜单变化里新冒出来、还没被专题归纳的机会",
+                 win="<b>10 天滚动窗</b> · 扩容后逐日差分 + 名次/覆盖轨迹"),
         ]),
         ("每周看", "📆", [
             card("true_opportunity.html", "🎯 真机会周报",
@@ -827,7 +859,9 @@ today = datetime.date.today().strftime("%Y-%m-%d")
 today_analysis = analysis_reports.get(today) or (sorted(analysis_reports.values())[-1] if analysis_reports else "analysis.html")
 today_report = reports.get(today) or "report.html"
 today_label = ("📅 今日报告 · " + today) if today in analysis_reports else "📅 最新报告（非当日）"
-head = analyses.get(days[0]) if days else {}
+# 🔴 本地旧快照里 analyses 可能存 None；直接 .get() 会让首页生成器崩在 f-string。
+# 用 {} 兜底只影响 KPI 显示（显示 —），不改变线上有数据时的取值。
+head = (analyses.get(days[0]) if days else {}) or {}
 n_country = len(feed.COUNTRY_NAME)
 
 CSS = """

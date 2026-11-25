@@ -20,7 +20,12 @@
    → 实操：用「昨天的 appear」做差集；若昨天该 App 在该国**有数据但不在榜**，
       才是真掉榜/真新进。
 
-运行：python3 verify_diffusion.py --candidates /tmp/emergence_10d_v3.json
+运行：python3 verify_diffusion.py
+  # 默认读站点根目录 emergence_scan.json，输出 emergence_verified.json
+
+🔴 P0-2（11-25 审查整改）：逐日索引同时保留「当日加权最优名次 wRank」，
+   并用 emergence_trajectory 提炼爬升速度 / 先铺量再提排名 / 断档重回。
+   这些轨迹特征会进入 score_emergence 的准入与打分，不再只用于展示。
 """
 from __future__ import annotations
 
@@ -32,27 +37,67 @@ import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
 import market_tiers  # noqa: E402
+import emergence_trajectory as ET  # noqa: E402
+
+
+def maybe_install_mem_guard(limit_mb=1200):
+    """🔴 逐日索引是内存峰值最高的一步，服务器侧必须自带自尽护栏。
+
+    与 scan_new_emergence.py 同口径：只在生产机安装，本机调试不受影响。
+    """
+    if not os.path.isdir("/www/wwwroot/opening"):
+        return False
+    import mem_guard
+    mem_guard.install(limit_mb=limit_mb)
+    return True
+
+
+maybe_install_mem_guard()
 
 API_BASE = os.environ.get("APPSTORE_API_BASE", "https://opening.yan.pub").rstrip("/")
 API_KEY = os.environ.get("APPSTORE_API_KEY", "")
+API_HOST = os.environ.get("APPSTORE_API_HOST", "").strip()
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 HTTP_TIMEOUT = 180
+DEFAULT_CANDIDATES = os.path.join(BASE, "emergence_scan.json")
+DEFAULT_OUT = os.path.join(BASE, "emergence_verified.json")
 
 # 🔴 采集扩容日：这一天的「新增国家」不可信（当天全量首次入档）
 COLLECTION_EXPANSION_DAYS = {"2026-11-21"}
 
 
 def _api_key() -> str:
+    """取 API Key：环境变量优先，其次 api_keys.txt 第一行有效 key。
+
+    🔴 与 api_server._load_keys / scan_new_emergence._api_key 同口径：
+    逐行跳过 ``#`` 注释、支持 ``admin:`` 前缀，并强制 ASCII 校验，
+    防止中文说明行进入 Authorization header 触发 UnicodeEncodeError。
+    """
     global API_KEY
     if API_KEY:
         return API_KEY
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_keys.txt")
+    p = os.path.join(BASE, "api_keys.txt")
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
-            API_KEY = f.read().strip()
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.lower().startswith("admin:"):
+                    line = line.split(":", 1)[1].strip()
+                if line:
+                    API_KEY = line
+                    break
     if not API_KEY:
         raise SystemExit("未配置 API Key")
+    bad = [c for c in API_KEY if ord(c) > 127 or ord(c) < 32]
+    if bad:
+        raise SystemExit(
+            "API Key 含非 ASCII/控制字符，疑似读进了注释行；"
+            "检查 api_keys.txt 首行是否为 '#' 注释")
     return API_KEY
 
 
@@ -62,12 +107,15 @@ def api(path: str, params: dict | None = None):
         clean = {k: v for k, v in params.items() if v not in (None, "", [], 0)}
         if clean:
             url += "?" + urllib.parse.urlencode(clean, doseq=True)
-    req = urllib.request.Request(url, headers={
+    headers = {
         "Authorization": f"Bearer {_api_key()}",
         "Accept": "application/json",
         "User-Agent": "appstore-tracker-verify/1.0",
-    })
-    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as r:
+    }
+    if API_HOST:
+        headers["Host"] = API_HOST
+    req = urllib.request.Request(url, headers=headers)
+    with _OPENER.open(req, timeout=HTTP_TIMEOUT) as r:
         payload = json.loads(r.read().decode("utf-8"))
     if isinstance(payload, dict):
         if not payload.get("ok", True):
@@ -77,11 +125,12 @@ def api(path: str, params: dict | None = None):
 
 
 def fetch_day_index(data_date: str) -> dict:
-    """拉某天全量在榜 App 的 (国家集合) 索引。
+    """拉某天全量在榜 App 的「国家集合 + 加权最优名次」索引。
 
     🔴 /api/raw 的 limit 上限是 2000（超过会 400）→ 必须按
        game × chart 拆成 6 次请求才能覆盖全量 6694 个 App。
-    🔴 内存：只留 app_id → {ccs:set}，不保留完整 app 对象。
+    🔴 内存：只留 app_id → {ccs:set, wRank, rawRank}，不保留完整 app 对象。
+    🔴 P0-2：wRank = min(各榜名次 / 该榜权重)，与 market_tiers 生产口径一致。
     """
     idx: dict = {}
     for game in ("game", "nongame"):
@@ -95,23 +144,49 @@ def fetch_day_index(data_date: str) -> dict:
                 continue
             for a in apps:
                 aid = str(a.get("id"))
-                ccs = {ap.get("c") for ap in (a.get("appear") or []) if ap.get("c")}
-                segs = {(ap.get("c"), ap.get("t")) for ap in (a.get("appear") or [])
+                appear = a.get("appear") or []
+                ccs = {ap.get("c") for ap in appear if ap.get("c")}
+                segs = {(ap.get("c"), ap.get("t")) for ap in appear
                         if ap.get("c") and ap.get("t")}
+                by_chart: dict = {}
+                raw_rank = 999
+                for ap in appear:
+                    cc = ap.get("c")
+                    rk = ap.get("rank")
+                    typ = ap.get("t")
+                    if not cc or not isinstance(rk, int) or rk <= 0:
+                        continue
+                    if rk < raw_rank:
+                        raw_rank = rk
+                    if typ:
+                        d = by_chart.setdefault(typ, {})
+                        if cc not in d or rk < d[cc]:
+                            d[cc] = rk
+                w_rank = market_tiers.weighted_best_rank(by_chart)
+                if w_rank >= 999 and raw_rank < 999:
+                    w_rank = float(raw_rank)
                 rec = idx.get(aid)
                 if rec is None:
-                    idx[aid] = {"ccs": set(ccs), "segs": len(segs)}
+                    idx[aid] = {
+                        "ccs": set(ccs), "segs": len(segs),
+                        "wRank": w_rank,
+                        "rawRank": raw_rank if raw_rank < 999 else None,
+                    }
                 else:
                     rec["ccs"] |= ccs
                     rec["segs"] = max(rec["segs"], len(segs))
+                    if w_rank < rec["wRank"]:
+                        rec["wRank"] = w_rank
+                    if raw_rank < (rec["rawRank"] or 999):
+                        rec["rawRank"] = raw_rank
             del apps
     return idx
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--candidates", default="/tmp/emergence_10d_v3.json")
-    ap.add_argument("--out", default="/tmp/emergence_verified.json")
+    ap.add_argument("--candidates", default=DEFAULT_CANDIDATES)
+    ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--min-live", type=int, default=3,
                     help="当日在榜国家数下限（生产门槛）")
     ap.add_argument("--days", type=int, default=10)
@@ -140,7 +215,6 @@ def main():
         day_index[d] = fetch_day_index(d)
         print(f"  索引 {d}: {len(day_index[d])} 个 App", flush=True)
 
-    big = set(market_tiers.TIERS[0]["ccs"].keys()) | set(market_tiers.TIERS[1]["ccs"].keys())
     results = []
     for c in cands:
         aid = str(c["id"])
@@ -151,6 +225,9 @@ def main():
                 "ccs": sorted(rec["ccs"]) if rec else [],
                 "segs": rec["segs"] if rec else 0,
                 "present": rec is not None,
+                # 🔴 P0-2：逐日等效名次，供轨迹特征使用。
+                "wRank": round(rec["wRank"], 2) if rec and rec["wRank"] < 999 else None,
+                "rawRank": rec["rawRank"] if rec else None,
             }
         today = daily.get(latest) or {"ccs": [], "segs": 0, "present": False}
         prev_days = sorted(d for d in daily if d < latest)
@@ -192,7 +269,6 @@ def main():
         #    → 11-21 当天的新增全是「补采」，不是「扩散」。
         #    → 11-21 之后（11-22~11-25）的新增才可能是真扩散。
         #    判据 = 扩容后窗口内累计新增国家数 ≥ 3。
-        post = [d for d in window if d > "2026-11-21"]
         post_events = [e for e in new_cc_events if e["date"] > "2026-11-21"]
         post_added = sum(e["n"] for e in post_events)
         post_added_ccs = sorted({c for e in post_events for c in e["added"]})
@@ -221,17 +297,39 @@ def main():
             "looksBackfill": (growth_after_base <= 1 and base_n >= 10
                               and (c.get("chartDays") or 0) >= 60),
         }
+        # 🔴 P0-2：逐日轨迹只在扩容后稳定窗口计算，避免把补采 0→N 国当扩散。
+        r["verify"]["trajectory"] = ET.trajectory_features(
+            daily, window, COLLECTION_EXPANSION_DAYS)
         results.append(r)
     # 🔴 内存：索引用完即释放
     day_index.clear()
 
+    real = [r for r in results if r["verify"]["isRealDiffusion"]]
     out = {
         "dataDate": latest,
         "window": window,
+        "expansionDays": sorted(COLLECTION_EXPANSION_DAYS),
+        "trajectoryEnabled": True,
         "total": len(results),
-        "realDiffusion": [r for r in results if r["verify"]["isRealDiffusion"]],
+        "realDiffusion": real,
         "backfillLookalike": [r for r in results if r["verify"]["looksBackfill"]],
         "all": results,
+        # 🔴 把上游计数透传给打分/HTML，漏斗才能逐段对得上。
+        #    totalFirst = 双口径去重命中（扩容日已剔除）；excludedCount = 大厂等主体排除。
+        "scanSummary": {
+            "firstHits": src.get("totalFirst"),
+            "excludedSubjects": src.get("excludedCount"),
+            "candidates": len(src.get("candidates") or []),
+            "passedGate": len(src.get("passed") or []),
+            "verifiedInput": len(cands),
+            "scanWindow": src.get("window"),
+            "days": src.get("days"),
+        },
+        "verifySummary": {
+            "verified": len(results),
+            "realDiffusion": len(real),
+            "nonDiffusion": len(results) - len(real),
+        },
     }
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)

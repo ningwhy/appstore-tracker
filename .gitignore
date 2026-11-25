@@ -79,6 +79,13 @@ backtest_rising.html
 momentum.html
 last30days.html
 l30days.html
+# P0-3 新涌现管线产物（由 run_emergence_pipeline.py 在服务器生成）
+emergence.html
+emergence_scan.json
+emergence_verified.json
+emergence_scored.json
+emergence_report.json
+emergence_pipeline.json
 
 # ── 生成产物：数据 JSON（fragments / summary / data 快照）────────
 analysis_fragments_*.json

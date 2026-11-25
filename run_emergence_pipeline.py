@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""P0-3：把 4 个新涌现脚本串成一步，产出站点根目录 HTML + JSON。
+
+🔴 为什么独立编排器而不塞进 run_pipeline.py
+─────────────────────────────────────────────────────────────
+run_pipeline.py 从 collect 开始，重跑会连带 189 段采集；本项目部署铁律禁止
+为了生成任务重跑 collect。新涌现扫描是「只读 REST 聚合」链路，独立成一步，
+由服务器 crontab 单独调度，串行执行即可。
+
+🔴 产物全部落在站点根目录（nginx 不屏蔽根目录）：
+   emergence_scan.json / emergence_verified.json / emergence_scored.json
+   emergence_report.json / emergence.html / emergence_pipeline.json
+   绝不写 /tmp —— 审查时发现旧链路产物全在 /tmp，能力与产品化断开。
+
+服务器 cron 用 APPSTORE_API_BASE=http://127.0.0.1 + APPSTORE_API_HOST
+走回环 nginx，避免公网 Cloudflare 判机器人；本机跑则默认公网域名。
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+OUTPUTS = {
+    "scan": os.path.join(BASE, "emergence_scan.json"),
+    "verified": os.path.join(BASE, "emergence_verified.json"),
+    "scored": os.path.join(BASE, "emergence_scored.json"),
+    "report": os.path.join(BASE, "emergence_report.json"),
+    "html": os.path.join(BASE, "emergence.html"),
+    "meta": os.path.join(BASE, "emergence_pipeline.json"),
+}
+ON_SERVER = os.path.isdir("/www/wwwroot/opening")
+
+
+def build_env():
+    env = os.environ.copy()
+    if ON_SERVER:
+        env.setdefault("APPSTORE_API_BASE", "http://127.0.0.1")
+        env.setdefault("APPSTORE_API_HOST", "opening.yan.pub")
+        env.setdefault("NO_PROXY", "127.0.0.1,localhost")
+        env.setdefault("no_proxy", "127.0.0.1,localhost")
+    return env
+
+
+def step_cmd(script, args):
+    cmd = []
+    if shutil.which("ionice"):
+        cmd += ["ionice", "-c", "3"]
+    if shutil.which("nice"):
+        cmd += ["nice", "-n", "15"]
+    cmd += [sys.executable, os.path.join(BASE, script)] + [str(a) for a in args]
+    return cmd
+
+
+def run_step(name, script, args, timeout, env, steps, expect_path):
+    started = time.monotonic()
+    wall_start = time.time()
+    print(f"[emergence] {name}: {script} {' '.join(map(str, args))}", flush=True)
+    r = subprocess.run(step_cmd(script, args), cwd=BASE, env=env,
+                       timeout=timeout, check=False)
+    seconds = round(time.monotonic() - started, 2)
+    exists = os.path.exists(expect_path)
+    # 🔴 只判「文件存在」会让上一轮残留产物冒充本轮结果（静默降级）。
+    #    必须同时确认 mtime 在本步启动之后，即这一轮真的重写了文件。
+    fresh = False
+    if exists:
+        fresh = os.path.getmtime(expect_path) >= wall_start - 1
+    ok = r.returncode == 0 and exists and fresh
+    steps.append({
+        "name": name, "script": script, "returncode": r.returncode,
+        "seconds": seconds, "ok": ok, "output": expect_path,
+        "refreshed": fresh,
+    })
+    if not ok:
+        raise RuntimeError(
+            f"{name} 失败：returncode={r.returncode}，产物存在={exists}，"
+            f"本轮已刷新={fresh}（未刷新=脚本静默没写/残留旧产物）"
+        )
+    print(f"[emergence] {name}: ok ({seconds}s)", flush=True)
+
+
+# 🔴 首页 09:00 会先写一张占位页，标题也含「新涌现机会」。
+#    只判标题会把占位页当真实报告，必须认生成器留下的独有标记。
+REAL_PAGE_MARKERS = (
+    "<title>新涌现机会 · App Store 多市场榜单</title>",
+    "生成器：emit_emergence.py",
+)
+PLACEHOLDER_TEXT = "今日报告正在生成"
+
+
+def assert_outputs():
+    with open(OUTPUTS["report"], encoding="utf-8") as f:
+        report = json.load(f)
+    with open(OUTPUTS["html"], encoding="utf-8") as f:
+        html_text = f.read()
+    if "新涌现机会" not in html_text:
+        raise RuntimeError("emergence.html 未包含页面标题，渲染疑似静默失败")
+    if PLACEHOLDER_TEXT in html_text:
+        raise RuntimeError("emergence.html 仍是 build_index 占位页，emit 未真正覆盖")
+    missing = [m for m in REAL_PAGE_MARKERS if m not in html_text]
+    if missing:
+        raise RuntimeError(f"emergence.html 缺真实报告标记 {missing}，疑似占位/截断")
+    if not isinstance(report.get("total"), int):
+        raise RuntimeError("emergence_report.json 缺 total，结构异常")
+    if not report.get("dataDate"):
+        raise RuntimeError("emergence_report.json 缺 dataDate，结构异常")
+    return report
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=10)
+    ap.add_argument("--top", type=int, default=25)
+    args = ap.parse_args()
+
+    env = build_env()
+    started_at = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    steps = []
+    meta = {
+        "ok": False,
+        "startedAt": started_at,
+        "finishedAt": None,
+        "onServer": ON_SERVER,
+        "apiBase": env.get("APPSTORE_API_BASE", "https://opening.yan.pub"),
+        "apiHost": env.get("APPSTORE_API_HOST", ""),
+        "outputs": OUTPUTS,
+        "steps": steps,
+        "error": None,
+    }
+    try:
+        run_step("scan", "scan_new_emergence.py",
+                 ["--days", args.days, "--kinds", "first,market",
+                  "--out", OUTPUTS["scan"]],
+                 900, env, steps, OUTPUTS["scan"])
+        run_step("verify", "verify_diffusion.py",
+                 ["--candidates", OUTPUTS["scan"], "--out", OUTPUTS["verified"],
+                  "--days", args.days, "--min-live", 3],
+                 1200, env, steps, OUTPUTS["verified"])
+        run_step("score", "score_emergence.py",
+                 ["--in", OUTPUTS["verified"], "--out", OUTPUTS["scored"]],
+                 300, env, steps, OUTPUTS["scored"])
+        run_step("emit", "emit_emergence.py",
+                 ["--in", OUTPUTS["scored"], "--out", OUTPUTS["report"],
+                  "--html", OUTPUTS["html"], "--top", args.top],
+                 300, env, steps, OUTPUTS["html"])
+        report = assert_outputs()
+        meta["ok"] = True
+        meta["dataDate"] = report.get("dataDate")
+        meta["window"] = report.get("window")
+        meta["counts"] = {
+            "total": report.get("total"),
+            "game": len(report.get("byLine", {}).get("game", [])),
+            "nongame": len(report.get("byLine", {}).get("nongame", [])),
+            "paidOnly": len(report.get("paidOnly", [])),
+            "trajectoryRejected": len(report.get("trajectoryRejected", [])),
+        }
+    except Exception as e:
+        meta["error"] = repr(e)
+        meta["finishedAt"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        with open(OUTPUTS["meta"], "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=1)
+        print(f"[emergence] FAILED: {e!r}", flush=True)
+        raise SystemExit(1)
+    meta["finishedAt"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with open(OUTPUTS["meta"], "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
+    print(f"[emergence] done: {meta['counts']} → {OUTPUTS['html']}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

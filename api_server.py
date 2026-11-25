@@ -235,6 +235,14 @@ except ValueError:
     CACHE_MAX = 4
 AVAILABLE_DATES = None
 
+# 🔴 P0-1（11-25 审查后补齐）：跨日 diff 的采集面护栏阈值。
+# 线上实测扩容日 2026-11-20→11-21：segments 51→189、total_apps 3101→6513、
+# new_count=3737；正常日 11-24→11-25：segments 189→189、total 6519→6694、
+# new_count=1100。段数或总量骤变时，set diff 里的「新增」是补采伪信号，
+# 不能作为新机会发现输入。
+DIFF_SEGMENT_GROWTH_MAX = 1.20
+DIFF_TOTAL_GROWTH_MAX = 1.50
+
 
 def available_dates():
     """扫描快照文件名，返回可用数据日期集合（YYYY-MM-DD）。
@@ -931,6 +939,66 @@ LAST_RISING_META = {
     "lookback_days": None,
 }
 
+
+def _set_rising_meta(today_date, lookback_date, lookback_days,
+                     baseline_ok, baseline_error=None):
+    """🔴 P0-1：每次调用都先写 baseline 状态，禁止复用上一次成功请求的 meta。
+
+    线上实测过「结果已静默返回空，但 meta 还显示上次成功的 11-21 基线」；
+    早退路径若只 `return []` 而不写 meta，前端和 agent 会把失败读成正常。
+    """
+    global LAST_RISING_META
+    LAST_RISING_META = {
+        "baseline_ok": bool(baseline_ok),
+        "baseline_date": lookback_date,
+        "baseline_error": baseline_error,
+        "today_date": today_date,
+        "lookback_days": lookback_days,
+    }
+
+
+def rising_window_dates(data_date, lookback_days):
+    """🔴 P0-1：从真实 data_date 推导基线日，绝不再从 CACHE.keys() 猜「今天」。"""
+    t = datetime.date.fromisoformat(str(data_date).split("|", 1)[0])
+    lookback = (t - datetime.timedelta(days=int(lookback_days))).isoformat()
+    return t.isoformat(), lookback
+
+
+def diff_comparability(meta_from, meta_to):
+    """🔴 P0-1：判断两天的采集面是否可比，给 /api/diff 挡住扩容伪信号。
+
+    段数变化 >20% 或总量变化 >50% 时返回 comparable=False。
+    只依赖 load_data 的 meta，不读快照内容，毫秒级。
+    """
+    fs = int((meta_from or {}).get("segments") or 0)
+    ts = int((meta_to or {}).get("segments") or 0)
+    ft = int((meta_from or {}).get("total_apps") or 0)
+    tt = int((meta_to or {}).get("total_apps") or 0)
+    seg_ratio = ts / max(1, fs)
+    tot_ratio = tt / max(1, ft)
+    reasons = []
+    if fs <= 0 or ts <= 0:
+        reasons.append("segments 元数据缺失")
+    if seg_ratio >= DIFF_SEGMENT_GROWTH_MAX:
+        reasons.append(f"采集段数扩大 {seg_ratio:.2f}×（{fs}→{ts}）")
+    elif seg_ratio <= 1.0 / DIFF_SEGMENT_GROWTH_MAX:
+        reasons.append(f"采集段数收缩 {seg_ratio:.2f}×（{fs}→{ts}）")
+    if tot_ratio >= DIFF_TOTAL_GROWTH_MAX:
+        reasons.append(f"App 总量扩大 {tot_ratio:.2f}×（{ft}→{tt}）")
+    elif tot_ratio <= 1.0 / DIFF_TOTAL_GROWTH_MAX:
+        reasons.append(f"App 总量收缩 {tot_ratio:.2f}×（{ft}→{tt}）")
+    return {
+        "comparable": not reasons,
+        "reason": "；".join(reasons) or None,
+        "from_segments": fs,
+        "to_segments": ts,
+        "segment_growth_ratio": round(seg_ratio, 4),
+        "from_total": ft,
+        "to_total": tt,
+        "total_growth_ratio": round(tot_ratio, 4),
+        "hint": "采集面变化时请剔除扩容日或改用逐日差分，不要把 new_count 当新机会",
+    }
+
 # 批次E：最近一次 _compute_rising_signals 的原始 rank_delta 映射（app_id → delta）。
 # 供 generate_analysis 的市场画像复用，避免它在渲染时重复 load_data 两次。
 # 只缓存原始 delta，**不做符号归一**——归一统一走 rank_rise()，
@@ -1130,10 +1198,12 @@ def _build_rising_stars(apps, *, lookback_days=7,
 
     ── 批次F 新增 today_date / lookback_date 显式入参 ──
     旧实现靠「扫 CACHE 里第一个非 'latest' 的键」推断今天是哪天。
-    Web 服务里这成立（一个进程只有一个"今天"），但回测要在同一进程里
-    连续跑 30+ 个历史日 —— CACHE 里同时躺着几十个日期，"第一个键"是随机的，
-    每次跑出来的是不同日期的信号，**且不报错**。
-    显式传入后，回测/回填的日期语义变成确定性的；不传则线上行为完全不变。
+    Web 服务里进程长期常驻，前序 /api/diff 会把历史日期塞进 CACHE，
+    而 load_data(with_chart_stats=False) 的键还带 `|nochartstats` 后缀 ——
+    猜到历史日会让 data_date 与 baseline 错位，猜到后缀键会让
+    fromisoformat 抛错并被 except 吞成空列表（11-25 线上实测）。
+    🔴 P0-1：不再从 CACHE 猜日期；线上请求由 _get_rising_stars 传 meta 的
+    data_date，缺省兜底取 available_dates() 最新日。
     """
     # 显式传 None = 不限制；传整数 = 沿用旧上限语义（向后兼容）
     if max_countries is not None:
@@ -1142,35 +1212,35 @@ def _build_rising_stars(apps, *, lookback_days=7,
         _mc = None
 
     # ── 批次F：today_date / lookback_date 改为可显式传入 ──────────────
-    # 旧实现靠「扫 CACHE 里第一个非 'latest' 的键」猜今天是哪天。
-    # 这在 Web 服务里成立（进程只有一个"今天"），但回测要在一次进程里
-    # 连续跑 30 多个历史日 —— CACHE 里同时躺着几十个日期，
-    # 「第一个键」完全随机，等于每次跑出来的都是不同日期的信号，
-    # 而且不报错、只是结果错。
-    # 现在：显式传 > 显式 lookback > CACHE 推断（保持线上行为不变）。
+    # 🔴 P0-1：线上请求必须传 meta["data_date"]；回测脚本本来就已显式传。
+    # 只保留确定性兜底，绝不从 CACHE 猜日期。
     if today_date is None:
-        for k in CACHE.keys():
-            if k != "latest":
-                today_date = k
-                break
-    if today_date is None:
-        # 回退：扫描可用日期取最新
         dates = available_dates()
         if not dates:
+            _set_rising_meta(None, None, lookback_days, False, "no_available_dates")
             return []
-        today_date = dates[0]
+        today_date = str(dates[0]).split("|", 1)[0]
+    else:
+        today_date = str(today_date).split("|", 1)[0]
 
     # 计算 lookback 日期（显式传入优先）
     if lookback_date is None:
         try:
-            t = datetime.date.fromisoformat(today_date)
-            lookback_date = (t - datetime.timedelta(days=lookback_days)).isoformat()
-        except Exception:
+            today_date, lookback_date = rising_window_dates(today_date, lookback_days)
+        except Exception as e:
+            _set_rising_meta(today_date, None, lookback_days, False, repr(e))
             return []
+    else:
+        lookback_date = str(lookback_date).split("|", 1)[0]
+
+    # 🔴 先写「未计算」状态：后面任何早退都不会复用上一次成功的 meta。
+    _set_rising_meta(today_date, lookback_date, lookback_days, False,
+                     "signals_not_computed")
     try:
         today_map, lookback_map, first_seen, rank_delta, baseline_ok, baseline_err = \
             _compute_rising_signals(today_date, lookback_date)
-    except Exception:
+    except Exception as e:
+        _set_rising_meta(today_date, lookback_date, lookback_days, False, repr(e))
         return []
 
     # 批次D：基线不可用时（lookback 日期无数据），**不产出任何上升信号**。
@@ -1182,14 +1252,9 @@ def _build_rising_stars(apps, *, lookback_days=7,
     # 批次D：把本次基线健康度记到模块级，供 /api/rising-stars 回给前端。
     # 不改成返回值是有意的：已有 3 处调用方按 list 消费，改返回类型会连带改调用方，
     # 而"基线是否可用"是元信息、不属于候选列表本身。
-    global LAST_RISING_META
-    LAST_RISING_META = {
-        "baseline_ok": bool(baseline_ok),
-        "baseline_date": lookback_date,
-        "baseline_error": baseline_err,
-        "today_date": today_date,
-        "lookback_days": lookback_days,
-    }
+    # 🔴 P0-1：成功路径也统一走 _set_rising_meta，保证每次调用都刷新。
+    _set_rising_meta(today_date, lookback_date, lookback_days,
+                     baseline_ok, baseline_err)
     # 批次E：把原始 delta 映射留给市场画像复用（符号未归一，调用方必须过 rank_rise）
     global _LAST_DELTA_CACHE
     _LAST_DELTA_CACHE = dict(rank_delta or {})
@@ -1789,13 +1854,26 @@ class Handler(BaseHTTPRequestHandler):
 
         apps_from, meta_from, _ = load_data(from_dv)
         apps_to, meta_to, _ = load_data(to_dv)
+        guard = diff_comparability(meta_from, meta_to)
         result = _build_diff(apps_from, apps_to, limit=limit)
         result["meta"] = {
             "from": from_dv, "to": to_dv,
             "from_data_date": meta_from["data_date"],
             "to_data_date": meta_to["data_date"],
             "limit": limit,
+            "guard": guard,
         }
+        result["guard"] = guard
+        # 🔴 P0-1：采集面骤变时 set diff 的 new/dropped/rank_changes 全是伪信号。
+        # 不能继续用 ok:true 把 3737 个「补采新增」交给调用方当机会。
+        if not guard["comparable"]:
+            e = err("NON_COMPARABLE_SNAPSHOTS",
+                    f"两日采集面不可比：{guard['reason']}；请用逐日差分或剔除扩容日",
+                    "from/to")
+            e["data"] = {"guard": guard, "raw_summary": result["summary"]}
+            e["meta"] = result["meta"]
+            self._send(409, e)
+            return
         self._send(200, {"ok": True, "data": result, "meta": None, "error": None})
 
     def _get_blue_ocean(self, q):
@@ -1945,6 +2023,15 @@ class Handler(BaseHTTPRequestHandler):
         big_market_block = _bool("big_market_block", False)
 
         apps, meta, _ = load_data(dv)
+        # 🔴 P0-1：显式把「今天」钉在本次 load_data 的真实 data_date 上，
+        # 基线也由同一日期推导。不再让 _build_rising_stars 扫 CACHE 猜日期。
+        today_date = meta["data_date"]
+        try:
+            today_date, lookback_date = rising_window_dates(today_date, lookback_days)
+        except Exception as e:
+            self._send(400, err("INVALID_PARAM",
+                                f"data_date 无法推导基线日期: {e!r}", "data_date"))
+            return
         cands = _build_rising_stars(apps,
                                      lookback_days=lookback_days,
                                      min_release_days=min_days,
@@ -1953,6 +2040,8 @@ class Handler(BaseHTTPRequestHandler):
                                      max_countries=max_countries,
                                      big_market_block=big_market_block,
                                      require_watch=require_watch,
+                                     today_date=today_date,
+                                     lookback_date=lookback_date,
                                      limit=limit)
         self._send(200, {
             "ok": True,

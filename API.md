@@ -207,10 +207,14 @@ curl -H "Authorization: Bearer <KEY>" \
 与 `/api/blue-ocean` 的区别：blue-ocean 是**静态条件过滤**（上架天数 + 在榜 + 跨市场），
 rising-stars 是**动态信号**（相对基线的排名改善），能筛掉「一直在榜但已经躺平」的老面孔。
 
+> 🔴 **P0-1（11-25）**：`today_date` 现在固定取本次 `load_data` 的 `meta.data_date`，
+> `lookback_date` 由它按 `lookback_days` 推导，不再从 API 进程的 `CACHE.keys()` 猜日期。
+> 因此 `meta.baseline.today_date` 必须与 `meta.data_date` 一致；基线缺失或计算失败时
+> `data=[]`、`baseline_ok=false`、`baseline_error` 有值，不会回显上一次成功的陈旧基线。
+
 **入选条件**（AND）：
 - 上架 14–180 天
-- 评论数 < 2000，且**必须有评论数数据**
-  （实测：查不到评论数的 App 14 天存活仅 20%，已整类排除）
+- 评分/评论数据已退出门槛与打分（数据源不可信，见项目记忆）
 - 排名改善 ≥ 20 位，或当日首次上榜
 
 **分层输出**（各 5 条，共 10 条）：
@@ -404,6 +408,14 @@ curl -H "Authorization: Bearer <KEY>" \
 ### 5.7 跨日 diff /api/diff
 回答"昨天 Top100 上的 App 今天还在不在？哪些新 App 携 watch 进入？哪些 App 排名大跳水"——agent 做趋势跟踪的核心能力。
 
+> 🔴 **P0-1（11-25）采集面护栏**：采集段数变化 >20% 或 App 总量变化 >50% 时，
+> 两天的 set diff 不可比。典型：2026-11-20→11-21 从 17 国扩到 63 国，
+> `segments 53→189`（3.57×）、`total_apps 3101→6513`（2.10×）、`raw new_count=3737`，
+> 绝大多数是补采伪新增。此时接口返回 **HTTP 409 / `ok:false`**，
+> `error.code=NON_COMPARABLE_SNAPSHOTS`，`data.guard` 给出倍率与原因，
+> `data.raw_summary` 保留原始数字仅供排查；**调用方不要把 raw_summary 当新机会**。
+> 可比日的 `data.guard.comparable=true`，响应结构与原先一致。
+
 ```bash
 # 默认 from = to 的前一天
 curl -H "Authorization: Bearer <KEY>" \
@@ -425,7 +437,9 @@ curl -H "Authorization: Bearer <KEY>" \
   "new_apps":       [ {id, name, category, bestRank, releaseDays, isWatch, charts, countries_count}, ... ],
   "dropped_apps":   [ {id, name, category, bestRank_yesterday, releaseDays, isWatch}, ... ],
   "rank_changes":   [ {id, name, rank_yesterday, rank_today, rank_delta, isWatch}, ... ],   // 上升榜排前
-  "watch_new":      [ ... watch-enabled new_apps ... ]
+  "watch_new":      [ ... watch-enabled new_apps ... ],
+  "guard":          { "comparable": true, "from_segments": 189, "to_segments": 189, "reason": null },
+  "meta":           { "from": "...", "to": "...", "guard": { ... } }
 }
 ```
 
