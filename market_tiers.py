@@ -122,10 +122,155 @@ def effective_rank(rank, tier):
     return r * RANK_PENALTY.get(tier, RANK_PENALTY[3])
 
 
+# 🔴🔴🔴 11-25 榜单类型权重（用户反馈触发）
+#   用户原话：「你要调低付费榜的权重，主要提供参考。
+#   因为付费榜的量远远小于免费榜和畅销榜的量。」
+#
+#   ── 实测依据（线上 63 国 × 3 榜 = 6694 个 App，2026-11-25）─────────
+#     出现率：free 56.5% (3781) / paid 29.0% (1940) / grossing 21.9% (1466)
+#     仅在单榜：free 3294 / paid 1934 / grossing 973
+#     bestRank 来源：free 52.9% / paid 29.0% / grossing 18.1%
+#     → **付费榜只有免费榜的一半体量**，却贡献了近三成的 bestRank。
+#     1940 个 App（29.0%）的 bestRank **完全**由付费榜贡献，
+#     其中 278 个是「付费榜 ≤10 但其他榜 >10」→ 小池塘第一名。
+#
+#   🔴🔴🔴 11-25 回测修正了「降权理由」——**最初的假设是错的**
+#   ────────────────────────────────────────────────────────────────
+#   最初假设：「付费榜名次含金量更低（老品长尾），所以该降权」。
+#   回测（90 天历史 / 46 测试日 / 25782 候选 / h14）**推翻了它**：
+#
+#   ❌ 假设被推翻的部分：
+#     · 付费榜来源候选的**存活率反而更高**：paid 54.1% vs free 52.7%
+#     · 同样名次带 1-3：paid 存活 79.4% vs free 71.5%（付费榜更强！）
+#     · 同样名次带 4-10：paid 存活 75.9% vs free 66.4%
+#     · 付费榜候选**平均覆盖国数反而更多**（名次 4-10：paid 5.00 vs free 3.68）
+#     · 扩散率差异：名次 1-20 全部**不显著**（p=0.31~0.57）
+#     → 「付费榜名次更不值钱」是**错的**。付费榜头部是真强信号。
+#
+#   ✅ 回测找到的真正差异：**留存（掉榜速度）**
+#     覆盖国数在 D+14 的**跌幅**（H天覆盖 − D日覆盖）：
+#       名次  1-3   free −1.06 国  vs  paid −1.96 国  Δ=0.90 p=0.0003 ★
+#       名次  4-10  free −1.19 国  vs  paid −2.68 国  Δ=1.50 p=0.0003 ★
+#       名次 11-20  free −1.24 国  vs  paid −2.67 国  Δ=1.43 p=0.0003 ★
+#       名次 21-50  free −1.12 国  vs  paid −1.83 国  Δ=0.72 p=0.0003 ★
+#       名次 51-100 free −1.01 国  vs  paid −1.52 国  Δ=0.50 p=0.0003 ★
+#     → **付费榜 App 起量快、掉榜也快**（跌幅是免费榜的 1.4~2.3 倍）。
+#       买断制是一次性消费决策：用户买了就不复购、没有留存飞轮，
+#       没有持续更新就会被新替代品迅速挤掉。
+#
+#   ── 所以降权的正确理由 ────────────────────────────────────────────
+#     **付费榜的名次反映的是「一次性成交能力」，不是「持续市场地位」。**
+#     名次本身是好信号（付费榜头部存活率更高），所以**不剔除**；
+#     但它对「可持续经营」的预测力弱于免费榜，
+#     因此在**只该给持续性更强信号**的「可攻击位」维度上适当折价，
+#     让同等名次下「靠免费榜撑住」的 App 排名更前。
+#
+#   ── 权重取值（回测网格实测，非拍脑袋）─────────────────────────────
+#     🔴 网格（90 天 / 46 测试日 / 25782 候选 / h14，Top100 口径）：
+#       paid权重  Top100存活率  Top100付费榜占比  Top100平均覆盖国  AUC存活
+#         1.00       97.0%          28.0%            4.61        0.6716
+#         0.90       97.0%          19.0%            4.72        0.6732
+#       ▶ 0.85       97.0%          19.0%            4.72        0.6733  ← AUC 最优
+#         0.80       97.0%          19.0%            4.72        0.6730
+#         0.75       97.0%          19.0%            4.72        0.6721
+#         0.72       97.0%          19.0%            4.72        0.6713  ← 略差
+#         0.65       97.0%           9.0%            5.25        0.6683  ← 付费榜压过头
+#         0.50       97.0%           9.0%            5.25        0.6572  ← AUC 明显变差
+#     → **paid = 0.85**：AUC 最高（0.6733 vs 基准 0.6716），
+#       头部付费榜占比 28%→19%，而头部平均覆盖国数反而 4.61→4.72（更健康）。
+#     → 0.72 不是「更降权」，反而 AUC 略低于 0.85 —— 取 0.85。
+#     → 0.65 起付费榜被压过头（AUC 开始下降），不采纳。
+#
+#   ── 🔴 断点敏感性（必须知道，否则会误判参数）─────────────────────
+#     可攻击位只有 15 分（满分 100）且**顶格边界极敏感**：
+#     权重决定「付费榜 #几还能保住顶格（等效名次 ≤3）」：
+#       w=1.00 → #3 顶格 · w=0.85 → #2 顶格 · w=0.72 → #2 顶格 · w=0.65 → #1 顶格
+#     → 权重在 (0.66, 1.00] 区间内**只影响付费榜 #3 这一档**，
+#       所以 0.90/0.85/0.80/0.75/0.72 的效果几乎相同（AUC 差 <0.002）。
+#     → 真正产生大变化的是 0.65（付费榜 #2 也掉出顶格）→ 付费榜占比 19%→9%，
+#       但 AUC 同时下降（0.6683）→ **过犹不及**。
+#     🔴 结论：这个权重是「温和降权」，不是「把付费榜踢出竞争」。
+#
+#   ── 三条铁律 ────────────────────────────────────────────────────────
+#     · 权重只作用于**名次**（可攻击位 / 大市场直通），**不作用于广度**——
+#       广度是「在几个市场同时有量」，与榜型无关；实测付费榜覆盖国数
+#       反而更多，若在广度上降权会误杀真正在扩散的产品。
+#     · **不剔除付费榜**，只是降权 —— 付费榜仍是唯一能证明
+#       「用户愿意掏钱」的信号（免费榜证明有量，畅销榜证明有收入，
+#       付费榜证明有付费意愿）。付费榜头部存活率更高就是硬证据。
+#     · 权重**只降不归零** —— 一个 App 只在付费榜有量（比如
+#       Chromagraph Camera 24 国全 paid）完全合法，只是名次优势打折。
+#
+#   ── 落地方式：名次按权重折算，不是「取 min 后乘系数」─────────────
+#     错误做法：bestRank = min(所有名次)，再乘 0.85
+#       → 一个 App 在免费榜 #80、付费榜 #2，min=#2 折算成 #2.35，
+#         但它其实在免费榜几乎不存在 → 仍是噪声。
+#     正确做法：**分榜型取最小名次，各自折算后再取 min**：
+#       有效名次 = min( 名次 / 权重 )   ← 权重越小，同样名次越吃亏
+#       例：免费榜 #3 → 3/1.0 = 3.0；付费榜 #2 → 2/0.85 = 2.35 → 取 2.35
+#           免费榜 #80 → 80.0；付费榜 #2 → 2.35 → 取 2.35（仍是付费榜）
+#       这样「只在付费榜有量」会被真实地反映成「名次不够硬」，
+#       而「免费榜也进了 #5」的 App 不受影响。
+CHART_WEIGHT = {
+    "free": 1.00,
+    "paid": 0.85,
+    "grossing": 0.90,
+}
+# 未知榜型（历史数据 / 口径缺失）按 1.0 处理，不惩罚
+CHART_WEIGHT_DEFAULT = 1.00
+# 🔴 付费榜在「本轮涨幅」等**方向性**指标里仍保留全权重 —— 降权只针对
+#    「名次绝对值」，因为付费榜的**名次**是静态存量（老品长尾），
+#    但它的**爬升**同样是真实的需求信号（有人买 = 有需求）。
+CHART_WEIGHT_NOTE = (
+    "榜单类型权重只作用于名次维度：free 1.00 / grossing 0.90 / paid 0.85。"
+    "依据实测出现率（free 56.5% / paid 29.0% / grossing 21.9%）"
+    "与回测（90 天 / 46 测试日 / 25782 候选）发现的付费榜留存劣势："
+    "付费榜来源候选在 D+14 的覆盖国数跌幅是免费榜的 1.4~2.3 倍"
+    "（名次 1-3：−1.96 vs −1.06 国，p=0.0003）。"
+    "付费榜名次代表一次性成交能力，不等于可持续市场地位；"
+    "付费榜不剔除，只降权——它是唯一证明付费意愿的信号。"
+    "⚠️ 权重取值经网格回测定案（Top100 AUC 最优 0.85=0.6733）："
+    "0.72（初值）并非最优，0.65 起压过头。"
+)
+
+
+def chart_weight(chart_type):
+    """某榜型的名次权重（未知类型按 1.0，不惩罚）。"""
+    return CHART_WEIGHT.get(str(chart_type or "").lower(), CHART_WEIGHT_DEFAULT)
+
+
+def weighted_best_rank(cc_rank_by_chart):
+    """**按榜型加权**后的等效名次 —— 「可攻击位」的正确口径。
+
+    🔴 11-25 新增，取代裸的 `raw_best_rank()`。
+
+    入参：{chart_type: {cc: rank}}，即每个榜型下的各国名次。
+    返回：min( rank / chart_weight )，找不到有效名次返回 999。
+
+    为什么不能先取 min 再乘权重（见 CHART_WEIGHT 注释）：
+      一个 App 在免费榜 #80、付费榜 #2 —— 裸 min = #2，
+      但它在免费榜几乎不存在，这个 #2 是「小池塘里的第一名」，
+      应当被真实地反映成「名次不够硬」。
+    """
+    best = 999.0
+    for typ, cc_rank in (cc_rank_by_chart or {}).items():
+        w = chart_weight(typ)
+        for cc, rk in (cc_rank or {}).items():
+            if not isinstance(rk, int) or rk <= 0:
+                continue
+            eff = rk / w
+            if eff < best:
+                best = eff
+    return best if best < 999 else 999
+
+
 def raw_best_rank(cc_rank):
-    """跨所有国家取最小名次（**不看档位**）。
+    """跨所有国家取最小名次（**不看档位**，**不按榜型加权**）。
 
     🔴🔴 11-23 第四轮新增 —— 这是「可攻击位」的正确口径。
+
+    🔴 11-25 起，打分链路改用 `weighted_best_rank()`（分榜型加权）。
+       本函数保留给**纯展示**用途与历史对照（口径未变：跨所有国家取最小名次）。
 
     为什么不能用 `market_profile()["eff"]`：
       eff 是「tier 优先」挑出来的最佳 —— 一个 App 在 mx(T2) 排 #2，
@@ -148,14 +293,31 @@ def raw_best_rank(cc_rank):
     return best
 
 
-def big_market_best_eff(cc_rank):
+def big_market_best_eff(cc_rank, cc_rank_by_chart=None):
     """BIG 市场（T0+T1）里的最佳等效名次 —— 用于「大市场直通」门槛。
 
     🔴 口径：tier 优先（先看是不是 T0，再看名次），
        因为直通门槛的语义是「进了美中就是质变」，与打分维度不同。
        返回 999.0 = 没有命中任何 BIG 市场。
+
+    🔴 11-25：传入 `cc_rank_by_chart` 时改用**分榜型加权**名次 ——
+       付费榜 #2 的等效名次是 2/0.85 = 2.35（不再是 2.0），
+       直通门槛不会被「付费榜小池塘第一名」轻松骗过。
     """
     best = None
+    if cc_rank_by_chart:
+        # 分榜型加权口径：只在大市场国家里取加权名次最小者
+        for typ, ccr in (cc_rank_by_chart or {}).items():
+            w = chart_weight(typ)
+            for cc, rk in (ccr or {}).items():
+                if not isinstance(rk, int) or rk <= 0:
+                    continue
+                if cc not in BIG_CCS:
+                    continue
+                eff = effective_rank(rk / w, tier_of(cc))
+                if best is None or eff < best:
+                    best = eff
+        return round(best, 2) if best is not None else 999.0
     for cc, rk in (cc_rank or {}).items():
         if not isinstance(rk, int) or rk <= 0:
             continue
@@ -170,7 +332,7 @@ def big_market_best_eff(cc_rank):
     return effective_rank(best[2], best[3])
 
 
-def market_profile(cc_rank):
+def market_profile(cc_rank, cc_rank_by_chart=None):
     """由 {cc: rank} 汇总出市场画像。
 
     返回 dict:
@@ -180,8 +342,12 @@ def market_profile(cc_rank):
       n       有有效名次的国家数
       best    最佳（按 tier 优先、再按名次）的 (cc, rank, tier)
       eff     折算后的等效名次（**tier 优先**口径）
-      rawBest 跨所有国家的最小名次（**不看档位**）—— 「可攻击位」应该用这个
+      rawBest 跨所有国家的最小名次（**不看档位**）—— 纯展示口径
+      wBest   **按榜型加权**后的等效名次 —— 「可攻击位」用这个（11-25）
       bigEff  BIG 市场里的最佳等效名次 —— 「大市场直通」门槛用
+
+    🔴 11-25：`cc_rank_by_chart` = {chart_type: {cc: rank}}。
+       传入时 `wBest` 用分榜型加权口径；不传则退回 `rawBest`（保持向后兼容）。
     """
     wsum = 0.0
     t0 = t1 = n = 0
@@ -199,10 +365,16 @@ def market_profile(cc_rank):
         key = (tier, rk)
         if best is None or key < best[0]:
             best = (key, cc, rk, tier)
+    raw = raw_best_rank(cc_rank)
+    # 🔴 11-25：分榜型加权名次（付费榜 0.85 / 畅销榜 0.90 / 免费榜 1.00）
+    if cc_rank_by_chart:
+        w_best = weighted_best_rank(cc_rank_by_chart)
+    else:
+        w_best = float(raw)
     if best is None:
         return {"wsum": 0.0, "t0": 0, "t1": 0, "n": 0, "best": None,
                 "eff": 999.0, "bestCc": "", "bestRank": 999, "bestTier": 3,
-                "rawBest": 999, "bigEff": 999.0}
+                "rawBest": 999, "wBest": 999.0, "bigEff": 999.0}
     return {
         "wsum": round(wsum, 4),
         "t0": t0,
@@ -214,8 +386,10 @@ def market_profile(cc_rank):
         "bestRank": best[2],
         "bestTier": best[3],
         # 🔴 11-23 第四轮新增
-        "rawBest": raw_best_rank(cc_rank),
-        "bigEff": big_market_best_eff(cc_rank),
+        "rawBest": raw,
+        # 🔴 11-25 新增：分榜型加权名次（「可攻击位」打分用）
+        "wBest": round(w_best, 2),
+        "bigEff": big_market_best_eff(cc_rank, cc_rank_by_chart),
     }
 
 
@@ -232,6 +406,9 @@ def payload():
         },
         "defaultWeight": DEFAULT_W,
         "rankPenalty": RANK_PENALTY,
+        # 🔴 11-25：榜单类型权重（前端据此渲染「付费榜名次仅供参考」提示）
+        "chartWeight": CHART_WEIGHT,
+        "chartWeightNote": CHART_WEIGHT_NOTE,
         "ccTier": {cc: tier_of(cc) for cc in sorted(WEIGHT.keys())},
         "ccWeight": {cc: weight_of(cc) for cc in sorted(WEIGHT.keys())},
         "note": "分档依据 Sensor Tower / Morgan Stanley《App Store T12M 净收入》"

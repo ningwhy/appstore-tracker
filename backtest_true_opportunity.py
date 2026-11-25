@@ -94,6 +94,8 @@ def load_all_series():
             by_day_cc[d][(cc, typ)] = None   # 占位，实际写入下面
             slot = by_day[d].setdefault(aid, {
                 "ccs": set(), "types": set(), "cc_rank": {},
+                # 🔴🔴 11-25：分榜型的分国名次 —— 用于回测「榜单类型权重」口径
+                "cc_rank_by_chart": {},
                 "name": r.get("name"), "developer": r.get("developer"),
                 "releaseDate": r.get("releaseDate"), "is_game": _is_game(r),
                 "bestRank": 999,
@@ -103,6 +105,10 @@ def load_all_series():
             cur = slot["cc_rank"].get(cc)
             if cur is None or rk < cur:
                 slot["cc_rank"][cc] = rk
+            # 🔴 11-25：同一国家在多榜时，各榜分别记最佳名次（不混）
+            dchart = slot["cc_rank_by_chart"].setdefault(typ, {})
+            if cc not in dchart or rk < dchart[cc]:
+                dchart[cc] = rk
             if rk < slot["bestRank"]:
                 slot["bestRank"] = rk
             if not slot.get("name"):
@@ -237,7 +243,7 @@ def build_candidates(by_day, target_date, info, params):
         src_type = ("双命中" if (is_global_new and big_new)
                     else "全球首现" if is_global_new else "大市场突破")
 
-        prof = market_tiers.market_profile(live["cc_rank"])
+        prof = market_tiers.market_profile(live["cc_rank"], live.get("cc_rank_by_chart"))
         live2 = dict(live)
         live2["releaseDays"] = rd
         sc = score(prof, fs, live2, fd, params)
@@ -255,6 +261,8 @@ def build_candidates(by_day, target_date, info, params):
             #    不用反复回服务器重跑 5819 文件）
             "ccs": sorted(live["ccs"]),
             "cc_rank": live["cc_rank"],
+            # 🔴 11-25：分榜型名次（榜单权重回测需要）
+            "cc_rank_by_chart": live.get("cc_rank_by_chart") or {},
             "seenDays": fs["days"],
             "firstAgeDays": fd, "releaseDays": rd,
         })

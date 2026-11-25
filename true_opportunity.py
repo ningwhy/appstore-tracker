@@ -205,7 +205,147 @@ EXACT_PUBLISHERS = {
     "primark information services u.k.", "starbucks coffee company",
     "starbucks coffee", "walmart", "tesco", "costco", "ikea",
     "mcdonald", "starbucks", "nike", "adidas", "lvmh",
+    # 🔴🔴 11-25 第三轮（新涌现高召回扫描实测漏网 9 家）：
+    #   场景：11-25 做「10 天新涌现」扫描时，这批在榜头部却漏出排除名单。
+    #   全部是「已有大规模用户基数 + 成熟发行体系」的主体，单人不可复制：
+    #     Miniclip.com              → 大型发行商（Subway Surfers / Blocks 等）
+    #     Overhaul Games             → Beamdog 旗下（Baldur's Gate / Neverwinter）
+    #     FotMob AS                  → 足球数据头部，覆盖国极广
+    #     GitHub                     → 开发者平台本体
+    #     Evernote Corporation       → 笔记头部
+    #     MANGO MNG, S.A.            → 服装连锁自有 App
+    #     GEAR GAMES GLOBAL FZE      → 中东发行商
+    #     Ketchapp                   → 超休闲大厂
+    #     Next Vision Limited        → Rock Identifier 母公司
+    #   ⚠️ 只用精确开发者名：子串 "git"/"mango"/"next" 会误杀大量长尾小开发者
+    #      （实测 "next" 能命中无数 "Next Level"/"Nextbit" 类独立开发者）。
+    "miniclip.com", "miniclip", "overhaul games", "fotmob as", "fotmob",
+    "github, inc.", "github", "evernote corporation", "evernote",
+    "mango mng, s.a.", "gear games global fze", "ketchapp",
+    "next vision limited", "kraken",
+    # 🔴🔴🔴 11-25 第四轮（新涌现逐日核验后补 30+ 家）：
+    #   场景：第二阶段逐日核验出 380 个「真扩散」候选后，逐个按规模排查，
+    #   发现这批全是**成熟产品出海**（不是小团队新机会）：
+    #     Audible 559万评 / SHEIN 369万评 / Zoom 323万评 / Coin Master 135万评
+    #     TradingView 41万评 / Strava 37万评 / Rovio / Rockstar / Square Enix
+    #   它们是「老品在更多国家同步上线」，属于品牌与买量的结果，
+    #   复制它们需要团队 + 资本 + 内容库，单人/小团队做不了。
+    #   ⚠️ 仍然只用精确开发者名 —— "clean"、"labs"、"play" 这类通用词
+    #      会误杀无数独立开发者（实测 "DEEP FLOW" 这类通名很危险）。
+    # 成熟发行商 / 工作室（有产品矩阵 + 成熟买量体系）
+    "rovio entertainment oyj", "rockstar games", "square enix",
+    "flipline studios", "mob entertainment, inc", "playdigious",
+    "clickteam llc usa", "saygames ltd", "nekki limited", "freeplay llc",
+    "wildlife studios", "voyagerone", "thq nordic mobile gmbh",
+    "pixocial technology (singapore) pte. ltd.", "crazy labs",
+    "giants software gmbh", "feral interactive ltd", "easybrain ltd",
+    "hypehype oy", "microfun limited", "ignition entertainment",
+    "ilya surov", "voodoo", "supercell", "miniclip", "zplay",
+    # 成熟 SaaS / 平台 / 社交（有大额融资与专业团队）
+    "audible, inc.", "zoom communications, inc.", "dropbox, inc.",
+    "tradingview", "strava, inc.", "grindr llc", "true software scandinavia ab",
+    "wetransfer b.v.", "bumble holding limited", "flo health uk limited",
+    "perplexity ai, inc.", "lightricks ltd.", "roadget business pte. ltd.",
+    "picsart, inc.", "imangi studios, llc", "kefir games",
+    "catch.co", "deep flow software services", "play simple games pte ltd",
+    "first touch games ltd.", "funfly pte. ltd.", "supercent, inc.",
+    "bending spoons operations spa", "plaud llc", "runwayml",
+    "shorttv limited", "singapore new reading", "image line software",
+    "carx technologies", "igl s singapore pte. ltd.", "lilith games",
+    "omnilojo pte ltd", "funfinity pte. ltd", "rusty lake",
+    "terminal eleven llc", "deca live operations gmbh",
+    # 🔴🔴🔴 11-25 第五轮（机会分排序后逐个复核补 18 家）：
+    #   场景：按新涌现机会分排序后，Top60 里仍混着全球级产品。
+    #   这批的特征是「评数百万级 / 覆盖数十国 / 成熟买量体系」，
+    #   单人/小团队绝无可能复制：
+    #     Moon Active（Coin Master）· Rollic Games · IGG · Kefir · FunPlus
+    #     COGNOSPHERE（Genshin）· DEEZER · Alipay · Badoo · BOLT
+    #     Blackmagic Design · FunPlus · Ableton（Image Line 母）· Fanatee
+    #     PlaySimple · WebVentures · Moonfrog · Wind's Choice · Oakever
+    "moon active", "rollic games", "igg singapore pte. ltd.",
+    "kefir", "funplus international", "cognosphere pte. ltd.",
+    "deezer sa", "alipay (hangzhou) technology", "badoo software ltd",
+    "bolt technology ou", "blackmagic design inc", "image line software",
+    "fanatee", "playsimple games pte ltd", "webventures b.v.",
+    "moonfrog", "azur interactive games",
+    # ⚠️🔴 刻意**不**排除的中型工作室（11-25 决策）：
+    #   Nebula Studio / Oakever Games / Happibits / Lessmore GmbH /
+    #   Hyper Surfer Games / Yalcin Senturk / Eifrig Media / IPACS /
+    #   SmashMelon LLC / Declann Tan / Kalemi LLC / SUD Inc. / Seungyun Kim /
+    #   Severex / Semyon Popov / ABI GLOBAL 等
+    #   理由：这些是**2-5 人级别的独立团队**，做的品类（消除/拼图/合并/
+    #   相机/工具）本身就是小团队能做的赛道 → 排除它们 = 砍掉真机会。
+    #   判据改成「规模」而非「是不是工作室」：
+    #     不可复制 ⇔ 评数量级百万 + 覆盖数十国 + 成熟买量体系
+    #   → 由 score_emergence.py 的规模筛 + 报告呈现，不塞进全局名单。
 }
+
+
+# 🔴 公司法律形式后缀（比较时忽略）——「FunPlus International AG」vs
+#    「funplus international」只差一个法律后缀，不该当成两个主体。
+#    🔴🔴 只剥**法律形式**，绝不能剥产品类别词：
+#       剥 "games"/"studio"/"apps" 会导致：
+#         "Kraken Apps"      → "kraken"      → 撞上名单里的 "kraken" ❌
+#         "Overhaul Racing"  → "overhaul"    → 撞上 "overhaul games" ❌
+#         "MiniClip Drawing" → "miniclip"    → 撞上 "miniclip" ❌
+#       —— 这三例都是 11-25 实测误杀，测试已锁死。
+_CORP_SUFFIX = {
+    "inc", "inc.", "llc", "ltd", "ltd.", "limited", "co", "co.", "company",
+    "corp", "corp.", "corporation", "gmbh", "ag", "bv", "b.v.", "s.a.", "sa",
+    "s.p.a.", "spa", "pty", "pty.", "pte", "pte.", "pte ltd", "pte. ltd.",
+    "oy", "ab", "as", "plc", "srl", "s.r.l.", "kg",
+}
+
+
+def _norm_dev(dev) -> str:
+    """开发者名归一化：去**法律形式**后缀 + 压空白 + 小写。
+
+    🔴 不剥产品类别词（games / studio / apps / tech / labs …）——
+       剥了就会误杀（实测 3 例，见 _CORP_SUFFIX 注释）。
+    """
+    s = str(dev or "").strip().lower()
+    # 全角空格/不间断空格统一
+    s = s.replace("\xa0", " ").replace("　", " ")
+    words = [w for w in s.replace(",", " ").split() if w]
+    # 只剥**末尾**的连续法律形式后缀（中间的是品牌名的一部分）
+    while words and words[-1] in _CORP_SUFFIX:
+        words.pop()
+    return " ".join(words)
+
+
+def _dev_matches(dev_norm: str, key: str) -> bool:
+    """归一化后做词组匹配。
+
+    🔴 匹配规则（11-25 修正两次，第三次才对）：
+       ① 名单条目 ≥2 词 → 允许**连续词组包含**
+          ✅ "funplus international" 命中 "funplus international"
+          ✅ "kefir games" 命中 "kefir"（归一化后 key="kefir"）
+       ② 名单条目 只有 1 词 → 必须**整词完全相等**
+          ❌ "kraken" 不命中 "kraken apps"（否则 Kraken Apps 这类
+             独立开发者会被误杀 —— 实测踩中）
+          ❌ "miniclip" 不命中 "miniclip drawing"
+       ③ 连续词组而非任意子序列：
+          ❌ "next" 不命中 "next level"（长度不等）
+
+    ⚠️ 历史踩坑：曾试图用裸子串 + 剥所有后缀，结果一次误杀 3 例
+       （Kraken Apps / Overhaul Racing / MiniClip Drawing）。
+       → 后缀只剥法律形式，词组必须连续，单词条目必须整词相等。
+    """
+    if not dev_norm or not key:
+        return False
+    kw = key.split()
+    dw = dev_norm.split()
+    if len(kw) == 1:
+        # 单词条目 → **整串完全相等**才命中（不是「词出现在词表里」）
+        # ❌ "kraken apps" ≠ "kraken" → 不命中（否则误杀独立开发者）
+        # ❌ "miniclip drawing" ≠ "miniclip" → 不命中
+        return dev_norm == key
+    if len(dw) < len(kw):
+        return False
+    for i in range(len(dw) - len(kw) + 1):
+        if dw[i:i + len(kw)] == kw:
+            return True
+    return False
 
 
 def classify_exclude(name, dev):
@@ -217,6 +357,16 @@ def classify_exclude(name, dev):
     dev_norm = str(dev or "").strip().lower()
     if dev_norm and dev_norm in EXACT_PUBLISHERS:
         return "大厂/发行商"
+    # 🔴 11-25 第五轮：归一化词组匹配（吃下公司后缀差异）
+    #    "FunPlus International AG" → 归一化 "funplus international" → 命中
+    #    "Kefir" → "kefir" → 命中名单里的 "kefir games"（归一化后 "kefir"）
+    #    ⚠️ 必须走**词组连续匹配**而非裸子串：
+    #       裸子串会让 "kefir" 命中 "Kefir&Co"，也会让 "next" 命中 "Next Level"。
+    norm = _norm_dev(dev)
+    if norm:
+        for k in EXACT_PUBLISHERS:
+            if _dev_matches(norm, _norm_dev(k)):
+                return "大厂/发行商"
     if any(k.lower() in dd or k.lower() in nd for k in BIG_PUBLISHERS):
         return "大厂/发行商"
     if any(k in dd or k in nd for k in INSTITUTION):
@@ -497,7 +647,7 @@ def score(c):
     p["大市场档位"] = min(prof["t0"], 2) * 0.25 * 18.0 + min(prof["t1"], 3) * 0.10 * 18.0
 
     # ③ 可攻击位：**对数刻度**（用户 11-23 反馈：榜单排名非线性，前 3 的量
-    #    可能是 4-10 名的 10 倍）+ **raw bestRank 口径**（不看档位）。
+    #    可能是 4-10 名的 10 倍）+ **分榜型加权名次**（11-25）。
     #
     #    🔴 为什么改口径：旧版用 prof["eff"]（tier 优先）——
     #       一个 App 在 mx(T2) 排 #2、在 us(T0) 排 #22 → eff 取 us #22，
@@ -506,9 +656,17 @@ def score(c):
     #       raw bestRank 1-3 组存活 96.2% · 4-10 组 91.1% · 11-20 组 92.3%
     #       · 21-50 组 82.3% · 51-100 组 76.3% → 头部名次确实值钱得多。
     #       连续对数刻度把「1→3」的差距拉开，匹配这个非线性。
+    #
+    #    🔴🔴 11-25：改用 **wBest**（分榜型加权名次）——
+    #       用户原话：「你要调低付费榜的权重，主要提供参考。
+    #       因为付费榜的量远远小于免费榜和畅销榜的量。」
+    #       实测：付费榜出现率 29.0% vs 免费榜 56.5%；付费榜中位榜龄
+    #       64 天 vs 免费榜 5 天（老品长尾）→ 付费榜名次不能与免费榜等权。
+    #       折算方式：min(名次 / 榜型权重)，付费榜 #2 → 等效 #2.78。
     eff = prof["eff"]
     raw = prof.get("rawBest", eff)
-    p["可攻击位"] = log_rank_score(raw)
+    weighted = prof.get("wBest", raw)
+    p["可攻击位"] = log_rank_score(weighted)
 
     # 🔴 附：等效名次仍保留在 payload 里（前端展示「最佳名次国」用）
 
@@ -553,6 +711,9 @@ def score(c):
     p["_bestRank"] = prof["bestRank"]
     p["_bestTier"] = prof["bestTier"]
     p["_rawBest"] = prof.get("rawBest", 999)
+    # 🔴 11-25：分榜型加权名次（前端可展示「付费榜名次仅供参考」的说明）
+    p["_wBest"] = prof.get("wBest", 999.0)
+    p["_chartW"] = market_tiers.CHART_WEIGHT
     p["_bigEff"] = prof.get("bigEff", 999.0)
     p["_liveNcc"] = live_ncc
     p["_subHits"] = c.get("subHits", 0)
@@ -716,13 +877,24 @@ def main():
         # 逐国排名：从当前 appear 聚合各国最佳名次（一国多榜取最小 rank）
         # 供前端在国名前显示 #rank 并按排名升序排列
         cc_rank = {}
+        # 🔴🔴 11-25：分榜型名次（{chart_type: {cc: rank}}）
+        #   用途：按榜型权重折算名次（付费榜 0.85 / 畅销榜 0.90 / 免费榜 1.00）。
+        #   依据实测：付费榜出现率 29.0% vs 免费榜 56.5%，付费榜中位榜龄
+        #   64 天 vs 免费榜 5 天 → 付费榜头部长年被老品占据，
+        #   它的名次不能与免费榜等权。见 market_tiers.CHART_WEIGHT。
+        cc_rank_by_chart = {}
         for ap in (live.get("appear") or []):
             cc = ap.get("c")
             rk = ap.get("rank")
+            typ = ap.get("t")
             if not cc or not rk:
                 continue
             if cc not in cc_rank or rk < cc_rank[cc]:
                 cc_rank[cc] = rk
+            if typ:
+                d = cc_rank_by_chart.setdefault(typ, {})
+                if cc not in d or rk < d[cc]:
+                    d[cc] = rk
 
         # 🔴 11-23 第三轮：市场广度用**当日在榜国家数**（不是历史累计）
         live_ncc = len(countries)
@@ -738,7 +910,7 @@ def main():
         #      回测：路径 A 池 868 存活 90.4%/假阳 30.1%；
         #            A+B 池 990 存活 90.7%/假阳 29.7%（纯增益）
         #      线上标定（63 国）：总 120（游戏 91 / 非游戏 29）
-        prof_pre = market_tiers.market_profile(cc_rank)
+        prof_pre = market_tiers.market_profile(cc_rank, cc_rank_by_chart)
         big_eff = prof_pre["bigEff"]
         # 直通判定：名次 + 持续性双条件，缺一不可（实测只卡名次存活率会掉到 85.7%，
         #           再加持续性才到 92.6%）
@@ -798,8 +970,11 @@ def main():
                 "eff": round(prof["eff"], 1),
                 # 🔴 11-23 第四轮：新增 raw bestRank（不看档位）与 BIG 等效名次
                 "rawBest": prof.get("rawBest", 999),
+                # 🔴 11-25：分榜型加权名次（付费榜 0.85 / 畅销榜 0.90 / 免费榜 1.00）
+                "wBest": prof.get("wBest", 999.0),
                 "bigEff": round(prof.get("bigEff", 999.0), 1),
             },
+            "chartRank": cc_rank_by_chart,   # 🔴 11-25：分榜型名次明细（前端展示用）
             "bigPass": big_pass,       # 是否走「大市场直通」入池
             "bigEff": round(big_eff, 1),  # 直通用：BIG 市场最佳等效名次
         }
@@ -913,10 +1088,19 @@ def main():
                 "note": "可攻击位采用对数刻度：榜单排名非线性，"
                         "前3 名与 4-10 名的量级差显著。",
             },
+            # 🔴🔴 11-25：榜单类型权重随数据下发（前端据此提示「付费榜名次仅供参考」）
+            "chart_weight": {
+                "weights": market_tiers.CHART_WEIGHT,
+                "note": market_tiers.CHART_WEIGHT_NOTE,
+                "formula": "加权名次 = min( 各榜名次 / 该榜权重 )",
+            },
             "note": "双口径首现（30天内全球首现 / 30天内首次进入大市场）+ 六重硬过滤"
                     "（仍在榜/榜位与上架年龄/非单国孤岛/非大厂红海/市场广度门槛）。"
                     "机会分为六维（广度38·大市场档位18·可攻击位15·持续性12·"
                     "上架年龄8·已验证时长9），各项权重来自 88 天历史回测。"
+                    "🔴 11-25：可攻击位改用**分榜型加权名次**（免费榜 1.00 / 畅销榜 0.90 / "
+                    "付费榜 0.85）——付费榜体量仅为免费榜一半（出现率 29.0% vs 56.5%），"
+                    "名次只作参考不与免费榜等权；付费榜不剔除，仍是付费意愿的唯一信号。"
                     "游戏按 isGame/category_id=6014 判定。逐国排名为数据日快照，非实时。",
         },
         "game": game,
