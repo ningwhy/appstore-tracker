@@ -24,8 +24,12 @@ App Store 多市场榜单 · 每日结论日报 —— 一键管线（项目自�
   data/lookup_YYYY-MM-DD.json                        — Apple lookup 缓存
   data/snapshot_<country>_<type>_<HHMMSS>.json       — 按采集时刻命名，
     历史快照是数据资产而非重复：累计保留用于「跨日新进榜」判定，无需清理。
-设了相同的 `flock /tmp/opening.lock`，防止 cron 上一轮没结束又被新一轮
-触发造成真正的并发浪费（接口配额 + 时间）。
+🔴 锁的唯一持有者是本脚本的 acquire_lock()（/tmp/opening.lock，LOCK_EX|LOCK_NB）。
+   防止 cron 上一轮没结束又被新一轮触发造成真正的并发浪费（接口配额 + 时间）。
+   🔴 crontab **禁止**再包一层 `flock -n /tmp/opening.lock run_pipeline.py`：
+   外层 flock 进程先持锁，子进程再 acquire_lock() 必然 Errno 11 → 61ms 内静默退出，
+   整条采集被跳过。2026-11-25 setup_cron.sh 重装后 11-26/11-27 连续两天如此。
+   （2026-11-27 修复：setup_cron.sh LINE_MAIN 已去掉外层 flock。）
 
 用法：
   python3 run_pipeline.py              # 跑完整管线
@@ -142,10 +146,13 @@ def acquire_lock():
         raise SystemExit(0)
 
 
-def run_pipeline(quiet=False):
+def run_pipeline(quiet=False, force=False):
     today = datetime.date.today().strftime("%Y-%m-%d")
     print(f"=== App Store 多市场日报管线 · {today} ===", flush=True)
-    lock_fd = acquire_lock()
+    # 🔴 2026-11-27：--force 真正跳过锁（此前 if/else 两分支相同，--force 是死代码）。
+    #    跳过锁 = 不拿锁（lock_fd=None），而不是「拿了再假装没拿」。
+    #    注意：--force 仍可能与 cron 当日实例撞车，只在确认锁空闲时用于手动补跑。
+    lock_fd = None if force else acquire_lock()
     try:
         results = []
         for script, desc in STEPS:
@@ -170,16 +177,14 @@ def run_pipeline(quiet=False):
               + (f"，失败：{failed}" if failed else "，全部成功") + " ===", flush=True)
         return 1 if failed else 0
     finally:
-        fcntl.flock(lock_fd, fcntl.LOCK_UN)
-        lock_fd.close()
+        if lock_fd is not None:
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            lock_fd.close()
 
 
 if __name__ == "__main__":
     args = set(sys.argv[1:])
     quiet = "--quiet" in args
-    if "--force" in args:
-        # 调试或手动补跑时跳过 lock：直接委托给子脚本（仍可能与 cron 撞，可
-        # 接受，因当日产物是同份覆盖，影响有限）。
-        sys.exit(run_pipeline(quiet=quiet))
-    else:
-        sys.exit(run_pipeline(quiet=quiet))
+    # 🔴 严禁 cron / 看门狗 / 任何自动化使用 --force（见顶部铁律）。
+    #    --force 仅限人工确认 /tmp/opening.lock 空闲后手动补跑。
+    sys.exit(run_pipeline(quiet=quiet, force="--force" in args))
