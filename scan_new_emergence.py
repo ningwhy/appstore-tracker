@@ -46,6 +46,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -81,6 +82,12 @@ API_KEY = os.environ.get("APPSTORE_API_KEY", "")
 API_HOST = os.environ.get("APPSTORE_API_HOST", "").strip()
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 HTTP_TIMEOUT = 180
+# 🔴 11-29：API 重试参数。
+#    冷启动（API 刚被 OOM kill 重启）实测首次请求 17.46 秒 → 单次 180s 超时够用，
+#    但若 API 正在重启窗口内则可能直接连接失败 → 需要重试 + 退避。
+#    退避 20/40/60 秒，覆盖 systemd RestartSec=5 + 冷启动 17s 的窗口。
+API_RETRY = 4
+API_RETRY_WAIT = 20
 DEFAULT_OUT = os.path.join(BASE, "emergence_scan.json")
 
 # 🔴 P1-2：生产门槛与扩容日改从「口径唯一出处」转引，不再在本文件另写一份。
@@ -166,6 +173,14 @@ def _api_key() -> str:
 
 
 def api(path: str, params: dict | None = None) -> list:
+    """请求 API，带重试。
+
+    🔴🔴 11-29 加重试：API 可能因为刚被 OOM kill 重启而处于冷启动状态
+       （实测首次请求 17.46 秒），或撞上 nginx 504 / 连接重置。
+       一次失败就让整条 emergence 链路挂掉 → 11-29 实际发生（10:15 撞 504）。
+    🔴 只重试**瞬时错误**（超时 / 5xx / 连接错误），不重试 4xx（参数错重试也没用）。
+    🔴 退避要够长：冷启动要 17 秒 → 每次重试等 20/40/60 秒，共 3 次。
+    """
     url = API_BASE + path
     if params:
         clean = {k: v for k, v in params.items() if v not in (None, "", [], 0)}
@@ -178,14 +193,30 @@ def api(path: str, params: dict | None = None) -> list:
     }
     if API_HOST:
         headers["Host"] = API_HOST
-    req = urllib.request.Request(url, headers=headers)
-    with _OPENER.open(req, timeout=HTTP_TIMEOUT) as r:
-        payload = json.loads(r.read().decode("utf-8"))
-    if isinstance(payload, dict):
-        if not payload.get("ok", True):
-            raise RuntimeError(f"API 错误：{payload.get('error')}")
-        return payload.get("data")
-    return payload
+    last_err = None
+    for attempt in range(API_RETRY):
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with _OPENER.open(req, timeout=HTTP_TIMEOUT) as r:
+                payload = json.loads(r.read().decode("utf-8"))
+            if isinstance(payload, dict):
+                if not payload.get("ok", True):
+                    raise RuntimeError(f"API 错误：{payload.get('error')}")
+                return payload.get("data")
+            return payload
+        except urllib.error.HTTPError as e:
+            last_err = e
+            # 🔴 4xx 是请求本身有问题，重试无意义 → 直接抛
+            if 400 <= e.code < 500:
+                raise
+        except Exception as e:
+            last_err = e
+        if attempt < API_RETRY - 1:
+            wait = API_RETRY_WAIT * (attempt + 1)
+            print(f"    ! API 请求失败（{type(last_err).__name__}: {last_err}）"
+                  f"→ {wait}s 后重试 [{attempt+1}/{API_RETRY-1}]", flush=True)
+            time.sleep(wait)
+    raise RuntimeError(f"API 请求 {path} 连续 {API_RETRY} 次失败：{last_err}")
 
 
 def fetch_meta() -> dict:
@@ -203,13 +234,82 @@ def fetch_day(data_date: str, game: str, new_kind: str = "first", limit: int = 2
     四者互斥。「新涌现」必须双口径扫 first + market：
        只扫 first 会漏掉「先在小国上榜、这周才进美国榜」的老品；
        只扫 market 会漏掉「这周才第一次出现在任何榜上」的新品。
+
+    🔴🔴 11-29：默认走**本地快照**（不再打 API）。
+       事故背景：走 API 时，窗口内 10 天各自要在 api_server 进程里全量构建
+       （build_apps 100MB + build_history 68MB）→ 撞 MemoryHigh → 线程卡 D 状态
+       → API 整体假死 → emergence 整条链路 504 失败（11-29 实际发生）。
+       本地直读：0.3s / 63MB，且不受 /api/raw limit=2000 截断影响。
+       需要打 API 时用 --api 开关（回退路径）。
     """
+    if USE_LOCAL:
+        return _fetch_day_local(data_date, game, new_kind)
     return api("/api/raw", {
         "game": game,
         "new_kind": new_kind,
         "data_date": data_date,
         "limit": limit,
     }) or []
+
+
+# 🔴 11-29：本地模式开关（默认本地；--api 走旧路径）。
+USE_LOCAL = os.environ.get("SCAN_USE_LOCAL", "1") not in ("0", "false", "no")
+_LOCAL_SRC = None
+_LOCAL_HIST = None
+
+
+def _local_source():
+    """惰性创建本地数据源（进程内复用）。"""
+    global _LOCAL_SRC
+    if _LOCAL_SRC is None:
+        import local_chart_source as LCS
+        _LOCAL_SRC = LCS.LocalChartSource()
+    return _LOCAL_SRC
+
+
+def _local_history():
+    """🔴 build_history 只算一次，窗口内所有天复用（20s → 20s，不是 10×20s）。
+
+    返回 (hist, segs, mfirst, sfirst, cdays)。
+    """
+    global _LOCAL_HIST
+    if _LOCAL_HIST is None:
+        import generate_raw as rawmod
+        hist, segs, mfirst, sfirst = rawmod.build_history(with_segs=True,
+                                                          with_market=True)
+        cdays = rawmod.collect_calendar(rawmod.DATA)
+        _LOCAL_HIST = (hist, segs, mfirst, sfirst, cdays)
+    return _LOCAL_HIST
+
+
+def _fetch_day_local(data_date: str, game: str, new_kind: str) -> list:
+    """本地版 fetch_day：读快照 → 补 metadata → 补上榜维度 → 按 new_kind 过滤。"""
+    import generate_raw as rawmod
+    src = _local_source()
+    by_app = src.day_apps(data_date)
+    if not by_app:
+        return []
+    # 补「上榜」维度（chartFirstToday / marketFirstCount / chartDays …）
+    hist, segs, mfirst, sfirst, cdays = _local_history()
+    rawmod.compute_chart_stats(hist, list(by_app.values()), data_date,
+                               cdays, segs, mfirst, sfirst)
+    # 按 game + new_kind 过滤（与 API 路径同判据）
+    out = []
+    for a in by_app.values():
+        if game == "game" and not a.get("isGame"):
+            continue
+        if game == "nongame" and a.get("isGame"):
+            continue
+        if new_kind == "first" and not a.get("chartFirstToday"):
+            continue
+        if new_kind == "market" and not a.get("marketFirstCount"):
+            continue
+        if new_kind == "seg" and not a.get("segFirstCount"):
+            continue
+        if new_kind == "reentry" and not a.get("chartReentryToday"):
+            continue
+        out.append(a)
+    return out
 
 
 def big_countries() -> set:

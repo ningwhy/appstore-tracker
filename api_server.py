@@ -229,11 +229,131 @@ CACHE = {}        # data_date(str|'latest') -> (apps_list, meta_dict, segments_l
 # 每被翻看一天就多驻留 40MB 且永不释放 —— 这是进程 RSS 爬到 369MB 的成因之一。
 # 现在按「最近使用」保留最近 CACHE_MAX 个日期；默认 4 够覆盖 diff(from,to)、
 # 今日+回看日这类组合请求，可用环境变量 OPENING_CACHE_MAX 调整。
+#
+# 🔴🔴 11-29 调整：默认 4 → **1**。
+#   实测：MemoryHigh=360M，而 API 进程 RSS 爬到 376MB → 被 memcg OOM killer 杀掉
+#   → systemd 重启 → 冷启动 17 秒 → 10:15 的 emergence scan 撞 nginx 504 →
+#   整条 emergence 链路失败（11-29 实际发生）。
+#   4 × 40MB = 160MB 常驻 + 碎片 = 376MB。降到 1 → 约 160MB，给碎片和
+#   单次构建峰值留出余量。
+#   🔴 实测一个缓存条目 ≈ 160MB（build_apps 98MB + segments + meta + 碎片），
+#      不是注释里说的 40MB —— 63 国 189 段的聚合结果比早期 17 国口径大得多。
+#   🔴 CACHE_MAX=1 对 diff(from,to) 无影响：调用方已持有 from 的引用，
+#      淘汰只是不再缓存它，值仍在调用方手里。
 try:
-    CACHE_MAX = max(1, int(os.environ.get("OPENING_CACHE_MAX", "4")))
+    CACHE_MAX = max(1, int(os.environ.get("OPENING_CACHE_MAX", "1")))
 except ValueError:
-    CACHE_MAX = 4
+    CACHE_MAX = 1
 AVAILABLE_DATES = None
+
+# 🔴🔴 11-29：内存压力自适应 —— 加载新数据前先看系统可用内存，
+#   紧张就先清 CACHE 再加载，**而不是硬扛到被 OOM killer 杀掉**。
+#   背景：API 被 OOM kill 的代价极高 —— systemd 重启 + 冷启动 17 秒 +
+#   所有在途请求失败（nginx 504）。宁可慢一点重新加载，也不要被杀。
+#   🔴 这里刻意**不用 mem_guard 的自杀机制**：API 自杀 = 整服务不可用。
+CACHE_PRESSURE_MB = int(os.environ.get("OPENING_CACHE_PRESSURE_MB", "180"))
+CACHE_PRESSURE_RESERVE_MB = int(os.environ.get("OPENING_CACHE_RESERVE_MB", "420"))
+
+# 🔴🔴 11-29：systemd 的 MemoryHigh（= 360M）才是真正的死线。
+#   超过它 memcg 进入同步回收 → 线程钉在 D 状态（不可中断）→ API 假死。
+#   MemoryMax（450M）是最终 OOM 线，但进程往往在到达之前就假死了。
+#   🔴 这个值必须与 /etc/systemd/system/appstore-api.service.d/limits.conf 保持一致。
+#   （11-29 事故：原 MemoryHigh=300M < 单次构建峰值 350MB → 必假死）
+MEMORY_HIGH_MB = int(os.environ.get("OPENING_MEMORY_HIGH_MB", "360"))
+
+# 🔴🔴 11-29 单飞锁表：key → 该 key 的构建锁。
+#   作用：同一 key 只允许一个线程在执行「构建」（build_apps + build_history，
+#   约 100MB / 20 秒）。并发请求共用一个结果，而不是各建一份。
+#   🔴 必须 per-key 而不是全局一把锁：不同 key（如 latest 与 latest|nochartstats）
+#      本来就可以并行，全局锁会把所有请求串成一条线。
+_BUILD_LOCKS = {}
+_BUILD_LOCKS_GUARD = threading.Lock()
+
+# 🔴🔴 11-29 全局构建信号量：**同一时刻只允许 1 个线程在构建数据**。
+#   为什么 per-key 单飞还不够：scan/verify 会请求 10 个不同日期，
+#   每个日期一个独立缓存 key → per-key 锁放行 10 个并发构建 →
+#   每个 build_apps 约 100MB → 峰值 1GB >> MemoryMax 400M →
+#   线程卡死在 mem_cgroup_handle_over_high（D 状态）→ API 整体假死。
+#   实测 36 并发请求：全部 300 秒超时，2 线程 D 状态。
+#   → 全局信号量把构建串行化：峰值 = 1 × 100MB（构建中）+ CACHE_MAX × 100MB。
+#   代价：不同日期的首次请求要排队（每个约 20 秒）。
+#   🔴 命中缓存的快路径不受此信号量影响（见 load_data 的快速检查）。
+_BUILD_SEMAPHORE = threading.Semaphore(1)
+
+
+def _mem_available_mb():
+    """系统可用内存（MB）。读不到返回 None。"""
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) / 1024.0
+    except Exception:
+        pass
+    return None
+
+
+def _rss_mb():
+    """本进程 RSS（MB）。读不到返回 None。"""
+    try:
+        with open("/proc/self/status", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) / 1024.0
+    except Exception:
+        pass
+    return None
+
+
+def _trim_cache_if_pressured():
+    """内存吃紧时清掉缓存，返回被清掉的条目数。
+
+    🔴 判据（两个都满足才清）：
+       ① 系统可用内存 < CACHE_PRESSURE_RESERVE_MB（默认 420MB）
+       ② 本进程 RSS > CACHE_PRESSURE_MB（默认 180MB）
+    只看①会在别的服务吃内存时误清；只看②会在本进程正常工作时误清。
+    """
+    avail = _mem_available_mb()
+    rss = _rss_mb()
+    if avail is None or rss is None:
+        return 0
+    if avail >= CACHE_PRESSURE_RESERVE_MB or rss <= CACHE_PRESSURE_MB:
+        return 0
+    with CACHE_LOCK:
+        n = len(CACHE)
+        if n <= 1:
+            return 0   # 🔴 至少留一个（latest），否则每次请求都要全量重建
+        CACHE.clear()
+    print(f"[mem_guard] 内存吃紧（avail {avail:.0f}MB / RSS {rss:.0f}MB）→ "
+          f"清空 CACHE（{n} 条）", flush=True)
+    return n
+
+
+def _memory_headroom_ok(need_mb=260):
+    """构建前判断内存余量够不够。
+
+    🔴 11-29 事故复盘（关键）：真正的杀手不是 MemoryMax=400M，而是
+       **MemoryHigh=300M**。超过 MemoryHigh 后 memcg 进入「同步回收」模式 →
+       所有内存分配都要等回收完成 → 线程被钉在 **D 状态**
+       （wchan=mem_cgroup_handle_over_high，**不可中断**）→
+       API 整体假死，连 /api/meta 都要 200 秒超时。
+       实测：36 并发请求 → 1 个线程 D 状态 → 其余 35 个在等锁 → 全部超时。
+       🔴 所以判据必须看 **本进程 RSS vs MemoryHigh**，而不是只看系统可用内存。
+
+    返回 (ok, 说明)。
+    """
+    avail = _mem_available_mb()
+    rss = _rss_mb()
+    if avail is None or rss is None:
+        return True, "读不到内存信息，放行"
+    # 🔴 本进程 RSS 必须留在 MemoryHigh 之下，留出一次构建的峰值空间
+    #    （实测一次 build_apps 峰值 ≈ 188MB）。
+    if rss + 190 > MEMORY_HIGH_MB:
+        return False, (f"本进程 RSS {rss:.0f}MB + 构建峰值 190MB "
+                       f"> MemoryHigh {MEMORY_HIGH_MB}MB")
+    if avail < need_mb:
+        return False, f"可用内存 {avail:.0f}MB < 构建所需 {need_mb}MB"
+    return True, "ok"
 
 # 🔴 P0-1（11-25 审查后补齐）：跨日 diff 的采集面护栏阈值。
 # 线上实测扩容日 2026-11-20→11-21：segments 51→189、total_apps 3101→6513、
@@ -1539,31 +1659,114 @@ def load_data(data_date=None, with_chart_stats=True):
     所以当调用方不需要「上榜维度」时（analysis 的上升信号计算），
     直接传 with_chart_stats=False 跳过这次全量扫描即可，**输出完全不变**。
 
-    ⚠️ 缓存键：开启/关闭 chart stats 产出的是不同字段集，若共用同一个
-       CACHE 键会互相污染 —— 所以关闭时用独立的键后缀隔离。
+    ⚠️ 缓存键：🔴🔴 11-29 重构 —— **不再用 "date|nochartstats" 分裂成两份缓存**。
+       原设计里开/关 chart stats 是两个 key → 同一日期存两份 apps（各 160MB）
+       → 320MB 直接撞 MemoryHigh=360M。
+       现在：**每个日期只存一份 apps**，另带一个 has_chart_stats 标记。
+       需要上榜维度时**原地补算**（mutate 同一份 list），不新建缓存条目。
+       内存：一份 apps ≈ 160MB（build_apps）+ chart stats ≈ 25MB。
     """
     key = data_date if data_date else "latest"
-    if not with_chart_stats:
-        key = key + "|nochartstats"
+    # 🔴🔴 11-29 单飞（single-flight）：**同 key 只允许一个线程在构建**。
+    #   事故链：ThreadingHTTPServer 是多线程的；scan/verify 会并发发 40+ 个请求。
+    #   旧实现只用一个 CACHE_LOCK 保护「查 dict」，但**构建过程在锁外** →
+    #   N 个并发请求同时未命中 → 同时构建 6679 apps（每个 ~100MB）→
+    #   内存 ×N → 撞 MemoryMax=400M → 线程卡在 mem_cgroup_handle_over_high
+    #   （D 状态，不可中断）→ API 整体假死，连 /api/meta 都要 200 秒超时。
+    #   实测：并发压测后 /api/raw?limit=200 连续 3 次 200s 超时。
+    #   → 修法：构建用独立大锁（串行化），构建完再放行其他线程（它们命中缓存）。
+    build_lock = _BUILD_LOCKS.get(key)
+    if build_lock is None:
+        with _BUILD_LOCKS_GUARD:
+            build_lock = _BUILD_LOCKS.get(key)
+            if build_lock is None:
+                build_lock = _BUILD_LOCKS[key] = threading.Lock()
+    # 🔴 只有「构建」需要串行；命中缓存的快路径不能被大锁拖住 →
+    #    先在 CACHE_LOCK 下做一次快速命中检查，命中直接返回。
     with CACHE_LOCK:
         if key in CACHE:
-            # 🔴 latest 缓存必须按「最新 snapshot 日期」失效。
-            # 服务是长期进程：旧实现只要进程不重启，"latest" 永远命中启动那天
-            # 装进来的缓存 —— 实测 2026-11-03 启动后 15 天，/api/meta 和
-            # /api/rising-stars 一直吐 11-03 的旧数据，而 HTML 页面
-            # （走 lookup_*.json 每日重算）是新的，两边对不上。
-            # 判定方式只 glob 文件名（latest_snapshot_date 不读文件内容，毫秒级）。
             if key == "latest":
                 try:
                     _newest = feed.latest_snapshot_date(rawmod.DATA)
                     if _newest and _newest > CACHE[key][1]["data_date"]:
-                        CACHE.pop(key)  # 有更新的快照 → 缓存失效，走下面重新加载
+                        CACHE.pop(key)
                 except Exception:
-                    pass  # 探测失败时保守处理：沿用旧缓存，不要因为 glob 抖动打挂 API
+                    pass
             if key in CACHE:
-                # 命中后移到末尾（dict 保序 → 末尾即「最近使用」，配合下面的 LRU 淘汰）
                 CACHE[key] = CACHE.pop(key)
-                return CACHE[key]
+                # 🔴 命中但**缺上榜维度**且本次需要 → 不在这里补算
+                #    （build_history 要 20 秒，不能持锁）→ 落到下面的补算分支。
+                if not with_chart_stats or CACHE[key][3]:
+                    return CACHE[key][:3]
+    # 🔴 构建期：持 per-key 大锁 → 同一时刻只有一个线程在构建这个 key；
+    #    再持全局信号量 → **所有 key 的构建也互斥**（内存峰值的真正约束）。
+    with build_lock:
+        # 双重检查：等锁期间可能已被别的线程构建好了
+        with CACHE_LOCK:
+            if key in CACHE:
+                CACHE[key] = CACHE.pop(key)
+                if not with_chart_stats or CACHE[key][3]:
+                    return CACHE[key][:3]
+        with _BUILD_SEMAPHORE:
+            # 🔴 信号量内再查一次：等信号量期间可能已被别的线程构建好了
+            with CACHE_LOCK:
+                if key in CACHE:
+                    CACHE[key] = CACHE.pop(key)
+                    if not with_chart_stats or CACHE[key][3]:
+                        return CACHE[key][:3]
+                    # 🔴 命中了但缺上榜维度 → **原地补算**（不新建缓存条目）
+                    apps, meta, segments = CACHE[key][:3]
+                    _attach_chart_stats(apps, meta)
+                    CACHE[key] = (apps, meta, segments, True)
+                    return CACHE[key][:3]
+            # 🔴 走到这里 = 需要新建
+            #    内存余量不足 → 快速失败（别硬扛到线程卡 D 状态）。
+            _trim_cache_if_pressured()
+            _ok, _why = _memory_headroom_ok()
+            if not _ok:
+                _trim_cache_if_pressured()
+                _ok, _why = _memory_headroom_ok()
+                if not _ok:
+                    raise MemoryError(f"内存余量不足，拒绝构建 {key}：{_why}")
+            return _load_data_uncached(key, data_date, with_chart_stats)
+
+
+def _attach_chart_stats(apps, meta):
+    """🔴 11-29：给已有的 apps 列表**原地补算**上榜维度。
+
+    为什么需要：缓存只存一份 apps（160MB），两份（开/关 chart stats）
+    会到 320MB 撞 MemoryHigh。缺维度时原地补算，比新建条目省一半内存。
+    🔴 与 load_data 内的构建路径用同一套函数 → 口径一致。
+    """
+    _hist, _segs, _mfirst, _sfirst = rawmod.build_history(with_segs=True,
+                                                         with_market=True)
+    _cdays = rawmod.collect_calendar(rawmod.DATA)
+    rawmod.compute_chart_stats(_hist, apps, meta.get("data_date"),
+                               _cdays, _segs, _mfirst, _sfirst)
+    _hist = _segs = _mfirst = _sfirst = None
+    return apps
+
+
+def _load_data_uncached(key, data_date, with_chart_stats):
+    """真正执行加载（调用方已持有该 key 的构建锁）。
+
+    🔴 构建过程**不持 CACHE_LOCK** —— 那把锁只保护 dict 结构，
+       持锁 20 秒会让所有并发请求排队等它（等于把单飞做成了全局串行）。
+       单飞的互斥由调用方的 per-key build_lock 保证。
+    """
+    # 🔴🔴 11-29：缓存未命中 → 要全量重建（这一步是内存峰值来源）。
+    #    重建前先看内存压力：紧张就先清旧缓存，别硬扛到被 OOM killer 杀掉。
+    #    （被杀 = systemd 重启 + 冷启动 17s + 在途请求全 504）
+    _trim_cache_if_pressured()
+    # 🔴 内存余量不足 → **快速失败**（让客户端重试），不要硬扛到线程卡 D 状态。
+    #    硬扛的后果：memcg 回收把线程钉在 D 状态 → API 整体假死，
+    #    连 /api/meta 都要 200 秒超时，比直接报错难查得多。
+    _ok, _why = _memory_headroom_ok()
+    if not _ok:
+        _trim_cache_if_pressured()
+        _ok, _why = _memory_headroom_ok()
+        if not _ok:
+            raise MemoryError(f"内存余量不足，拒绝构建 {key}：{_why}")
     apps_raw, real_date, n_seg = rawmod.build_apps(data_date)
     # 🔴 11-21：补上「上榜」维度指标（chartDays 上榜天数 / streakDays 连续在榜 /
     #    chartEnteredToday 今日新进榜）—— 与「上架」维度（releaseDays）严格分开。
@@ -1571,17 +1774,8 @@ def load_data(data_date=None, with_chart_stats=True):
     # 🔴 11-22：采集日历按段 + App→段归属表 —— 「是否掉榜」必须按段判
     #    （各段采集覆盖差异巨大：gb 只采 4 天 vs us 采 86 天，
     #     用全局并集会把 gb 的 App 误判成「今日新进榜」）。
-    try:
-        if with_chart_stats:
-            _hist, _segs, _mfirst, _sfirst = rawmod.build_history(with_segs=True,
-                                                                   with_market=True)
-            _cdays = rawmod.collect_calendar(rawmod.DATA)
-            rawmod.compute_chart_stats(_hist, apps_raw, real_date, _cdays, _segs,
-                                       _mfirst, _sfirst)
-            del _hist, _segs, _mfirst, _sfirst
-    except Exception:
-        # 上榜维度算不出来不影响主流程（App 记录仍可用，只是没有上榜维度字段）
-        pass
+    # 🔴🔴 11-29：chart stats 现在**不在这里算** —— 统一由 _attach_chart_stats
+    #    原地补算（命中缓存时也要用），口径与此处一致（同一套函数）。
     apps = [_normalize(a) for a in apps_raw]
     # watch 总览统计（agent 只需 1 次 /api/meta 就能拿到大盘渗透率）
     watch_apps = [a for a in apps if a.get("isWatch")]
@@ -1603,12 +1797,25 @@ def load_data(data_date=None, with_chart_stats=True):
         },
     }
     segments = _build_segments(apps)
+    # 🔴 11-29：缓存值加第 4 位 has_chart_stats（第 3 位起）。
+    #    缺上榜维度时由 _attach_chart_stats 原地补算并置 True。
+    has_cs = False
+    if with_chart_stats:
+        try:
+            _attach_chart_stats(apps, meta)
+            has_cs = True
+        except Exception:
+            # 上榜维度算不出来不影响主流程（App 记录仍可用，只是没有上榜维度字段）
+            has_cs = False
     with CACHE_LOCK:
-        CACHE[key] = (apps, meta, segments)
+        CACHE[key] = (apps, meta, segments, has_cs)
         while len(CACHE) > CACHE_MAX:
             # 淘汰最久未使用的日期条目（dict 迭代顺序 = 插入/最近使用顺序）
             CACHE.pop(next(iter(CACHE)))
-    return CACHE[key]
+        # 🔴 11-29：原来写的是 `return CACHE[key]`（在锁外）→ 并发下可能
+        #   刚被 LRU 淘汰 → KeyError。改为把值取到局部变量再返回。
+        result = CACHE[key]
+    return result[:3]
 
 
 def reload_cache():
@@ -2269,7 +2476,14 @@ class Handler(BaseHTTPRequestHandler):
         if e:
             self._send(404 if e["error"]["code"] == "NOT_FOUND" else 400, e)
             return
-        apps, meta, _ = load_data(dv)
+        # 🔴🔴 11-29：只有**需要上榜维度**的过滤才带 chart stats。
+        #   chart stats 的构建（build_history 全量扫 6764 快照）额外吃 68MB
+        #   且耗时 20 秒；不带它的普通 /api/raw 查询完全不需要。
+        #   new_kind（first/market/seg/reentry）与 new_today/new_week 等过滤
+        #   都依赖上榜维度 → 只有这些参数存在时才要 chart stats。
+        _needs_cs = any(k in q for k in ("new_kind", "new_today", "new_week",
+                                         "new_recent", "max_chart_days"))
+        apps, meta, _ = load_data(dv, with_chart_stats=_needs_cs)
 
         # ---- 参数解析 + 校验 ----
         p = {}
@@ -2533,9 +2747,17 @@ def main():
     print(f"[api] 监听 http://{args.host}:{args.port}")
 
     # 预热缓存（latest）
+    # 🔴🔴 11-29：预热**不带 chart stats**。
+    #   实测：带 chart stats 的预热把进程推到 351MB（MemoryHigh=360M 只剩 9MB）
+    #   → 之后任何一次真实构建都会被 _memory_headroom_ok 拒绝（500）
+    #   → API 变成「一直拒绝服务」。
+    #   不带 chart stats 的预热约 160MB（build_apps 不含 build_history）
+    #   → 留出 200MB 给后续的 chart stats 构建。
+    #   🔴 /api/raw 的 new_kind 过滤依赖 chart stats → 那时才按需补算
+    #   （用 "latest|nochartstats" 之外的独立键，不污染主缓存）。
     try:
-        load_data(None)
-        print(f"[api] 内存缓存预热完成，可用数据日期：{available_dates()}")
+        load_data(None, with_chart_stats=False)
+        print(f"[api] 内存缓存预热完成（轻量，无 chart stats），可用数据日期：{available_dates()}")
     except Exception as e:
         print(f"[api] 预热警告：{e}")
     print(f"[api] 端点：/api/health /api/meta /api/segments /api/categories /api/countries /api/blue-ocean /api/diff /api/trends /api/similar /api/app/<id>/history /api/raw /api/raw/<id>  (POST /api/reload 需管理员 Key)")

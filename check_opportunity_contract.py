@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -106,6 +107,65 @@ def check_blueocean_cross(directory, report):
     return {"ok": True, "items": len(bo.get("items") or []), "dataDate": bo.get("dataDate")}
 
 
+def check_pipeline_freshness(directory):
+    """🔴🔴 11-29：审计必须判「本轮真的刷新了产物」，不能只判文件存在。
+
+    现场事故：11-29 10:15 的 emergence 因 API 被 OOM kill 后冷启动而 504 失败，
+    但 emergence_report.json / emergence.html 仍是**前一天**的残留文件 ——
+    内容自洽、口径一致 → 旧审计逻辑报「PASS」→ 失败被完全掩盖。
+    （run_emergence_pipeline 内部其实已经判了 refreshed，但那是它自己看自己，
+      审计是独立环节，必须独立再判一次。）
+
+    判据：读 emergence_pipeline.json
+      ① ok 必须为 true
+      ② 每个 step 的 refreshed 必须为 true
+      ③ 每个 step 的 output 文件 mtime 必须 ≥ 该轮的 startedAt
+         （防止 meta 被手改 / 产物被单独替换）
+    """
+    p = os.path.join(directory, "emergence_pipeline.json")
+    if not os.path.exists(p):
+        return {"skipped": "emergence_pipeline.json 不存在"}
+    with open(p, encoding="utf-8") as f:
+        meta = json.load(f)
+    if not meta.get("ok"):
+        err = meta.get("error") or "未记录原因"
+        raise contract.ContractViolation(
+            "emergence_pipeline.json ok=false（上一轮 emergence 失败：%s）" % err)
+    steps = meta.get("steps") or []
+    if not steps:
+        raise contract.ContractViolation("emergence_pipeline.json 没有 steps 记录")
+    started = meta.get("startedAt") or ""
+    # 🔴 时区：startedAt 带 +08:00 偏移，mtime 从 epoch 转出来是 UTC。
+    #    必须把两者归一到同一时区再比较，否则 +08:00 的字符串跟 UTC 字符串
+    #    直接比字符串大小 → 永远不等 → 误报 stale。
+    try:
+        started_dt = datetime.datetime.fromisoformat(started) if started else None
+        if started_dt and started_dt.tzinfo is not None:
+            started_dt = started_dt.astimezone(datetime.timezone.utc)
+    except Exception:
+        started_dt = None
+    stale = []
+    for s in steps:
+        if not s.get("ok"):
+            stale.append(f"{s.get('name')}: ok=false")
+        if not s.get("refreshed"):
+            stale.append(f"{s.get('name')}: refreshed=false（产物是上一轮残留）")
+        out = s.get("output")
+        if out and os.path.exists(out) and started_dt:
+            try:
+                mtime = datetime.datetime.fromtimestamp(
+                    os.path.getmtime(out), datetime.timezone.utc)
+            except Exception:
+                mtime = None
+            if mtime and mtime < started_dt:
+                stale.append(f"{s.get('name')}: 产物早于本轮 startedAt（是上一轮残留）")
+    if stale:
+        raise contract.ContractViolation(
+            "emergence 产物不是本轮刷新（残留旧产物冒充成功）：%s" % stale[:6])
+    return {"ok": True, "steps": len(steps), "dataDate": meta.get("dataDate"),
+            "startedAt": started}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=BASE, help="站点根目录")
@@ -113,6 +173,18 @@ def main():
     args = ap.parse_args()
 
     results = {"dir": args.dir, "checks": {}, "ok": True, "violations": []}
+    # 🔴 11-29：先判本轮 freshness —— 上一轮失败时产物是残留文件，
+    #    后面那些内容一致性检查会在「昨天的数据」上全部通过（假 PASS）。
+    try:
+        results["checks"]["emergence_freshness"] = check_pipeline_freshness(args.dir)
+    except contract.ContractViolation as e:
+        results["checks"]["emergence_freshness"] = {"ok": False, "error": str(e)}
+        results["ok"] = False
+        results["violations"].append("emergence_freshness: %s" % e)
+    except Exception as e:
+        results["checks"]["emergence_freshness"] = {"ok": False, "error": "%s: %s" % (type(e).__name__, e)}
+        results["ok"] = False
+        results["violations"].append("emergence_freshness: %s: %s" % (type(e).__name__, e))
     for name, fn in ARTIFACTS.items():
         p = os.path.join(args.dir, name)
         if not os.path.exists(p):

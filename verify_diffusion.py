@@ -49,6 +49,8 @@ import argparse
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, timedelta
@@ -79,6 +81,21 @@ API_KEY = os.environ.get("APPSTORE_API_KEY", "")
 API_HOST = os.environ.get("APPSTORE_API_HOST", "").strip()
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 HTTP_TIMEOUT = 180
+# 🔴 11-29：API 重试（冷启动 17.46s + systemd 重启窗口）
+API_RETRY = 4
+API_RETRY_WAIT = 20
+
+# 🔴🔴 11-29：本地直读快照路径（DATA 目录）。
+#   背景：verify 要为**窗口内每一天**建全量索引（10 天 × 6679 App）。
+#   走 API 时每次请求都要在 api_server 进程里全量构建（build_apps 100MB +
+#   build_history 68MB）→ 10 个日期 × 并发 → api_server 撞 MemoryHigh
+#   → 线程卡 D 状态 → 整体假死（实测 36 并发全部 300 秒超时）。
+#   → 本地直读：build_apps 用的 iter_snapshots_latest 每段只取最新一份（51 份），
+#     峰值约 20MB，单进程逐日处理完全不碰 api_server 的内存。
+#   🔴 口径等价性：走的是同一批快照文件、同一套 weighted_best_rank 权重、
+#      同样的「每段最新一份」选择规则 → 索引内容与 API 路径一致。
+#   🔴 额外好处：不受 /api/raw 的 limit=2000 截断影响（D1 的真正根因）。
+DATA = os.path.join(BASE, "data")
 DEFAULT_CANDIDATES = os.path.join(BASE, "emergence_scan.json")
 DEFAULT_OUT = os.path.join(BASE, "emergence_verified.json")
 
@@ -145,7 +162,15 @@ def _api_key() -> str:
     return API_KEY
 
 
-def api(path: str, params: dict | None = None):
+def api(path: str, params: dict | None = None, raw: bool = False):
+    """请求 API。raw=True 时返回完整信封 {ok,data,meta,error}（拿 meta.total_matched）。
+
+    🔴 D1（11-29）：翻页拉全量必须知道总数（meta.total_matched），
+       旧实现只返回 data → 无法判断有没有被 limit 截断。
+    🔴🔴 11-29 加重试：API 冷启动（刚被 OOM kill 重启）实测首次请求 17.46 秒；
+       verify 要发 60+ 次请求，任一次撞上重启窗口就整条链路失败。
+       只重试瞬时错误（超时 / 5xx / 连接错误），4xx 直接抛（重试也没用）。
+    """
     url = API_BASE + path
     if params:
         clean = {k: v for k, v in params.items() if v not in (None, "", [], 0)}
@@ -158,14 +183,98 @@ def api(path: str, params: dict | None = None):
     }
     if API_HOST:
         headers["Host"] = API_HOST
-    req = urllib.request.Request(url, headers=headers)
-    with _OPENER.open(req, timeout=HTTP_TIMEOUT) as r:
-        payload = json.loads(r.read().decode("utf-8"))
-    if isinstance(payload, dict):
-        if not payload.get("ok", True):
-            raise RuntimeError(f"API 错误：{payload.get('error')}")
-        return payload.get("data")
-    return payload
+    last_err = None
+    for attempt in range(API_RETRY):
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with _OPENER.open(req, timeout=HTTP_TIMEOUT) as r:
+                payload = json.loads(r.read().decode("utf-8"))
+            if isinstance(payload, dict):
+                if not payload.get("ok", True):
+                    raise RuntimeError(f"API 错误：{payload.get('error')}")
+                if raw:
+                    return payload
+                return payload.get("data")
+            return payload
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if 400 <= e.code < 500:
+                raise
+        except Exception as e:
+            last_err = e
+        if attempt < API_RETRY - 1:
+            wait = API_RETRY_WAIT * (attempt + 1)
+            print(f"    ! API 失败（{type(last_err).__name__}: {last_err}）"
+                  f"→ {wait}s 后重试 [{attempt+1}/{API_RETRY-1}]", flush=True)
+            time.sleep(wait)
+    raise RuntimeError(f"API 请求 {path} 连续 {API_RETRY} 次失败：{last_err}")
+
+
+def fetch_day_index_local(data_date: str) -> dict:
+    """🔴🔴 11-29：直接从 data/ 快照建某天的全量索引（不走 API）。
+
+    返回与 fetch_day_index 完全同构的 dict：
+        {app_id: {"ccs": set[str], "segs": int, "wRank": float, "rawRank": int|None}}
+
+    🔴 为什么必须本地直读（事故后重构）
+    ------------------------------------------------------------------
+    走 API 时，**每一天**的索引都要在 api_server 进程里全量构建
+    （build_apps 峰值 100MB + build_history 68MB）。verify 要 10 天 →
+    10 个不同缓存 key → 并发构建 → api_server 撞 MemoryHigh →
+    线程卡 D 状态（mem_cgroup_handle_over_high，不可中断）→ 整体假死。
+    实测：36 并发请求全部 300 秒超时，API 连 /api/meta 都要 200 秒。
+    → 本地直读完全绕开 api_server 的内存，也顺带解决 D1 的 limit 截断。
+
+    🔴 口径等价性（必须成立，否则线上/回测会脱节）
+    ------------------------------------------------------------------
+    · 快照选择：与 build_apps 一致，用 appstore_feed.iter_snapshots_latest
+      的「每段最新一份」规则（cutoff = data_date 23:59:59）。
+    · 名次口径：rank 就是**该段内名次**（每份快照就是一段 cc×榜型）。
+    · wRank：market_tiers.weighted_best_rank（与 API 路径同一套权重）。
+    · rawRank：全部段里的最小名次。
+    · segs：出现的 (cc, 榜型) 段数。
+    · ccs：在榜国家集合。
+    → 与 API 路径逐字段一致。
+
+    🔴 内存：每段文件读进来只提取 (app_id, rank) 后立刻丢弃；
+      最终只留紧凑索引（6679 个 App × 约 200 字节 ≈ 1.5MB）。
+    """
+    import appstore_feed as feed
+    import generate_raw as rawmod
+    snaps = feed.iter_snapshots_latest(rawmod.DATA,
+                                       cutoff_ts=data_date + "T23:59:59")
+    idx: dict = {}
+    for (cc, typ), snap in snaps.items():
+        rows = (snap or {}).get("charts") or []
+        for row in rows:
+            aid = str(row.get("app_id") or row.get("id") or "")
+            if not aid:
+                continue
+            rk = row.get("rank")
+            if isinstance(rk, dict):
+                # 同名多版本时取更小名次（与 API 路径一致）
+                vals = [v for v in rk.values() if isinstance(v, int) and v > 0]
+                rk = min(vals) if vals else None
+            if not isinstance(rk, int) or rk <= 0:
+                continue
+            rec = idx.get(aid)
+            if rec is None:
+                rec = idx[aid] = {"ccs": set(), "segs": 0, "wRank": 999, "rawRank": 999,
+                                  "_by_chart": {}}
+            rec["ccs"].add(cc)
+            rec["segs"] += 1
+            if rk < rec["rawRank"]:
+                rec["rawRank"] = rk
+            d = rec["_by_chart"].setdefault(typ, {})
+            if cc not in d or rk < d[cc]:
+                d[cc] = rk
+    # 收尾：算加权名次，丢掉临时结构
+    for rec in idx.values():
+        w = market_tiers.weighted_best_rank(rec.pop("_by_chart"))
+        rec["wRank"] = w if w < 999 else (float(rec["rawRank"]) if rec["rawRank"] < 999 else 999)
+        if rec["rawRank"] >= 999:
+            rec["rawRank"] = None
+    return idx
 
 
 def fetch_day_index(data_date: str) -> dict:
@@ -175,55 +284,89 @@ def fetch_day_index(data_date: str) -> dict:
        game × chart 拆成 6 次请求才能覆盖全量 6694 个 App。
     🔴 内存：只留 app_id → {ccs:set, wRank, rawRank}，不保留完整 app 对象。
     🔴 P0-2：wRank = min(各榜名次 / 该榜权重)，与 market_tiers 生产口径一致。
+
+    🔴🔴 D1（11-29 修复）：**必须翻页拉全量，不能只取第一页**。
+       旧实现每个 (game, chart) 只请求一次 limit=2000，而 nongame/free 实测
+       total_matched=2623 → 每类静默丢弃 600–1800 个小国 App。
+       后果：小国 App 从 daily 索引里消失 → 轨迹闸门误判「稳定窗口在榜观测不足
+       2 天」→ 被剔除。实测 11-27 有 4 个 App 明明连续在榜（Lefties 在
+       11-23/25/27/28/29 都在），却被判观测不足 2 天。
+       → 现在按 offset 循环翻页，meta.total_matched 是权威总数。
+       🔴 翻页必须防死循环：returned=0 或 offset 不前进就停。
     """
     idx: dict = {}
     for game in ("game", "nongame"):
         for chart in ("free", "paid", "grossing"):
-            try:
-                apps = api("/api/raw", {
-                    "game": game, "chart": chart, "data_date": data_date, "limit": 2000,
-                }) or []
-            except Exception as e:
-                print(f"    ! {data_date} {game}/{chart} 失败：{e}", flush=True)
-                continue
-            for a in apps:
-                aid = str(a.get("id"))
-                appear = a.get("appear") or []
-                ccs = {ap.get("c") for ap in appear if ap.get("c")}
-                segs = {(ap.get("c"), ap.get("t")) for ap in appear
-                        if ap.get("c") and ap.get("t")}
-                by_chart: dict = {}
-                raw_rank = 999
-                for ap in appear:
-                    cc = ap.get("c")
-                    rk = ap.get("rank")
-                    typ = ap.get("t")
-                    if not cc or not isinstance(rk, int) or rk <= 0:
-                        continue
-                    if rk < raw_rank:
-                        raw_rank = rk
-                    if typ:
-                        d = by_chart.setdefault(typ, {})
-                        if cc not in d or rk < d[cc]:
-                            d[cc] = rk
-                w_rank = market_tiers.weighted_best_rank(by_chart)
-                if w_rank >= 999 and raw_rank < 999:
-                    w_rank = float(raw_rank)
-                rec = idx.get(aid)
-                if rec is None:
-                    idx[aid] = {
-                        "ccs": set(ccs), "segs": len(segs),
-                        "wRank": w_rank,
-                        "rawRank": raw_rank if raw_rank < 999 else None,
-                    }
-                else:
-                    rec["ccs"] |= ccs
-                    rec["segs"] = max(rec["segs"], len(segs))
-                    if w_rank < rec["wRank"]:
-                        rec["wRank"] = w_rank
-                    if raw_rank < (rec["rawRank"] or 999):
-                        rec["rawRank"] = raw_rank
-            del apps
+            offset = 0
+            fetched = 0
+            total = None
+            while True:
+                try:
+                    payload = api("/api/raw", {
+                        "game": game, "chart": chart, "data_date": data_date,
+                        "limit": 2000, "offset": offset,
+                    }, raw=True)
+                except Exception as e:
+                    print(f"    ! {data_date} {game}/{chart} offset={offset} 失败：{e}",
+                          flush=True)
+                    break
+                apps = (payload.get("data") if isinstance(payload, dict) else payload) or []
+                meta = (payload.get("meta") or {}) if isinstance(payload, dict) else {}
+                if total is None:
+                    total = meta.get("total_matched")
+                if not apps:
+                    break
+                for a in apps:
+                    aid = str(a.get("id"))
+                    appear = a.get("appear") or []
+                    ccs = {ap.get("c") for ap in appear if ap.get("c")}
+                    segs = {(ap.get("c"), ap.get("t")) for ap in appear
+                            if ap.get("c") and ap.get("t")}
+                    by_chart: dict = {}
+                    raw_rank = 999
+                    for ap in appear:
+                        cc = ap.get("c")
+                        rk = ap.get("rank")
+                        typ = ap.get("t")
+                        if not cc or not isinstance(rk, int) or rk <= 0:
+                            continue
+                        if rk < raw_rank:
+                            raw_rank = rk
+                        if typ:
+                            d = by_chart.setdefault(typ, {})
+                            if cc not in d or rk < d[cc]:
+                                d[cc] = rk
+                    w_rank = market_tiers.weighted_best_rank(by_chart)
+                    if w_rank >= 999 and raw_rank < 999:
+                        w_rank = float(raw_rank)
+                    rec = idx.get(aid)
+                    if rec is None:
+                        idx[aid] = {
+                            "ccs": set(ccs), "segs": len(segs),
+                            "wRank": w_rank,
+                            "rawRank": raw_rank if raw_rank < 999 else None,
+                        }
+                    else:
+                        rec["ccs"] |= ccs
+                        rec["segs"] = max(rec["segs"], len(segs))
+                        if w_rank < rec["wRank"]:
+                            rec["wRank"] = w_rank
+                        if raw_rank < (rec["rawRank"] or 999):
+                            rec["rawRank"] = raw_rank
+                offset += len(apps)
+                fetched += len(apps)
+                # 🔴 11-29：每页处理完立刻释放（翻页时旧页的 app 对象还在
+                #    apps 变量里 → 累积到下一页 → 内存翻倍）。
+                apps = None
+                # 🔴 死循环防护：没数据 / 已达总数 → 停
+                if total is not None and offset >= total:
+                    break
+            if total is not None and fetched < total:
+                print(f"    ! {data_date} {game}/{chart} 只拉到 {fetched}/{total}"
+                      f"（可能有截断）", flush=True)
+            # 🔴 11-29：原来在这里 `del apps`（请求失败时 apps 未定义 →
+            #    UnboundLocalError 掩盖真正的错误）。改为在循环体内及时释放。
+            apps = None
     return idx
 
 
@@ -325,8 +468,19 @@ def main():
     window = sorted(window)
     day_index: dict = {}
     for d in window:
+        # 🔴 11-29：优先本地直读快照（不碰 api_server 的内存，且不受 limit 截断）。
+        #    本地失败（快照缺失/结构异常）→ 回退 API 路径，保证不中断。
+        try:
+            idx = fetch_day_index_local(d)
+            if not idx:
+                raise RuntimeError("本地索引为空")
+            day_index[d] = idx
+            print(f"  索引 {d}: {len(idx)} 个 App（本地快照）", flush=True)
+            continue
+        except Exception as e:
+            print(f"  ! {d} 本地索引失败（{e}）→ 回退 API", flush=True)
         day_index[d] = fetch_day_index(d)
-        print(f"  索引 {d}: {len(day_index[d])} 个 App", flush=True)
+        print(f"  索引 {d}: {len(day_index[d])} 个 App（API）", flush=True)
 
     results = []
     watch_results = []
