@@ -274,15 +274,57 @@ def raw_lookup(ids, countries=None):
             by_cc.setdefault(c, []).append(aid)
 
     def _take(got):
+        """合并 lookup 结果。
+
+        🔴🔴 11-29 修复：原实现是纯 first-wins（`if k not in out`）→
+           每个 App 的 **price 取决于它第一个被查到的国家区**（本币），
+           而 by_cc 的遍历顺序每天随采集结果变化 →
+           **同一个 App 的 price 每天在变**（实测 TypeDraw：11-27 CNY 15.0 /
+           11-28 NGN 7900 / 11-29 EUR 5.99）。
+           后果：蓝海带的美元价格带（$0.99-$9.99）把 25 个里的 21 个
+           误判「价格出带」→ 入带数从 6 掉到 2（口径漂移，不是市场变化）。
+
+        → 现在：**美区结果优先覆盖**（Apple 官方美区定价，与美元带口径一致），
+          其余国家仅作兜底（保证只在单一市场上架的 App 仍能拿到元数据）。
+        → 同时保留原币种到 priceCurrency / priceLocalPrice，便于事后按汇率换算。
+        """
         n = 0
         for k, v in got.items():
-            if k not in out:
+            if not isinstance(v, dict):
+                continue
+            cur = v.get("currency")
+            prev = out.get(k)
+            if prev is None:
+                # 首次：记录本币信息
+                if cur and cur != "USD":
+                    v = dict(v)
+                    v["priceCurrency"] = cur
+                    v["priceLocalPrice"] = v.get("price")
                 out[k] = v
                 n += 1
+                continue
+            prev_cur = prev.get("currency")
+            # 🔴 美区覆盖：已有本币 + 新的是 USD → 用美区价替换（保留本币信息）
+            if cur == "USD" and prev_cur != "USD":
+                merged = dict(v)
+                if prev_cur:
+                    merged["priceCurrency"] = prev_cur
+                    merged["priceLocalPrice"] = prev.get("price")
+                out[k] = merged
+            elif prev_cur == "USD" and cur != "USD":
+                # 已有美区价 → 不被本币覆盖
+                pass
+            # 其余情况保持 first-wins（美区已在、或都是本币）
         return n
 
     # 1) 主路径：每个市场批量查（每批 100 个 id，与原实现同规格）
-    for c, cids in by_cc.items():
+    #    🔴🔴 11-29：**美区必须先查**。原实现按 by_cc 的插入顺序遍历
+    #    （= App 首次出现在哪个国家就哪个先来），顺序每天随采集结果变化 →
+    #    price 的币种随机。改成显式把 us 提到最前，
+    #    保证 price 恒为美区价（Apple 官方口径，与美元带一致）。
+    _cc_order = sorted(by_cc.keys(), key=lambda c: (c != "us", c))
+    for c in _cc_order:
+        cids = by_cc[c]
         try:
             _take(_lookup_chunk(cids, c, "en_us"))
         except Exception as e:
@@ -295,6 +337,8 @@ def raw_lookup(ids, countries=None):
         print("[lookup] 批量未命中 %d 个，逐个重查…" % len(rest), file=sys.stderr)
         for aid in rest:
             ccs = [c for c in (id_cc.get(aid) or []) if c] or ["us"]
+            # 🔴 11-29：同样**美区优先**（与主路径一致）→ price 币种稳定
+            ccs = sorted(ccs, key=lambda c: (c != "us", c))
             for c in ccs:
                 try:
                     one = _lookup_chunk([aid], c, "en_us")
@@ -419,12 +463,35 @@ def _zh_cat(genres):
     g = genres[0] if isinstance(genres, list) else genres
     return CAT_ZH.get(g, g)
 
-def _price_label(price):
+def _price_label(price, currency=None, formatted=None):
+    """价格标签。
+
+    🔴🔴 11-29：price 的币种曾每天漂移（lookup 多国合并 first-wins）→
+       页面写死 `$` 但值是本币（如 149.99 卢比被标成 $149.99）。
+       → 现在用 currency 决定符号；非美元时用 formattedPrice（带原币种符号）。
+    """
     if price is None or price == 0:
         return "免费"
+    cur = (currency or "").upper()
+    if cur and cur != "USD":
+        # 非美元 → 用带原币种符号的 formattedPrice（若可用）
+        if formatted:
+            return f"{formatted}（{cur}）"
+        return f"{price:g}（{cur}）"
     if price >= 19.99:
         return f"${price:.2f}（高定价）"
     return f"${price:.2f}（买断）"
+
+
+def _price_text(a):
+    """卡片上的价格文本（带币种感知）。"""
+    p = a.get("price")
+    if p is None:
+        return "—"
+    cur = (a.get("priceCurrency") or "").upper()
+    if cur and cur != "USD":
+        return a.get("formattedPrice") or f"{p:g} {cur}"
+    return f"${p:g}"
 
 def _rating_label(rating, count):
     """🔴 11-21：评分数取自 iTunes lookup 的**美国区**数据（LOOKUP_URL 写死
@@ -437,7 +504,8 @@ def _rating_label(rating, count):
 def template_zh_note(m):
     """根据 App 元数据自动生成中文笔记（无官方中文描述时的兜底）。"""
     cat = _zh_cat(m.get("genres") or [])
-    price = _price_label(m.get("price"))
+    price = _price_label(m.get("price"), m.get("currency") or m.get("priceCurrency"),
+                         m.get("formattedPrice"))
     rating = _rating_label(m.get("averageUserRating"), m.get("ratingCount"))
     dev = m.get("artistName") or m.get("sellerName", "") or "未知开发者"
     parts = [f"【{cat}类】{dev} 出品，{price}。"]
@@ -862,7 +930,7 @@ def cat_tag(a):
 
 def card_html(a, sec=""):
     tags = "".join(f'<span class="tag">{bi(zh, en)}</span>' for zh, en in a["tags"])
-    price = f'${a["price"]}' if a["price"] is not None else "—"
+    price = _price_text(a)
     rating = f'{a["rating"]:.2f}' if a["rating"] is not None else "—"
     genres = " / ".join(a["genres"][:3])
     note_en = a.get("note_en") or a["note"]

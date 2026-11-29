@@ -727,7 +727,16 @@ def infer_cause(c, d):
     paid_n = d["paid"]
     free_n = d["free"]
     hi_rating = sum(1 for a in apps if (a.get("ratingCount") or 0) >= 1000)
-    premium = sum(1 for a in apps if (a.get("price") or 0) >= 19.99)
+    # 🔴 11-29：premium 判据必须用**美区价**。price 的币种曾每天漂移
+    #    （lookup 多国合并 first-wins）→ 本币 149.99 卢比（实际 ~$1.8）
+    #    会被误判成「高定价」。现在 priceCurrency 记录了币种，
+    #    只有 USD（或旧数据无币种字段时）才参与判定。
+    def _is_premium(a):
+        cur = (a.get("priceCurrency") or "").upper()
+        if cur and cur != "USD":
+            return False
+        return (a.get("price") or 0) >= 19.99
+    premium = sum(1 for a in apps if _is_premium(a))
 
     if c == "Games":
         if premium:

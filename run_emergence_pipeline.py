@@ -202,6 +202,31 @@ def main():
             #    不能因为一个附加维度让整条管线看起来失败。
             print(f"[emergence] device_watch: 失败但不影响主产物：{e}", flush=True)
             device_watch_meta = {"error": str(e)}
+        # 🔴 归档：把本轮的 scored / band / watch 按**数据日**存一份。
+        #    11-29 教训：price 币种漂移导致入带数 6→2，排查时**没有历史归档**
+        #    → 只能靠 cron.log 和残留产物反推，11-28 更是完全没数据。
+        #    归档必须在同一轮内完成（产物已是本轮刷新过的）。
+        #    失败只记不抛（归档是辅助产物，不影响主链路）。
+        #    🔴 不用 run_step：它的 expect_path 语义是「单个文件且本轮刷新过」，
+        #    而归档产物是目录里的多个文件 → 这里直接调用并单独记录。
+        try:
+            _arc = subprocess.run(
+                step_cmd("archive_blueocean.py",
+                         ["--date", report.get("dataDate") or "latest"]),
+                cwd=BASE, env=env, timeout=60, check=False)
+            _arc_ok = (_arc.returncode == 0)
+            print(f"[emergence] archive: {'ok' if _arc_ok else '失败'}", flush=True)
+            steps.append({"name": "archive", "script": "archive_blueocean.py",
+                          "returncode": _arc.returncode, "seconds": 0,
+                          "ok": _arc_ok,
+                          "output": os.path.join(BASE, "data", "blueocean_hist"),
+                          "refreshed": _arc_ok})
+        except Exception as e:
+            print(f"[emergence] archive: 失败但不影响主产物：{e}", flush=True)
+            steps.append({"name": "archive", "script": "archive_blueocean.py",
+                          "ok": False, "error": str(e),
+                          "output": os.path.join(BASE, "data", "blueocean_hist"),
+                          "refreshed": False})
         meta["ok"] = True
         meta["dataDate"] = report.get("dataDate")
         meta["window"] = report.get("window")

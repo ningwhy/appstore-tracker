@@ -140,3 +140,6 @@ _online_*/
 # ── #86 / #87 产物（服务器本地生成，不入库）────────────────────
 server_health.json
 data/history_index/
+
+# 蓝海带差分用的临时副本（归档在服务器 data/blueocean_hist/，不入库）
+_bo_hist/

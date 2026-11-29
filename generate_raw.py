@@ -258,6 +258,11 @@ def build_apps(target_date=None):
                     "ratingCount": lk.get("userRatingCount"),
                     "rating": lk.get("averageUserRating"),
                     "price": lk.get("price"),
+                    # 🔴 11-29：币种与本币价（price 的币种曾随国家遍历顺序漂移，
+                    #    见 generate_report.raw_lookup 的修复）。priceUsd 优先给
+                    #    美区价（currency=USD）；查不到美区的 App 才有 priceLocal。
+                    "priceCurrency": lk.get("currency") or lk.get("priceCurrency"),
+                    "priceLocalPrice": lk.get("priceLocalPrice"),
                     "formattedPrice": lk.get("formattedPrice", ""),
                     "lastUpdate": (lk.get("currentVersionReleaseDate") or "")[:10],
                     "version": lk.get("version", ""),

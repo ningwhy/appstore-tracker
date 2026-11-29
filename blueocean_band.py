@@ -153,6 +153,28 @@ def in_price_band(price) -> bool:
     return PRICE_MIN <= p <= PRICE_MAX
 
 
+def _price_for_band(r: dict):
+    """取用于价格带判定的价格 + 该价格是否可信（是否为美区价）。
+
+    🔴🔴 11-29：price 字段的**币种曾每天漂移**（lookup 遍历 63 国，
+       first-wins 决定币种）→ 实测 TypeDraw 三天分别是 CNY 15.0 /
+       NGN 7900 / EUR 5.99 → 美元带把 25 个里的 21 个误判「价格出带」
+       → 入带数 6 掉到 2（口径漂移，不是市场变化）。
+       → generate_report.raw_lookup 已修为「美区优先」，price 现在恒为美区价。
+       → 这里再兜一层：**只有美区价才参与美元带判定**；
+         若该 App 只有本币价（美区不存在的区域独占产品），
+         返回可信=False → 判据跳过（宁缺毋滥，不误杀）。
+
+    返回 (price, is_usd)。
+    """
+    cur = (r.get("priceCurrency") or "").upper()
+    p = r.get("price")
+    # priceCurrency 为空 = 旧数据，假定 USD（历史 lookup 都是 us 区）
+    if not cur or cur == "USD":
+        return p, True
+    return p, False
+
+
 def is_independent(r: dict) -> bool:
     """独立开发者 = true_opportunity.classify_exclude 返回 None。
     🔴 不能自己另写大厂名单——Apple 开发者字段是子品牌名（TikTok Ltd. 不含
@@ -176,7 +198,11 @@ def reject_reasons(r: dict) -> list:
     reasons = []
     if "paid" not in set(r.get("charts") or []):
         reasons.append("no_paid")
-    if not in_price_band(r.get("price")):
+    # 🔴 11-29：价格判定用「是否美区价」兜底（本币价无法与美元带比较）。
+    _p, _is_usd = _price_for_band(r)
+    if not _is_usd:
+        reasons.append("price_not_usd")
+    elif not in_price_band(_p):
         reasons.append("price_out_of_band")
     if (r.get("category") or "") not in CATEGORY_WHITELIST:
         reasons.append("category_not_whitelisted")
@@ -713,7 +739,7 @@ footer{{color:var(--muted);font-size:12px;margin-top:30px;border-top:1px solid v
   品类白名单 <code>{_esc(wl)}</code> × 当日在榜 ≥{_esc(p.get("minLiveNcc"))} 国 × 上架 ≤{_esc(p.get("bandMaxReleaseDays"))} 天 × 独立开发者（复用 true_opportunity 分类器）。<br>
   <b>边界</b>：本带 ⊆ <a href="emergence.html">新涌现主池</a>（{_esc(f.get("pool"))} 个计分候选），不另扫榜单；主池外的不计入。
   漏斗：主池 {_esc(f.get("pool"))} → 入带 {_esc(f.get("inBand"))}；被排除原因（可重叠）：
-  无付费榜 {_esc(f.get("no_paid", 0))} · 价格带外 {_esc(f.get("price_out_of_band", 0))} · 品类不在白名单 {_esc(f.get("category_not_whitelisted", 0))} · 覆盖不足 {_esc(f.get("live_below_min", 0))} · 上架超 {_esc(f.get("release_days_out_of_band", 0))} · 排除主体 {_esc(f.get("excluded_subject", 0))}。
+  无付费榜 {_esc(f.get("no_paid", 0))} · 价格带外 {_esc(f.get("price_out_of_band", 0))} · 非美区价 {_esc(f.get("price_not_usd", 0))} · 品类不在白名单 {_esc(f.get("category_not_whitelisted", 0))} · 覆盖不足 {_esc(f.get("live_below_min", 0))} · 上架超 {_esc(f.get("release_days_out_of_band", 0))} · 排除主体 {_esc(f.get("excluded_subject", 0))}。
 </div>
 <div class="verdict">
   <div class="vl">{_esc(label)}</div>
