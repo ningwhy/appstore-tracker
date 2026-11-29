@@ -39,6 +39,9 @@ OUTPUTS = {
     # R5 蓝海带：主池的结构性切片，数据源 = report，必须排在 emit 之后
     "blueocean": os.path.join(BASE, "blueocean_band.json"),
     "blueocean_html": os.path.join(BASE, "blueocean_paid_tools.html"),
+    # 🔴 D3（11-29）：设备形态潮监控（iPhone Duo 等）。
+    #    落在站点根目录（nginx 屏蔽 data/，写在里面前端取不到）。
+    "device_watch": os.path.join(BASE, "device_watch.json"),
 }
 ON_SERVER = os.path.isdir("/www/wwwroot/opening")
 
@@ -46,8 +49,16 @@ ON_SERVER = os.path.isdir("/www/wwwroot/opening")
 def build_env():
     env = os.environ.copy()
     if ON_SERVER:
-        env.setdefault("APPSTORE_API_BASE", "http://127.0.0.1")
-        env.setdefault("APPSTORE_API_HOST", "opening.yan.pub")
+        # 🔴🔴 11-29 修正：**直连 API 端口 8080，不走 nginx 的 80 虚拟主机**。
+        #   原走 nginx 的问题：nginx proxy_read_timeout=120s，而 API 冷启动
+        #   （重启后首次请求要全量 build_apps 63 国 189 段）实测 **17.46 秒**；
+        #   若同时撞上 memcg OOM 边缘（RSS 逼近 400M），API 几乎无响应 →
+        #   nginx 504 → scan 失败 → 整条 emergence 链路失败（11-29 实际发生：
+        #   10:13 API 被 OOM kill → 10:14 systemd 重启 → 10:15 emergence 撞 504）。
+        #   直连 8080 后：① 没有 nginx 的超时层；② 失败信息是真实的 socket 错误
+        #   而不是 504，能被重试逻辑正确识别。
+        #   🔴 api_server 是独立 HTTP server，不做虚拟主机路由 → 不需要 Host 头。
+        env.setdefault("APPSTORE_API_BASE", "http://127.0.0.1:8080")
         env.setdefault("NO_PROXY", "127.0.0.1,localhost")
         env.setdefault("no_proxy", "127.0.0.1,localhost")
     return env
@@ -163,6 +174,34 @@ def main():
                  ["--report", OUTPUTS["report"], "--out", OUTPUTS["blueocean"],
                   "--html", OUTPUTS["blueocean_html"]],
                  120, env, steps, OUTPUTS["blueocean"])
+        # 🔴 D3（11-29）：设备形态潮监控。
+        #    🔴 必须排在最后：它扫全量 189 段快照（~3s / 118MB RSS），
+        #    且读的是 data/ 下当天快照，不依赖前面任何一步的产物。
+        #    --append：追加进历史序列，才能看出潮在扩还是在缩（delta 字段）。
+        #    🔴 这步失败**不应拖垮整条管线**（它是新增的监控维度，不是主产物），
+        #    所以单独 try 而不是用 run_step（run_step 失败会 raise）。
+        device_watch_meta = {}
+        try:
+            run_step("device_watch", "device_watch.py",
+                     ["--date", report.get("dataDate") or "latest",
+                      "--out", OUTPUTS["device_watch"], "--append"],
+                     300, env, steps, OUTPUTS["device_watch"])
+            with open(OUTPUTS["device_watch"], encoding="utf-8") as f:
+                dw = json.load(f)
+            last = (dw.get("history") or [{}])[-1]
+            device_watch_meta = {
+                "date": last.get("date"),
+                "deviceNative": last.get("deviceNative"),
+                "deviceNativeDevs": last.get("deviceNativeDevs"),
+                "deviceNativeBig": last.get("deviceNativeBig"),
+                "tagCounts": last.get("tagCounts"),
+                "delta": last.get("delta"),
+            }
+        except Exception as e:
+            # 🔴 监控维度失败只记不抛：主产物（emergence.html 等）已生成，
+            #    不能因为一个附加维度让整条管线看起来失败。
+            print(f"[emergence] device_watch: 失败但不影响主产物：{e}", flush=True)
+            device_watch_meta = {"error": str(e)}
         meta["ok"] = True
         meta["dataDate"] = report.get("dataDate")
         meta["window"] = report.get("window")
@@ -179,6 +218,10 @@ def main():
             "blueoceanDevs": (bo.get("summary") or {}).get("devCount"),
             "blueoceanClusters": (bo.get("summary") or {}).get("clusterCount"),
             "blueoceanClaim": (bo.get("claim") or {}).get("state"),
+            # 🔴 D3：设备形态潮（iPhone Duo 等）当日快照
+            "deviceNative": device_watch_meta.get("deviceNative"),
+            "deviceNativeBig": device_watch_meta.get("deviceNativeBig"),
+            "deviceTags": device_watch_meta.get("tagCounts"),
         }
     except Exception as e:
         meta["error"] = repr(e)

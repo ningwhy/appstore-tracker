@@ -70,9 +70,44 @@ import market_tiers  # noqa: E402
 import true_opportunity as T  # noqa: E402
 import emergence_trajectory as ET  # noqa: E402
 import opportunity_contract as contract  # noqa: E402
+import device_tags as DT  # noqa: E402
 
 DEFAULT_IN = os.path.join(BASE, "emergence_verified.json")
 DEFAULT_OUT = os.path.join(BASE, "emergence_scored.json")
+DATA = os.path.join(BASE, "data")
+
+
+def load_lookup_descriptions(data_date: str) -> dict:
+    """读当天 lookup 文件，只取 {app_id: (description, trackName)}。
+
+    🔴 内存铁律：完整 lookup 可达 25MB，全量 json.load 后必须**只留两个字段**，
+    否则 40 行主表会拖垮 2G 小机（MEMORY 铁律：生成器必须 slim）。
+    🔴 文件不存在 → 返回 {}，打标功能降级为「无标签」，不影响主流程。
+    """
+    import glob
+    path = os.path.join(DATA, f"lookup_{data_date}.json")
+    if not os.path.exists(path):
+        cands = sorted(glob.glob(os.path.join(DATA, "lookup_*.json")))
+        cands = [c for c in cands
+                 if len(os.path.basename(c)) == len("lookup_2026-09-20.json")
+                 and os.path.basename(c)[7:17] <= (data_date or "")]
+        path = cands[-1] if cands else None
+    if not path or not os.path.exists(path):
+        return {}
+    try:
+        raw = json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    if isinstance(raw, dict):
+        for aid, v in raw.items():
+            if not isinstance(v, dict):
+                continue
+            desc = v.get("description") or ""
+            name = v.get("trackName") or ""
+            if desc or name:
+                out[str(aid)] = (desc, name)
+    return out
 
 
 def speed_score(n: int) -> int:
@@ -221,6 +256,13 @@ def main():
     trajectory_rejected = []
     subject_rejected = 0
     expansion_days = set(src.get("expansionDays") or ET.DEFAULT_EXPANSION_DAYS)
+    # 🔴 D3（11-29）：设备形态标签打标。
+    #    iPhone Duo 原生 App 潮是靠一次性探针发现的（11-27），明天起自动追踪。
+    #    标签从**描述原文**提取（MEMORY 铁律：分类必须读原文，不能靠名称正则）。
+    #    本阶段才打标的原因：这里能读本地 lookup 文件（scan/verify 走 HTTP 拿不到
+    #    description —— API 不返回该字段）。
+    lookup_desc = load_lookup_descriptions(src.get("dataDate"))
+    device_tagged = 0
     for r in src["realDiffusion"]:
         why = T.classify_exclude(r["name"] or "", r["developer"] or "")
         if why:
@@ -261,6 +303,14 @@ def main():
             "speed": sp, "reach": rc, "rank": rk, "big": bg,
             "bonus": bonus, "penalty": penalty, "trajectory": tj,
         }
+        # 🔴 D3：设备形态标签（duo / hinge / foldable / inner_display / …）
+        desc_pair = lookup_desc.get(str(r.get("id")))
+        if desc_pair:
+            tags = DT.tag_list(desc_pair[0], desc_pair[1])
+            if tags:
+                r["deviceTags"] = tags
+                r["deviceNative"] = True
+                device_tagged += 1
         rows.append(r)
 
     rows.sort(key=lambda x: (-x["score"]["total"], -x["verify"]["liveNcc"]))
@@ -286,6 +336,14 @@ def main():
         "total": len(rows),
         "scaledOut": [{"id": s["id"], "name": s["name"], "developer": s["developer"],
                         "reason": s.get("scaleReason")} for s in scaled],
+        # 🔴 D3：设备形态标签聚合（主池口径）。
+        #    deviceNative = 为某种新硬件形态而做的 App（duo/hinge/foldable/双屏）。
+        #    这是与品类正交的一维信号 —— 11-27 的 iPhone Duo 潮就是靠它发现的。
+        "deviceTags": {
+            **DT.summarize(rows),
+            "tagged": device_tagged,
+            "lookupDate": src.get("dataDate"),
+        },
         "trajectoryRejected": [
             {"id": s["id"], "name": s["name"], "developer": s["developer"],
              "reason": s.get("trajectoryReason")} for s in trajectory_rejected
