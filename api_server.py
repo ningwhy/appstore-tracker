@@ -261,6 +261,10 @@ CACHE_PRESSURE_RESERVE_MB = int(os.environ.get("OPENING_CACHE_RESERVE_MB", "420"
 #   （11-29 事故：原 MemoryHigh=300M < 单次构建峰值 350MB → 必假死）
 MEMORY_HIGH_MB = int(os.environ.get("OPENING_MEMORY_HIGH_MB", "360"))
 
+# 🔴 11-29 21:50：单次构建的**净增**峰值余量（实测 build_history 68MB +
+#    build_apps 净增 ~60MB ≈ 130MB）。之前用 190MB 估算过于保守 → 误拒。
+BUILD_PEAK_RESERVE_MB = int(os.environ.get("OPENING_BUILD_PEAK_MB", "130"))
+
 # 🔴🔴 11-29 单飞锁表：key → 该 key 的构建锁。
 #   作用：同一 key 只允许一个线程在执行「构建」（build_apps + build_history，
 #   约 100MB / 20 秒）。并发请求共用一个结果，而不是各建一份。
@@ -346,11 +350,14 @@ def _memory_headroom_ok(need_mb=260):
     rss = _rss_mb()
     if avail is None or rss is None:
         return True, "读不到内存信息，放行"
-    # 🔴 本进程 RSS 必须留在 MemoryHigh 之下，留出一次构建的峰值空间
-    #    （实测一次 build_apps 峰值 ≈ 188MB）。
-    if rss + 190 > MEMORY_HIGH_MB:
-        return False, (f"本进程 RSS {rss:.0f}MB + 构建峰值 190MB "
-                       f"> MemoryHigh {MEMORY_HIGH_MB}MB")
+    # 🔴 本进程 RSS 必须留在 MemoryHigh 之下，留出一次构建的峰值空间。
+    #    🔴 11-29 21:50 修正：原来的估算 `rss + 190MB` **过于保守**，实测
+    #       RSS 175MB（已含缓存的 apps）时被判 365MB > 360MB → 误拒 → /api/meta 500。
+    #    真实峰值构成：build_history ≈ 68MB（实测）+ build_apps 净增 ≈ 60MB
+    #    ≈ 130MB。留 130MB 余量即可。
+    if rss + BUILD_PEAK_RESERVE_MB > MEMORY_HIGH_MB:
+        return False, (f"本进程 RSS {rss:.0f}MB + 构建峰值余量 "
+                       f"{BUILD_PEAK_RESERVE_MB}MB > MemoryHigh {MEMORY_HIGH_MB}MB")
     if avail < need_mb:
         return False, f"可用内存 {avail:.0f}MB < 构建所需 {need_mb}MB"
     return True, "ok"
@@ -1640,8 +1647,18 @@ def _build_blue_ocean(apps, *, max_release_days=None, require_watch=False,
     return out[:limit]
 
 
-def load_data(data_date=None, with_chart_stats=True):
+def load_data(data_date=None, with_chart_stats=False):
     """加载并缓存某日（或最新）的聚合数据。
+
+    🔴🔴 11-29 21:50 修正：默认值 `with_chart_stats` **True → False**。
+       事故：11-29 下午我把预热改成轻量版（with_chart_stats=False），
+       但 load_data 的默认值仍是 True → `/api/meta`（不需要上榜维度）
+       走了「命中缓存但缺 chart stats → 原地补算」路径 → 补算时内存检查
+       误判（RSS 175MB + 估算峰值 190MB > MemoryHigh 360MB）→ **500**。
+       → cron 路径的 scan 在 fetch_meta() 就挂掉，整条 emergence 链路失败。
+       🔴 教训：**改了预热/缓存的一侧，必须同步检查所有读缓存的一侧的默认值**。
+       只有 `/api/raw` 的 new_kind / new_today / new_week / max_chart_days
+       过滤真正依赖上榜维度（见 _get_raw 的 _needs_cs 判定），其余端点都不需要。
 
     🔴 2026-11-22 第四次整机停摆后新增 `with_chart_stats` 开关（第四次停摆真因）
 
@@ -1716,8 +1733,16 @@ def load_data(data_date=None, with_chart_stats=True):
                         return CACHE[key][:3]
                     # 🔴 命中了但缺上榜维度 → **原地补算**（不新建缓存条目）
                     apps, meta, segments = CACHE[key][:3]
-                    _attach_chart_stats(apps, meta)
-                    CACHE[key] = (apps, meta, segments, True)
+                    try:
+                        _attach_chart_stats(apps, meta)
+                        CACHE[key] = (apps, meta, segments, True)
+                    except Exception as e:
+                        # 🔴 11-29 21:50：补算失败**不能抛 500**。
+                        #   轻量请求（/api/meta 等）不该被上榜维度拖累；
+                        #   真正需要 new_kind 的请求会在过滤时拿不到字段 →
+                        #   那边已有独立报错路径。
+                        print(f"[api] 上榜维度补算失败（{e}）→ 降级为无上榜维度",
+                              flush=True)
                     return CACHE[key][:3]
             # 🔴 走到这里 = 需要新建
             #    内存余量不足 → 快速失败（别硬扛到线程卡 D 状态）。
@@ -1727,7 +1752,18 @@ def load_data(data_date=None, with_chart_stats=True):
                 _trim_cache_if_pressured()
                 _ok, _why = _memory_headroom_ok()
                 if not _ok:
-                    raise MemoryError(f"内存余量不足，拒绝构建 {key}：{_why}")
+                    # 🔴 11-29 21:50：内存不足时，**不抛 500**，改为：
+                    #    先清空缓存再试一次；仍不行则**降级**（不带 chart stats
+                    #    继续构建）。轻量请求（/api/meta）必须能拿到数据 ——
+                    #    宁可少几个字段，也不能让整个端点 500。
+                    print(f"[api] 内存余量不足（{_why}）→ 清缓存后重试", flush=True)
+                    with CACHE_LOCK:
+                        CACHE.clear()
+                    _ok, _why = _memory_headroom_ok()
+                    if not _ok:
+                        print(f"[api] 内存仍不足（{_why}）→ 降级为无上榜维度",
+                              flush=True)
+                        with_chart_stats = False
             return _load_data_uncached(key, data_date, with_chart_stats)
 
 
