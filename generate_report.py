@@ -208,6 +208,9 @@ def compute_seg_new(groups):
 LOOKUP_KEEP_FIELDS = (
     "trackName", "artistName", "sellerName", "genres", "genreIds", "primaryGenreName",
     "price", "formattedPrice", "currency",
+    # 🔴 11-30：币种追溯字段**必须在白名单里**，否则 slim_lookup_entry 会裁掉
+    #    → 下游拿不到「这个 price 是哪国货币」→ 蓝海带的美元带判据失效。
+    "priceCurrency", "priceLocalPrice",
     "averageUserRating", "ratingCount", "userRatingCount",
     "version", "trackContentRating", "trackViewUrl", "bundleId",
     "description", "description_cn", "isWatch", "releaseDate", "currentVersionReleaseDate",

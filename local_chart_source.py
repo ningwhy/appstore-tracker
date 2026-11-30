@@ -107,11 +107,14 @@ class LocalChartSource:
 
     # ---------- 带 metadata 的 App 记录（scan 用）----------
 
-    def day_apps(self, data_date):
+    def day_apps(self, data_date, meta_date=None):
         """返回该日期的 App 记录（含 appear / charts / releaseDate 等）。
 
         🔴 不含「上榜维度」字段（chartDays / streakDays / chartFirstToday 等）——
            那些需要跨日轨迹，见 with_chart_stats()。
+        🔴 meta_date：元数据（price/评分/描述）取自哪一份 lookup。
+           默认跟随 data_date，但 **scan 场景应传最新日期**——
+           price 是 App 属性，不该随在榜日期变（见 _attach_lookup 注释）。
         """
         snaps = self._snaps_for(data_date)
         by_app = {}
@@ -158,7 +161,7 @@ class LocalChartSource:
                 rec["releaseDate"] = best_dt.strftime("%Y-%m-%d")
                 rec["releaseDays"] = best_days
         # 挂 lookup 元数据（releaseDays / rating / price / genre 等）
-        self._attach_lookup(by_app, data_date)
+        self._attach_lookup(by_app, data_date, meta_date)
         for rec in by_app.values():
             rec["charts"] = sorted(rec["charts"])
             # 🔴 isGame 口径必须与 generate_raw 一致：category == "Games"
@@ -166,15 +169,25 @@ class LocalChartSource:
             rec["isGame"] = (rec.get("category") == "Games")
         return by_app
 
-    def _attach_lookup(self, by_app, data_date):
-        """把 lookup 里的元数据挂到 App 记录上（内存吃紧 → 只取需要的字段）。"""
-        path = os.path.join(self.data_dir, f"lookup_{data_date}.json")
+    def _attach_lookup(self, by_app, data_date, meta_date=None):
+        """把 lookup 里的元数据挂到 App 记录上（内存吃紧 → 只取需要的字段）。
+
+        🔴🔴 11-30：元数据统一取**最新一份 lookup**（meta_date），不按在榜日期取。
+           原因：price/评分/描述是 **App 属性**，不是时序数据。
+           而旧实现的按日取法会让 price 随「App 首次进榜那天」漂移：
+           修复前 lookup 的币种每天随机 → 窗口内老 App 拿到的仍是旧（随机）币种。
+           实测 ROLLIE'S 十天价格：$6.99 → ₹199 → ₩3900 → €7.99 → …→ $6.99
+           （11-30 起才稳定为美元）。
+           → 统一用最新 lookup → 整个窗口的 price 口径一致。
+        """
+        meta_date = meta_date or data_date
+        path = os.path.join(self.data_dir, f"lookup_{meta_date}.json")
         if not os.path.exists(path):
             import glob
             cands = sorted(glob.glob(os.path.join(self.data_dir, "lookup_*.json")))
             cands = [c for c in cands
                      if len(os.path.basename(c)) == len("lookup_2026-09-20.json")
-                     and os.path.basename(c)[7:17] <= data_date]
+                     and os.path.basename(c)[7:17] <= meta_date]
             path = cands[-1] if cands else None
         if not path or not os.path.exists(path):
             return
@@ -193,6 +206,14 @@ class LocalChartSource:
             rec["rating"] = v.get("averageUserRating")
             rec["ratingCount"] = v.get("userRatingCount")
             rec["price"] = v.get("price")
+            # 🔴🔴 11-30：必须带上币种！主池的 price 会被蓝海带的美元带判据用，
+            #    而 price 是**本币**（美区查不到的 App 走本币兜底）——
+            #    不带币种 → 本币价被当美元价比较 → 误判「在带内」。
+            #    实测 11-30：Hamburger Hill 主池 price=7700（实为 ₹7,700 ≈ $92）
+            #    但 lookup 里是 $2.49 → 主池与 lookup 口径不一致。
+            rec["priceCurrency"] = v.get("currency") or v.get("priceCurrency")
+            rec["priceLocalPrice"] = v.get("priceLocalPrice")
+            rec["formattedPrice"] = v.get("formattedPrice")
             rec["version"] = v.get("version")
             rec["bundle"] = v.get("bundleId")
             # 🔴 不覆盖 releaseDate / releaseDays —— 那是「跨区取最早已知值」的

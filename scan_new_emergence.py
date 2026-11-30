@@ -256,6 +256,9 @@ def fetch_day(data_date: str, game: str, new_kind: str = "first", limit: int = 2
 USE_LOCAL = os.environ.get("SCAN_USE_LOCAL", "1") not in ("0", "false", "no")
 _LOCAL_SRC = None
 _LOCAL_HIST = None
+# 🔴 11-30：元数据 lookup 的日期（= 窗口末日 = 最新数据日）。
+#    整个窗口共用同一份 lookup → price/评分的口径在窗口内一致。
+_META_DATE = None
 
 
 def _local_source():
@@ -286,7 +289,10 @@ def _fetch_day_local(data_date: str, game: str, new_kind: str) -> list:
     """本地版 fetch_day：读快照 → 补 metadata → 补上榜维度 → 按 new_kind 过滤。"""
     import generate_raw as rawmod
     src = _local_source()
-    by_app = src.day_apps(data_date)
+    # 🔴 11-30：元数据统一取**最新**一份 lookup（_META_DATE），
+    #    不按在榜日期取 —— price/评分是 App 属性，不是时序数据。
+    #    否则窗口内「老」App 会拿到它首次进榜那天的 lookup → 旧（漂移）币种。
+    by_app = src.day_apps(data_date, meta_date=_META_DATE)
     if not by_app:
         return []
     # 补「上榜」维度（chartFirstToday / marketFirstCount / chartDays …）
@@ -417,6 +423,12 @@ def evaluate(rec: dict, big: set) -> dict:
         "rating": rec.get("rating"),
         "ratingCount": rec.get("ratingCount"),
         "price": rec.get("price"),
+        # 🔴🔴 11-30：币种必须一起传下去！下游蓝海带要用它判断
+        #    「这是美元价还是本币价」——只有 price 数值时无法区分。
+        #    （11-30 实测：只传 price → 主池 33 行全部没有币种 → 判据失效）
+        "priceCurrency": rec.get("priceCurrency"),
+        "priceLocalPrice": rec.get("priceLocalPrice"),
+        "formattedPrice": rec.get("formattedPrice"),
         "passBreadth": pass_breadth,
         "passBig": pass_big,
         "pass": pass_breadth or pass_big,
@@ -441,6 +453,12 @@ def main():
     window = [(end - timedelta(days=i)).isoformat() for i in range(args.days)]
     window = sorted(d for d in window if d in all_dates)
     kinds = [k.strip() for k in args.kinds.split(",") if k.strip()]
+
+    # 🔴 11-30：元数据 lookup 统一用最新数据日的那一份（整个窗口共用）。
+    #    price/评分是 App 属性，不该随在榜日期变；旧实现按日取 lookup →
+    #    窗口内老 App 拿到的是「它首次进榜那天」的旧（币种漂移）数据。
+    global _META_DATE
+    _META_DATE = latest
 
     big = big_countries()
     print(f"数据日 {latest}｜窗口 {window[0]} ~ {window[-1]}（{len(window)} 天）｜"
@@ -480,6 +498,10 @@ def main():
                             "rating": a.get("rating"),
                             "ratingCount": a.get("ratingCount"),
                             "price": a.get("price"),
+                            # 🔴 11-30：币种跟着 price 一起传（下游蓝海带判据要用）
+                            "priceCurrency": a.get("priceCurrency"),
+                            "priceLocalPrice": a.get("priceLocalPrice"),
+                            "formattedPrice": a.get("formattedPrice"),
                             # appear 逐段累计（同名段取更小名次）
                             "_seg": {},
                             "dates": [],

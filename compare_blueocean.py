@@ -69,20 +69,26 @@ def price_info(r, cur_lookup=None, aid=None):
     return p, (cur or "?"), is_usd
 
 
-def load_currency_map(lookup_dir, dates):
-    """从 lookup_<date>.json 读 {app_id: currency}，用于给旧数据补币种。"""
+def load_currency_map(lookup_dir, date):
+    """从 lookup_<date>.json 读 {app_id: currency}。
+
+    🔴 11-30：**按日期分别加载**，不合并 —— 旧期必须用旧期的币种、
+    新期用新期的。合并会让旧期拿到新期的币种（修复后全是 USD）→
+    掩盖「旧期本来就是本币」这个事实 → 误判为「口径未漂移」。
+    """
     out = {}
-    for d in dates:
-        p = os.path.join(lookup_dir, f"lookup_{d}.json")
-        if not os.path.exists(p):
-            continue
-        try:
-            lk = json.load(open(p, encoding="utf-8"))
-        except Exception:
-            continue
-        for aid, v in (lk or {}).items():
-            if isinstance(v, dict) and v.get("currency"):
-                out.setdefault(str(aid), v["currency"])
+    if not date:
+        return out
+    p = os.path.join(lookup_dir, f"lookup_{date}.json")
+    if not os.path.exists(p):
+        return out
+    try:
+        lk = json.load(open(p, encoding="utf-8"))
+    except Exception:
+        return out
+    for aid, v in (lk or {}).items():
+        if isinstance(v, dict) and v.get("currency"):
+            out[str(aid)] = v["currency"]
     return out
 
 
@@ -90,11 +96,14 @@ def diagnose(old_path, new_path, lookup_dir=None, verbose=True):
     old_rows, old_doc = load_pool(old_path)
     new_rows, new_doc = load_pool(new_path)
 
-    # 🔴 币种补全：11-29 之前的产品没有 priceCurrency 字段 → 从 lookup 文件补
-    cur_map = {}
+    # 🔴 币种补全：11-29 之前的产品没有 priceCurrency 字段 → 从 lookup 文件补。
+    #    🔴 11-30：两期**分别**用各自那天的 lookup（不合并）——
+    #    合并会让旧期拿到新期（修复后）的币种 → 掩盖旧期本来就是本币的事实。
+    cur_map_old = {}
+    cur_map_new = {}
     if lookup_dir:
-        cur_map = load_currency_map(lookup_dir,
-                                     [old_doc.get("dataDate"), new_doc.get("dataDate")])
+        cur_map_old = load_currency_map(lookup_dir, old_doc.get("dataDate"))
+        cur_map_new = load_currency_map(lookup_dir, new_doc.get("dataDate"))
 
     old_hit = {aid for aid, r in old_rows.items() if not BB.reject_reasons(r)}
     new_hit = {aid for aid, r in new_rows.items() if not BB.reject_reasons(r)}
@@ -135,8 +144,8 @@ def diagnose(old_path, new_path, lookup_dir=None, verbose=True):
         src = r_new or r_old
         name = src.get("name")
         direction = "入带" if aid in new_hit else "出带"
-        p_new, cur_new, _ = price_info(r_new, cur_map, aid) if r_new else (None, "?", True)
-        p_old, cur_old, _ = price_info(r_old, cur_map, aid) if r_old else (None, "?", True)
+        p_new, cur_new, _ = price_info(r_new, cur_map_new, aid) if r_new else (None, "?", True)
+        p_old, cur_old, _ = price_info(r_old, cur_map_old, aid) if r_old else (None, "?", True)
         print(f"   [{direction}] {name[:30]:30s} "
               f"price {p_old}({cur_old})→{p_new}({cur_new}) "
               f"ncc {(r_old or {}).get('liveNcc')}→{(r_new or {}).get('liveNcc')} "
@@ -166,26 +175,67 @@ def diagnose(old_path, new_path, lookup_dir=None, verbose=True):
 
     # ── ④ 判定结论 ──
     print(f"④ 结论")
-    price_flipped = (co.get("price_out_of_band", 0) != cn.get("price_out_of_band", 0)
-                     or co.get("price_not_usd", 0) != cn.get("price_not_usd", 0))
-    cur_changed = []
+    # 🔴 11-30 修正判定口径：**只有币种变了**才算「口径漂移」。
+    #    price 数值变了但币种没变 = App 改价（真实元数据变化）→ 属市场变化。
+    #    旧版把两者混为一谈 → 修复后会误报「口径变化」。
+    cur_changed = []      # 币种变了 = 口径漂移
+    price_only = []       # 币种没变、价格变了 = App 改价
     for aid in both:
-        p_o, c_o, _ = price_info(old_rows[aid], cur_map, aid)
-        p_n, c_n, _ = price_info(new_rows[aid], cur_map, aid)
-        if c_o != c_n or (p_o is not None and p_n is not None and abs(p_o - p_n) > 0.001):
+        p_o, c_o, _ = price_info(old_rows[aid], cur_map_old, aid)
+        p_n, c_n, _ = price_info(new_rows[aid], cur_map_new, aid)
+        cur_diff = (c_o != c_n)
+        price_diff = (p_o is not None and p_n is not None
+                      and abs(p_o - p_n) > 0.001)
+        if cur_diff:
             cur_changed.append((old_rows[aid].get("name"), p_o, c_o, p_n, c_n))
+        elif price_diff:
+            price_only.append((old_rows[aid].get("name"), p_o, p_n))
     if cur_changed:
-        print(f"   🔴 价格口径漂移：{len(cur_changed)} 个共同 App 的 price/币种变了")
+        print(f"   🔴 价格口径漂移：{len(cur_changed)} 个共同 App 的**币种**变了")
         for nm, po, co_, pn, cn_ in cur_changed[:8]:
             print(f"      {str(nm)[:28]:28s} {po}({co_ or '?'}) → {pn}({cn_ or '?'})")
         print(f"   → 这是**口径变化**，不是市场变化。入带数差异不可解读为机会增减。")
     else:
-        print(f"   ✓ 价格口径未漂移")
+        print(f"   ✓ 价格口径未漂移（所有共同 App 的币种一致）")
+        if price_only:
+            print(f"   · {len(price_only)} 个 App 价格变了但币种未变（App 改价，属市场变化）：")
+            for nm, po, pn in price_only[:6]:
+                print(f"      {str(nm)[:28]:28s} {po} → {pn}")
         if common_flip:
             print(f"   → 入带变化来自共同 App 的属性变化（扩散/品类/上架天数），"
                   f"属**市场变化**。")
         else:
             print(f"   → 入带变化来自主池构成（新增/掉出），属**市场变化**。")
+
+    # ── ⑤ 口径断层提示 ──
+    # 🔴 11-30：11-30 是 price 币种修复后的**第一份**数据，
+    #    与修复前的数据之间存在**口径断层**（旧期币种随机、新期统一）。
+    #    这种断层期的对比结论不能直接解读为机会增减 —— 要等两期都修复后才干净。
+    # 🔴 判据不能用「美元占比」：美区优先只对**美区也有上架**的 App 生效，
+    #    区域独占 App（只在某国上架）只能取本币 → 修复后美元占比也只有 ~54%
+    #    （实测 11-30 = 54%），不能当阈值。
+    #    → 改用**本质信号**：新期数据是否带 priceCurrency 字段（修复后才加）。
+    if lookup_dir:
+        _new_has_cs = sum(1 for r in new_rows.values() if r.get("priceCurrency"))
+        _old_has_cs = sum(1 for r in old_rows.values() if r.get("priceCurrency"))
+        _old_usd = sum(1 for v in cur_map_old.values() if v == "USD")
+        _new_usd = sum(1 for v in cur_map_new.values() if v == "USD")
+        _old_pct = 100.0 * _old_usd / max(1, len(cur_map_old))
+        _new_pct = 100.0 * _new_usd / max(1, len(cur_map_new))
+        print(f"⑤ 口径断层检查")
+        print(f"   旧期：lookup 美元占比 {_old_pct:.0f}% · 主池带 priceCurrency 字段 {_old_has_cs} 行")
+        print(f"   新期：lookup 美元占比 {_new_pct:.0f}% · 主池带 priceCurrency 字段 {_new_has_cs} 行")
+        if _old_has_cs == 0 and _new_has_cs > 0:
+            print(f"   ⚠️ **存在口径断层**：旧期是修复前（priceCurrency 字段不存在），"
+                  f"新期是修复后（字段已落盘）")
+            print(f"      → 本次对比的入带数差异**含口径因素**，不能解读为市场增减。")
+            print(f"      → 需要再等一期（两期都修复后）才能得到干净的市场对比。")
+        elif _old_has_cs > 0 and _new_has_cs > 0:
+            print(f"   ✓ 两期都是修复后口径（都带 priceCurrency）→ 对比干净，可解读为市场变化")
+        else:
+            print(f"   · 两期口径状态一致 → 对比可解读")
+        print(f"   注：美元占比不可能到 100% —— 美区优先只对「美区也有上架」的 App 生效，")
+        print(f"       区域独占 App 只能取本币（美区查不到），这部分不算漂移。")
     print()
     return {
         "oldDate": old_doc.get("dataDate"),
