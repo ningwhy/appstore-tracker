@@ -57,7 +57,7 @@ NEW_RELEASE_DAYS = contract.NEW_RELEASE_DAYS
 # 🔴 改了 app_hover.js 必须四处一起 bump：generate_report.ASSET_VER /
 #    generate_raw.py / build_index.py / entry_age_trend.html；本页是第五处引用。
 #    一致性由 test_app_media_gap.py V 组 + test_emergence_hover.py E 组锁死。
-HOVER_ASSET_VER = "20261125d"
+HOVER_ASSET_VER = "20261202a"
 
 
 def esc(value):

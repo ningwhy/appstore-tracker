@@ -756,7 +756,7 @@ footer{{color:var(--muted);font-size:12px;margin-top:30px;border-top:1px solid v
 </section>
 <footer>生成器：{GENERATOR} · 数据同源 emergence_report.json · 本页由服务器 cron 日更，生成时间 {_esc(generated)}</footer>
 </div>
-<script src="app_hover.js?v=20261125d"></script>
+<script src="app_hover.js?v=20261202a"></script>
 </body></html>"""
 
 

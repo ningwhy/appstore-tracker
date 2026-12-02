@@ -212,7 +212,16 @@ check("H4 兜底卡片动态文本全部经 esc()",
       "function esc(" in HOVER
       and HOVER.count("esc(f.") >= 7 and "esc(label)" in HOVER)
 check("H5 data-appname 在注入图标前取纯文本",
-      HOVER.index("var label = (a.textContent") < HOVER.index("insertIcon(a, media, false);"))
+      # 🔴 12-02：写法从 `var label = (a.textContent...` 改为
+      #   `var label = a.getAttribute('data-appname') || (a.textContent...`
+      #   （阶段 2 重跑时复用阶段 1 捕获的值，避免占位块首字母污染）。
+      #   断言意图不变：**纯文本必须在 insertIcon 之前捕获**。
+      HOVER.index("(a.textContent || '')") < HOVER.index("insertIcon(a, media, false);")
+      and HOVER.index("a.setAttribute('data-appname', label);")
+          < HOVER.index("insertIcon(a, media, false);"))
+check("H5b 阶段 2 复用阶段 1 的 label（防占位块污染 data-appname）",
+      "a.getAttribute('data-appname') ||" in HOVER,
+      True)
 check("H6 兜底卡片有独立 dataset.id，不与媒体卡串味",
       "t.dataset.id = 'fb|' + appId" in HOVER)
 check("H7 兜底卡片明确说明无官方图 + 七麦跳转",

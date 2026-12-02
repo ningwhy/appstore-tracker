@@ -89,7 +89,16 @@ SNAP_RE = re.compile(r"^snapshot_([a-z]{2})_(free|paid|grossing)_(\d{8}_\d{6})\.
 #    Apple lookup 补抓图片，结果落增量缓存，每天随 9:55 cron 自动补新缺口。
 GAP_CACHE = os.path.join(DATA, "media_gap.json")
 GAP_BATCH = 100          # Apple lookup 单批 id 上限（与主链路同规格）
-GAP_MAX_PER_RUN = 600    # 每天最多补 600 个，避免一次打爆 Apple
+# 🔴🔴 12-02：600 → 4000。
+#   实测缺口 3137 个（media 里缺 icon 或缺截图），而每轮只补前 600 个
+#   → **后进榜的 App 永远排在字典尾部，永远轮不上**。
+#   现场案例：TTStickers (6835599257) 在 need 队列里排 #934 →
+#   页面显示首字母占位符 + 「该 App 暂无苹果官方截图」。
+#   🔴 但实测 Apple 侧**几乎都能查到**（596/600 命中 = 99.3%），
+#   说明不是 Apple 的问题，是**补采速度追不上缺口增长**（每天新进榜 App 数百个）。
+#   → 一次提到 4000（覆盖当前全部缺口），之后已补的进 ok 缓存不再重复请求，
+#     每天实际请求数 = 真正没补过的数量（逐日递减）。
+GAP_MAX_PER_RUN = int(os.environ.get("MEDIA_GAP_MAX_PER_RUN", "4000"))
 GAP_FAIL_MAX = 3         # 连续 3 次查不到就不再重试（Apple 侧确实无图）
 GAP_THROTTLE = 0.12      # 批次间节流（秒）
 
@@ -300,7 +309,14 @@ def fill_media_gaps(media, ok=None, fail=None, limit=GAP_MAX_PER_RUN, fetch=None
     """
     ok = dict(ok or {})
     fail = dict(fail or {})
-    need = [aid for aid, v in media.items()
+    # 🔴🔴 12-02：排序改为「最新进榜优先」。
+    #   旧实现按 media 的插入顺序（≈ 首次进榜日期，从旧到新）取前 limit 个
+    #   → **后进榜的 App 永远排在尾部**，缺口永远追不上。
+    #   media 的插入顺序来自 lookup_<date>.json 的文件名升序（每个 App 只在
+    #   它首次进榜那天被 setdefault 插入），所以**倒序 = 最新进榜优先**。
+    #   这符合实际需求：用户最常看的正是新进榜的 App，
+    #   它们最该当天就拿到图标和截图。
+    need = [aid for aid, v in reversed(list(media.items()))
             if (not v.get("i") or not v.get("s"))
             and aid not in ok and fail.get(aid, 0) < GAP_FAIL_MAX][:limit]
     if not need:

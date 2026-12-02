@@ -128,6 +128,62 @@ with mock.patch.object(B, "GAP_THROTTLE", 0):
     oke, faile, state = B.fill_media_gaps({"1": media["1"]}, fetch=boom)
     check("G4 单批网络异常不抛、计入失败", state["missing"] == 1 and faile.get("1") == 1)
 
+print("\n=== [G5] 补采队列「最新进榜优先」+ 上限可覆盖缺口（12-02 修复）===")
+# 🔴 现场事故：TTStickers (6835599257) 在 need 队列里排 #934，
+#    而旧实现 limit=600 且按字典插入顺序（≈首次进榜顺序）截断
+#    → 后进榜的 App 永远轮不上 → 页面显示首字母占位符 + 「暂无官方截图」。
+# 🔴 修复：① 队列倒序（最新进榜优先）② limit 提到能覆盖全部缺口。
+
+def _mk(n):
+    """构造 n 个缺图 App（media 插入顺序 = 从旧到新）。"""
+    return {str(i): {"i": "", "s": [], "c": ["us"]} for i in range(n)}
+
+
+def _fetch_capture():
+    seen = []
+
+    def f(url):
+        seen.append(url)
+        return {"results": []}
+    return seen, f
+
+
+# G5.1 limit 够大时能把靠后的 App 也补到（现场：#934 排在 600 之外补不到）
+seen5, f5 = _fetch_capture()
+big = _mk(1200)
+ok5, fail5, st5 = B.fill_media_gaps(big, limit=4000, fetch=f5)
+ids5 = set()
+for u in seen5:
+    ids5.update(u.split("id=")[1].split("&")[0].split(","))
+check("G5.1 limit=4000 时 #1200 那个也会被请求", "1199" in ids5, True)
+check("G5.1b limit=4000 时 #934（现场那个位置）也会被请求",
+      "934" in ids5, True)
+# 反证：倒序后 limit=600 取的是**最新的** 600 个（id 1199..600）
+#   → 现场那个 #934 自然被覆盖；真正够不到的是**最旧的**那些。
+#   🔴 即：倒序排序本身就是更根本的修复，limit 提高只是保险。
+seen5b, f5b = _fetch_capture()
+B.fill_media_gaps(_mk(1200), limit=600, fetch=f5b)
+ids5b = set()
+for u in seen5b:
+    ids5b.update(u.split("id=")[1].split("&")[0].split(","))
+check("G5.1c 倒序后 limit=600 也能覆盖 #934（排序修复本身就够）",
+      "934" in ids5b, True)
+check("G5.1d 但最旧的 id=0 够不到（缺口仍在，只是优先级变了）",
+      "0" not in ids5b, True)
+
+# G5.3 排序：最新进榜优先（倒序）→ 请求的 id 顺序应从大到小
+seen6, f6 = _fetch_capture()
+ok6, fail6, st6 = B.fill_media_gaps(_mk(1000), limit=5, fetch=f6)
+first_batch = seen6[0].split("id=")[1].split("&")[0].split(",") if seen6 else []
+check("G5.3 队列倒序（最新优先）：先请求 id 999",
+      bool(first_batch) and first_batch[0] == "999", str(first_batch[:3]))
+check("G5.4 limit=5 时只请求 5 个",
+      len(first_batch) == 5, str(len(first_batch)))
+
+# G5.5 GAP_MAX_PER_RUN 默认已提到 4000（覆盖当前 3137 缺口）
+check("G5.5 GAP_MAX_PER_RUN >= 4000", B.GAP_MAX_PER_RUN >= 4000,
+      B.GAP_MAX_PER_RUN)
+
 print("\n=== [A] apply_gap_cache 只补缺失 ===")
 m2 = {
     "1": {"i": "", "s": []},

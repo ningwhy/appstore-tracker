@@ -40,7 +40,7 @@ REPORT = os.path.join(BASE, "report.html")
 #           20261123b 专题三态 / 20261125b hover 卡片放大 + 横图自适应 + 无图兜底
 #           20261125c 无媒体数据也弹详情卡 + 新涌现页接回 qimai/hover
 #           20261125d 多张横图自适应高度，浮层不再裁掉下半段
-ASSET_VER = "20261125d"
+ASSET_VER = "20261202a"
 
 # 以下常量统一来自 appstore_feed（63 国 × free/paid/grossing），三处不再各写一份
 SEG_ORDER = feed.SEG_ORDER

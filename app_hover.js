@@ -10,6 +10,10 @@
 (function () {
   'use strict';
   var MEDIA = null;
+  // 🔴 12-02：媒体库是否已就绪。未就绪时先插首字母占位块，就绪后升级为真图。
+  var MEDIA_READY = false;
+  // 🔴 12-02：阶段 1（MEDIA 未就绪）插了占位块的链接，等 MEDIA 到位后重跑完整装饰。
+  var pending = [];
   var done = new WeakSet();
   var APPID_RE = /appid\/(\d+)/i;
   var CC_RE = /country\/([a-z]{2})/i;
@@ -248,13 +252,31 @@
   }
 
   // ---- 加载媒体库 ----
+  // 🔴🔴 12-02：改为「**不阻塞整页装饰**」。
+  //   旧实现：loadMedia(boot) → 必须等 app_media.json 下载+解析完，才开始 scan
+  //   → 在这之前页面**一个图标都不插**（连占位块都没有）。
+  //   实测 app_media.json 13.7MB（gzip 3.78MB），服务器上行 ~350KB/s
+  //   → 浏览器实测耗时 **10.97 秒**（t=12s 才 45 个图标全部渲染出来）。
+  //   → 用户看到的正是这 11 秒：「logo 和截图都加载不出来」。
+  //   新实现：boot() 立即跑（先插首字母占位块，卡片结构立刻完整），
+  //   MEDIA 到位后 upgradeIcons() 把占位块原地换成真图。
   function loadMedia(cb) {
     // 媒体库 7MB：用协商缓存（服务器 ETag/Last-Modified 未变回 304，秒开；
     // 每日重建后 ETag 变化自动拿新版）。其它 JSON 仍 no-store。
     fetch('app_media.json', { cache: 'default' })
       .then(function (r) { return r.json(); })
-      .then(function (d) { MEDIA = (d && d.apps) || {}; cb(); })
-      .catch(function () { MEDIA = {}; cb(); });
+      .then(function (d) {
+        MEDIA = (d && d.apps) || {};
+        MEDIA_READY = true;
+        try { flushPending(); } catch (e) { /* 阶段 2 逐个已自带兜底 */ }
+        if (cb) cb();
+      })
+      .catch(function () {
+        MEDIA = {};
+        MEDIA_READY = true;
+        try { flushPending(); } catch (e) { /* ignore */ }
+        if (cb) cb();
+      });
   }
 
   // ---- 截图浮层（单例）----
@@ -528,7 +550,19 @@
   // 🔴 11-25：无官方图标时给首字母占位块，App 列不再出现「整行没有图标」的空白。
   //    补图管线跑起来后这类会趋近于 0，但 Apple 侧确实无图的仍要有可读兜底。
   function insertIcon(a, media, dense) {
-    if (media && media.i) {
+    // 🔴 12-02：先清掉可能存在的旧占位块（阶段 1 插的），避免真图与占位块并存。
+    //   用 children 遍历而不是 querySelector —— 后者在极简 DOM stub 里返回 null，
+    //   会导致清理失效 → 真图与占位块并存（测试里真实发生过）。
+    var kids = a.children || [];
+    for (var ki = kids.length - 1; ki >= 0; ki--) {
+      var kc = kids[ki];
+      if (kc && kc.className && String(kc.className).indexOf('app-icon-ph') >= 0) {
+        try { a.removeChild(kc); } catch (e) { /* ignore */ }
+      }
+    }
+    // 🔴 12-02：MEDIA 未就绪时也走「占位块」分支（带 data-ph 标记），
+    //   MEDIA 到位后由 decorate 阶段 2 原地替换成真图。
+    if (MEDIA_READY && media && media.i) {
       var img = document.createElement('img');
       img.src = media.i;
       img.alt = '';
@@ -543,6 +577,7 @@
     }
     var ph = document.createElement('span');
     ph.className = 'app-icon-ph';
+    ph.setAttribute('data-ph', '1');   // 🔴 12-02：标记待升级（MEDIA 到位后换真图）
     ph.textContent = (a.textContent || '').trim().charAt(0) || '·';
     ph.title = '暂无苹果官方图标';
     ph.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;' +
@@ -551,6 +586,40 @@
       'box-shadow:0 0 0 1px rgba(0,0,0,.05);' +
       (dense ? '' : 'vertical-align:-4px;');
     a.insertBefore(ph, a.firstChild);
+  }
+
+  // 🔴🔴 12-02：MEDIA 到位后，把阶段 1 的占位块升级为完整装饰（真图 + 全部徽章）。
+  //   解决的问题：app_media.json 13.7MB（gzip 3.78MB）→ 服务器上行 ~350KB/s
+  //   → 浏览器实测要 **10.97 秒**才拿到。旧实现整页装饰都等它
+  //   → 这 11 秒里页面一个图标都没有（用户报「logo 和截图加载不出来」）。
+  //   现在：boot() 立即插占位块（首屏结构完整）→ MEDIA 到位后原地升级。
+  function flushPending() {
+    if (!MEDIA_READY || !pending.length) return;
+    var list = pending.slice();
+    pending.length = 0;
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      // 🔴 12-02：用 `=== false` 而非 `!a.isConnected`。
+      //   真实 DOM 的 isConnected 是 boolean，但极简 DOM stub 里可能是 undefined
+      //   → 用真值判断会把**全部**待补链接误判为「已移除」→ 阶段 2 从不执行
+      //   → 事件绑不上（这个坑在测试里真实发生过）。
+      if (!a || a.isConnected === false) continue;
+      try {
+        decorate(a);                         // 此时 MEDIA_READY=true → 走完整路径
+      } catch (e) {
+        // 🔴 12-02：单个 App 装饰异常**不能影响其他**，也不能让
+        //   loadMedia 的 then 链挂掉（会连 catch 都进不去 → 全页无 hover）。
+        //   兜底：至少把 hover 事件绑上（无图也能出兜底详情卡）。
+        try { bindTip(a, a.getAttribute('data-appid'), ''); } catch (e2) { /* ignore */ }
+      }
+    }
+  }
+
+  // 🔴 12-02：抽出 hover 绑定，供阶段 2 补装饰与异常兜底共用。
+  function bindTip(a, appId, cc) {
+    a.addEventListener('mouseenter', function (ev) { showTip(appId, ev, cc); });
+    a.addEventListener('mousemove', moveTip);
+    a.addEventListener('mouseleave', hideTip);
   }
 
   function decorate(a) {
@@ -568,11 +637,27 @@
     var cc = ccM ? ccM[1] : '';
     var media = MEDIA && MEDIA[appId];
     // 图标/徽章注入前的纯文本 App 名，供无媒体数据时的兜底详情卡使用
-    var label = (a.textContent || '').replace(/\s+/g, ' ').trim();
-    done.add(a);
+    // 🔴 12-02：阶段 2 重跑时**复用阶段 1 捕获的 label**。
+    //   阶段 1 已插入占位块（首字母），此时 a.textContent 变成
+    //   「T」+「原名」→ 直接重取会把 data-appname 污染成 "TTidy Room!"。
+    var label = a.getAttribute('data-appname') ||
+                (a.textContent || '').replace(/\s+/g, ' ').trim();
     a.setAttribute('data-appid', appId);
     a.setAttribute('data-appname', label);
 
+    // 🔴🔴 12-02 阶段 1：MEDIA 未就绪 → 只插占位块，**不进 done**。
+    //   理由：完整装饰（分类/付费/价格/国家徽章 + hover 绑定）都依赖 media，
+    //   占位阶段做了会在 MEDIA 到位后重复/缺失。
+    //   → 这里只保证「卡片结构立刻完整」，MEDIA 到位后由 flushPending()
+    //     用完整逻辑重跑一遍（那时才 done.add）。
+    if (!MEDIA_READY) {
+      insertIcon(a, null, !!(a.closest && a.closest('td.name')));
+      pending.push(a);
+      return;
+    }
+
+    done.add(a);
+    var inDenseTable = !!(a.closest && a.closest('td.name'));
     // 🔴 11-21 排版整改：raw 页表格是**密集数据表**，不是卡片列表。
     // 行内徽章（付费/价格/二级分类/🌍N国）与同一行的其它列 100% 重复：
     //   付费      ↔ 榜单类型列已有「付费」tag
@@ -589,9 +674,7 @@
       insertIcon(a, media, true);
       // 分类列仍要写二级分类（分类列是这信息的唯一去处，不能因省略徽章而丢）
       writeCat(a, media);
-      a.addEventListener('mouseenter', function (ev) { showTip(appId, ev, cc); });
-      a.addEventListener('mousemove', moveTip);
-      a.addEventListener('mouseleave', hideTip);
+      bindTip(a, appId, cc);
       return;
     }
 
@@ -652,9 +735,7 @@
     // 把二级分类写进本卡片/表格行的分类标签（各页面结构不一，见 writeCat）
     writeCat(a, media);
     // hover 名字或图标都弹截图（图标在 a 内部，冒泡到 a 即可）
-    a.addEventListener('mouseenter', function (ev) { showTip(appId, ev, cc); });
-    a.addEventListener('mousemove', moveTip);
-    a.addEventListener('mouseleave', hideTip);
+    bindTip(a, appId, cc);
   }
 
   function scan(root) {
@@ -682,9 +763,17 @@
     window.addEventListener('scroll', hideTip, { passive: true });
   }
 
+  // 🔴🔴 12-02：boot() 立即跑（不等 MEDIA），loadMedia 独立跑。
+  //   旧：loadMedia(boot) → 整页装饰都等 app_media.json 下载完（实测 11 秒）
+  //       → 这期间页面零图标 → 用户报「logo 和截图加载不出来」。
+  //   新：boot() 先插占位块（首屏结构立刻完整），MEDIA 到位后 upgradeIcons 换真图。
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { loadMedia(boot); });
+    document.addEventListener('DOMContentLoaded', function () {
+      boot();
+      loadMedia();
+    });
   } else {
-    loadMedia(boot);
+    boot();
+    loadMedia();
   }
 })();
