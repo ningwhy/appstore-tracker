@@ -133,6 +133,7 @@ App Store 多市场原始数据 API（面向智能体 / Agent 调用）
   默认监听 127.0.0.1:8080。生产可 --host 0.0.0.0 --port 8080。
   首次无 Key 时自动写入 api_keys.txt 并打印，请妥善保管。
 """
+import gc
 import json
 import os
 import re
@@ -1793,6 +1794,24 @@ def _load_data_uncached(key, data_date, with_chart_stats):
     # 🔴🔴 11-29：缓存未命中 → 要全量重建（这一步是内存峰值来源）。
     #    重建前先看内存压力：紧张就先清旧缓存，别硬扛到被 OOM killer 杀掉。
     #    （被杀 = systemd 重启 + 冷启动 17s + 在途请求全 504）
+    #
+    # 🔴🔴 12-04：**无条件先清空 CACHE 再构建**（原来只在「内存紧张」时清）。
+    #    为什么必须无条件清：
+    #      CACHE_MAX=1 的淘汰发生在**写入之后**，且旧条目仍被其他线程的
+    #      `result` 局部变量持有 → 淘汰了也回收不了。于是并发 N 个日期时
+    #      内存里会并存 N 份 apps（各约 160MB）。
+    #      实测：串行 4 日期 RSS 稳定 276MB（健康）；
+    #            并发 4 日期 → 391MB > MemoryHigh 360M → memcg 同步回收
+    #            → 线程钉死 D 状态（wchan=mem_cgroup_handle_over_high）
+    #            → 请求全部超时（这正是 11-29 事故的同一个死法）。
+    #    调用方已持 _BUILD_SEMAPHORE(1)，同一时刻只有一个线程在构建 → 清空安全。
+    #    🔴 必须紧跟 gc.collect()：CPython 引用计数会立刻释放，但循环引用
+    #      和大对象要靠 gc 才回收，不 gc 则 RSS 不会下降（实测清缓存后
+    #      RSS 仍停在 235MB → 内存判据恒负 → 永久 500）。
+    with CACHE_LOCK:
+        if CACHE:
+            CACHE.clear()
+    gc.collect()
     _trim_cache_if_pressured()
     # 🔴 内存余量不足 → **快速失败**（让客户端重试），不要硬扛到线程卡 D 状态。
     #    硬扛的后果：memcg 回收把线程钉在 D 状态 → API 整体假死，
@@ -1802,7 +1821,20 @@ def _load_data_uncached(key, data_date, with_chart_stats):
         _trim_cache_if_pressured()
         _ok, _why = _memory_headroom_ok()
         if not _ok:
-            raise MemoryError(f"内存余量不足，拒绝构建 {key}：{_why}")
+            # 🔴🔴 12-04：这里**不能**再 raise MemoryError —— 那是永久 500 活锁。
+            #   根因（12-04 36 并发压测实测）：CACHE_MAX=1 时 RSS 常驻 ~235MB，
+            #   而判据是 `RSS + 构建峰值 130MB > MemoryHigh 360MB` → 恒为负。
+            #   且清空 CACHE 后 **CPython 不把内存归还 OS**，RSS 立刻重测仍是
+            #   235MB → 判据永远失败 → 每一个新日期的请求都 500（实测 27/36 失败，
+            #   但服务本身没死、health 仍 200 → 属于「假死式拒绝」而非过载保护）。
+            #   🔴 11-29 那轮只在 load_data 里加了「清缓存→重测→降级」三级兜底，
+            #   而这条 raise 绕过了全部兜底 —— 兜底链断在这里。
+            #   → 改为与 load_data 一致的降级：不算 chart stats 继续构建。
+            #     降级峰值可控（省掉 build_history 的 68MB），且 /api/raw 的
+            #     new_kind 过滤已有独立报错路径，不会静默给出错数据。
+            print(f"[api] 内存余量不足（{_why}）→ 降级为无上榜维度构建 {key}",
+                  flush=True)
+            with_chart_stats = False
     apps_raw, real_date, n_seg = rawmod.build_apps(data_date)
     # 🔴 11-21：补上「上榜」维度指标（chartDays 上榜天数 / streakDays 连续在榜 /
     #    chartEnteredToday 今日新进榜）—— 与「上架」维度（releaseDays）严格分开。
