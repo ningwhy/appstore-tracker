@@ -350,5 +350,131 @@ def assert_true_opportunity(payload, where="true_opportunity_data.json"):
              f"{where} meta.funnel 的 left 非单调递减：{lefts}")
     _require(funnel[-1]["left"] == len(all_ids) == funnel[-2]["left"],
              f"{where} 漏斗末段与最终池对不上："
-             f"{funnel[-2]['left']} / {funnel[-1]['left']} / {len(all_ids)}")
+             f"{funnel[-2]['left']} / {funnel[-1]['left']} / {len(all_ids)}")    # ── 🔴🔴 12-04：early 池断言（新增池必须同步加断言，否则口径会静默漂移）──
+    early_meta = meta.get("early")
+    _require(isinstance(early_meta, dict) and early_meta, f"{where} 缺 meta.early")
+    max_age = early_meta.get("max_age")
+    _require(isinstance(max_age, int) and max_age > 0,
+             f"{where} meta.early.max_age={max_age} 非法")
+
+    eg, en = payload.get("early_game") or [], payload.get("early_nongame") or []
+    _require(len(eg) == early_meta.get("count_game"),
+             f"{where} early_game {len(eg)} != meta.count_game {early_meta.get('count_game')}")
+    _require(len(en) == early_meta.get("count_nongame"),
+             f"{where} early_nongame {len(en)} != meta.count_nongame {early_meta.get('count_nongame')}")
+    _require(len(eg) + len(en) == early_meta.get("count"),
+             f"{where} early 分组和 {len(eg)+len(en)} != meta.count {early_meta.get('count')}")
+
+    main_ids = {c.get("id") for c in game} | {c.get("id") for c in nongame}
+    early_rows = eg + en
+    early_ids = [c.get("id") for c in early_rows]
+    _require(len(set(early_ids)) == len(early_ids), f"{where} early 池 id 有重复")
+    _require(set(early_ids) <= main_ids,
+             f"{where} early 池不是主池子集（多出 {sorted(set(early_ids) - main_ids)[:5]}）")
+
+    for c in early_rows:
+        cid = c.get("id")
+        rd = c.get("releaseDays")
+        _require(rd is not None and rd <= max_age,
+                 f"{where} early 池 {cid} releaseDays={rd} 超过硬门槛 {max_age}")
+        se = c.get("scoreEarly")
+        _require(isinstance(se, dict) and isinstance(se.get("total"), (int, float)),
+                 f"{where} early 池 {cid} 缺 scoreEarly.total")
+        dims = se.get("dims") or {}
+        _require(len(dims) == len(early_meta.get("weights") or {}),
+                 f"{where} early 池 {cid} dims 维度数 {len(dims)} != 权重数")
+        _require(abs(sum(dims.values()) - se["total"]) <= 0.2,
+                 f"{where} early 池 {cid} dims 之和 {sum(dims.values()):.1f} != total {se['total']}")
+        fd = c.get("firstAgeDays")
+        _require(fd is not None,
+                 f"{where} early 池 {cid} 缺 firstAgeDays（延迟口径算不出）")
+        want = (rd - fd)
+        _require(c.get("detectDelay") == want,
+                 f"{where} early 池 {cid} detectDelay={c.get('detectDelay')} != "
+                 f"releaseDays-firstAgeDays={want}")
+
+    ds = early_meta.get("delay_stats") or {}
+    _require(isinstance(ds, dict) and ds, f"{where} meta.early 缺 delay_stats")
+    _require(ds.get("n") == sum(1 for c in early_rows if c.get("detectDelay") is not None),
+             f"{where} delay_stats.n={ds.get('n')} 与逐条非 None 数不一致")
+    _require(sum(b.get("n", 0) for b in (ds.get("bands") or [])) == ds["n"] - ds.get("n_neg", 0),
+             f"{where} delay_stats 分档和 != n - n_neg")
+    if ds.get("n"):
+        _require(ds.get("within3") == sum(1 for c in early_rows
+                                          if isinstance(c.get("detectDelay"), int)
+                                          and 0 <= c["detectDelay"] <= 3),
+                 f"{where} delay_stats.within3 与逐条统计不一致")
+    return True
+
+def assert_actionable(payload, where="actionable_opportunity.json"):
+    """🔴🔴 12-05：「今天就能动手」池断言（新增池必须同步加断言）。
+
+    为什么需要：早期池口径曾静默漂移成「真机会主池的子集」，导致 622 个早期
+    App 被卡成 6 条非洲小国 App，且**没有任何断言报错**。
+    这里守住的底线：
+      ① 硬门槛逐条成立（上架≤90 / 付费榜大市场≤50 / 大市场≥3 国 / 非游戏）
+      ② 门槛常量与 meta.gate 一致（改常量忘改 meta 会被抓）
+      ③ 「大市场维度不得全 0」—— 旧池 6 条全 0 就是这么暴露的
+      ④ 每条必须有 firstStep（首屏要能直接回答「第一步做什么」）
+    """
+    meta = payload.get("meta") or {}
+    gate = meta.get("gate") or {}
+    rows = payload.get("rows") or []
+    _require(isinstance(gate, dict) and gate, f"{where} 缺 meta.gate")
+
+    max_age = gate.get("max_age_days")
+    max_rank = gate.get("max_paid_rank")
+    min_big = gate.get("min_big_markets")
+    _require(max_age is not None and max_rank is not None and min_big is not None,
+             f"{where} meta.gate 缺门槛常量")
+
+    # ② 常量与生成器对齐（防止改了生成器忘改 meta，或反之）
+    try:
+        import generate_actionable as GA
+    except Exception as e:
+        raise ContractViolation(f"{where} 无法 import generate_actionable：{e}")
+    _require(max_age == GA.MAX_AGE_DAYS,
+             f"{where} meta.gate.max_age_days={max_age} != 生成器 {GA.MAX_AGE_DAYS}")
+    _require(max_rank == GA.MAX_PAID_RANK,
+             f"{where} meta.gate.max_paid_rank={max_rank} != 生成器 {GA.MAX_PAID_RANK}")
+    _require(min_big == GA.MIN_BIG_MARKETS,
+             f"{where} meta.gate.min_big_markets={min_big} != 生成器 {GA.MIN_BIG_MARKETS}")
+
+    big = set(gate.get("big_markets") or [])
+    _require(big == GA.BIG,
+             f"{where} meta.gate.big_markets 与生成器 BIG 不一致")
+
+    _require(isinstance(rows, list) and rows,
+             f"{where} rows 为空（口径可能漂移回「主池子集」）")
+
+    for c in rows:
+        cid = c.get("id")
+        rd = c.get("releaseDays")
+        _require(rd is not None and 0 <= rd <= max_age,
+                 f"{where} {cid} releaseDays={rd} 超出 0..{max_age}")
+        _require(c.get("isGame") is not True,
+                 f"{where} {cid} 是游戏，不该进非游戏能动手池")
+        pr = c.get("bigPaidRank")
+        _require(pr is not None and 0 < pr <= max_rank,
+                 f"{where} {cid} bigPaidRank={pr} 超出 1..{max_rank}")
+        bn = c.get("bigNcc")
+        _require(bn is not None and bn >= min_big,
+                 f"{where} {cid} bigNcc={bn} < {min_big}")
+        ccs = set(c.get("bigCcs") or [])
+        _require(ccs and ccs <= big,
+                 f"{where} {cid} bigCcs={sorted(ccs)} 不是大市场子集")
+        _require(len(ccs) == bn,
+                 f"{where} {cid} bigNcc={bn} != len(bigCcs)={len(ccs)}")
+        _require(bool((c.get("firstStep") or "").strip()),
+                 f"{where} {cid} 缺 firstStep（首屏无法回答第一步做什么）")
+
+    # ③ 大市场维度不得全 0（旧池 6 条全 0 的病态）
+    _require(any(c.get("bigNcc", 0) > 0 for c in rows),
+             f"{where} 所有候选 bigNcc=0（大市场维度失效）")
+    _require(any((c.get("bigPaidRank") or 999) <= 20 for c in rows),
+             f"{where} 没有任何候选付费榜 ≤20（池子质量过低，不足以支撑行动台）")
+
+    # ④ meta.count 与实际条数一致
+    _require(meta.get("count") == len(rows),
+             f"{where} meta.count={meta.get('count')} != len(rows)={len(rows)}")
     return True

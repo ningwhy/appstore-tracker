@@ -16,6 +16,12 @@ import json
 import glob
 import datetime
 import html as _html
+
+
+def _esc(s):
+    """HTML 转义（防 XSS）。🔴 所有拼进 HTML 的动态值必须过这里。"""
+    return _html.escape(str(s if s is not None else ""), quote=True)
+
 import appstore_feed as feed
 import generate_raw as rawmod
 import api_server as apisrv
@@ -148,7 +154,54 @@ _RISING_HIST_CSS = """<style>
 #rs-body .rs-archived .pill{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;background:#eef2ff;color:#3b5bdb}
 #rs-body .rs-archived .en{display:none}
 #rs-body .rs-archived a{color:#1c7ed6;text-decoration:none}
-</style>"""
+/* ── 🔴🔴 12-05 行动台首屏 ── */
+.desk { background:#fff; border:1px solid #e3e8ef; border-radius:14px; padding:20px 22px; margin:0 0 18px; }
+.dhead h2 { margin:0 0 6px; font-size:21px; color:#1a202c; }
+.dsub { font-size:12.5px; color:#5a6472; line-height:1.6; }
+.acards { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; margin-top:14px; }
+.acard { border:1px solid #e3e8ef; border-radius:11px; padding:13px 14px; background:#fbfcfd; display:flex; flex-direction:column; gap:9px; }
+.acard:hover { border-color:#5c7cfa; box-shadow:0 3px 10px rgba(60,90,200,.09); }
+.ahead { display:flex; align-items:flex-start; gap:9px; }
+.arank { flex:0 0 auto; width:23px; height:23px; border-radius:50%; background:#3b5bdb; color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.atitle { flex:1 1 auto; min-width:0; }
+.aname { font-size:14.5px; font-weight:700; color:#1a202c; text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.aname:hover { color:#3b5bdb; text-decoration:underline; }
+.adev { font-size:11.5px; color:#7a8594; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* 🔴 行动台卡片已用指标格展示定价/品类/大市场 -> 隐藏 app_hover 注入的重复徽标。
+   否则 .aname 是 nowrap+ellipsis，徽标会把 App 名称挤成 "..."。 */
+.acard .aname .app-paid-badge,
+.acard .aname .app-price-badge,
+.acard .aname .app-genre-badge,
+.acard .aname .app-country-badge { display:none !important; }
+.afresh { flex:0 0 auto; font-size:11px; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+.afresh.hot { background:#fff0f0; color:#c92a2a; }
+.afresh.warm { background:#fff8e1; color:#b06000; }
+.afresh.cool { background:#eef2ff; color:#3b5bdb; }
+.ametrics { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.am { background:#fff; border:1px solid #edf0f4; border-radius:7px; padding:6px 7px; text-align:center; }
+.amk { display:block; font-size:10.5px; color:#8a94a3; }
+.amv { display:block; font-size:13px; font-weight:700; color:#1a202c; margin-top:2px; }
+.accs { font-size:11.5px; color:#5a6472; }
+.astep { font-size:12px; color:#2b3440; background:#f1f5ff; border-left:3px solid #5c7cfa; padding:7px 9px; border-radius:0 7px 7px 0; line-height:1.55; }
+.astep b { display:block; font-size:11px; color:#3b5bdb; margin-bottom:2px; }
+.dfoot { margin-top:13px; font-size:11.5px; color:#7a8594; line-height:1.7; }
+.dfoot a { color:#3b5bdb; text-decoration:none; }
+.dfoot a:hover { text-decoration:underline; }
+.desk-empty { padding:26px; text-align:center; color:#8a94a3; font-size:13px; }
+/* ── 分组导航 ── */
+.gnav { background:#fff; border:1px solid #e3e8ef; border-radius:14px; padding:18px 20px; margin:0 0 18px; }
+.gnav h3 { margin:0 0 13px; font-size:15px; color:#1a202c; }
+.ggroup { margin-bottom:14px; }
+.ggroup:last-child { margin-bottom:0; }
+.gt { font-size:13.5px; font-weight:700; color:#2b3440; }
+.gs { font-size:11.5px; color:#8a94a3; margin:2px 0 7px; }
+.gitems { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:7px; }
+.gitem { display:flex; flex-direction:column; gap:1px; padding:8px 10px; border:1px solid #edf0f4; border-radius:8px; text-decoration:none; background:#fbfcfd; }
+.gitem:hover { border-color:#5c7cfa; background:#f5f8ff; }
+.gn { font-size:12.5px; font-weight:700; color:#1a202c; }
+.gd { font-size:11px; color:#8a94a3; }
+</style>
+"""
 
 # 「初期机会」历史回看逻辑：非 f-string 原文，{} 不需要转义。
 # 数据源：analysis_fragments_<date>.json（free tab 的 HTML 切片），
@@ -225,7 +278,7 @@ def _rising_shell(inner, today, min_d):
     css = _RISING_HIST_CSS
     return f"""{css}
 <div class="sec" id="rising-sec" style="border-left:4px solid #20c997">
-  <h3>🌱 初期机会 <span style="font-size:12px;color:#adb5bd;font-weight:400">（刚被发现 · 未铺开 · 持续上升 · 可回看历史）</span></h3>
+  <h3>🌱 初期机会 <span style="font-size:12px;color:#adb5bd;font-weight:400">（刚冒头 · 跨市场验证中 · 持续上升 · 可回看历史）</span></h3>
   <div id="rs-nav">
     <button id="rs-prev" type="button" title="前一天">‹ 前一日</button>
     <input type="date" id="rs-date" value="{today}" min="{min_d}" max="{today}">
@@ -260,7 +313,7 @@ def build_rising_stars_block():
         inner = f'<p style="color:#868e96;font-size:12px;margin:0">今日数据暂不可用（{e}），可用下方导航回看历史存档。</p>'
         return _rising_shell(inner, today, min_d)
     if not rising:
-        inner = '<p style="color:#868e96;font-size:12px;margin:0">当日无符合「刚被发现·未铺开·持续上升」的初期机会信号。可用下方导航回看历史存档。</p>'
+        inner = '<p style="color:#868e96;font-size:12px;margin:0">当日无符合「刚冒头·跨市场验证中·持续上升」的初期机会信号。可用下方导航回看历史存档。</p>'
         return _rising_shell(inner, today, min_d)
     rows = ""
     for r in rising:
@@ -293,7 +346,7 @@ def build_rising_stars_block():
         <td style='text-align:center;font-weight:600;color:#0c8599'>{delta_txt}</td>
         <td style='text-align:center'><b style='color:#0c8599;font-size:15px'>{r.get('score', '—')}</b><br><span style='font-size:10.5px;color:#868e96'>{sc_zh}</span></td>
       </tr>"""
-    inner = f"""  <p style="font-size:12px;color:#868e96;margin:0 0 10px">入选：上架 14-180 天 + 仅在 ≤5 国 + 今日首次上榜或排名改善 ≥20 位 · 评分 0-100<br>
+    inner = f"""  <p style="font-size:12px;color:#868e96;margin:0 0 10px">入选：上架 14-180 天 + 今日首次上榜或排名改善 ≥20 位 · 评分 0-100<br><span style="font-size:11px">📌 <b>不限制在榜国家数</b> —— 实测早期品铺到 8–11 国恰恰是「正在起量」的信号，按国数上限过滤会误杀真机会（2026-11 批次D 已废止该过滤）。</span><br>
     <span style="font-size:11px">⚠️ 评分数<b>不作为门槛也不参与打分</b>（数据源不可信：lookup 写死美国区 + 存在 4900 万异常值 + 30% App 无该字段）</span></p>
   <table><thead><tr>
     <th>App</th>
@@ -390,8 +443,8 @@ def build_schedule_axis():
          "跨日差分（今日 vs 昨日）", "mfreq-daily"),
         ("09:00", "每日", "新进分布趋势",
          "近 60 天逐日分布（每日重算）", "mfreq-daily"),
-        ("09:20", "每周一", "真机会周报",
-         "30 天滚动首现池 · 本周新增=近 7 天", "mfreq-weekly"),
+        ("09:22", "每日", "早期机会 · 真机会",
+         "早期=上架 ≤90 天硬门槛 + 发现延迟 · 真机会=30 天滚动首现池", "mfreq-daily"),
         ("09:25", "每日", "社媒爆发雷达",
          "21 天首现窗 · 速度回看 7 天", "mfreq-daily"),
         ("09:35", "每日", "动量看板",
@@ -418,8 +471,8 @@ def build_schedule_axis():
     out.append('</div>'
                '<p class="snote">🔴 常见误解澄清：<b>「每日更新」不等于「每天都有新内容」</b>——'
                '「30 天资讯」每天重建的是<b>滚动 30 天</b>的窗口，某天可能零新增；'
-               '「真机会周报」每周一只发一次，但它的候选池统计的是<b>滚动 30 天</b>首现的新面孔，'
-               '不是「这一周的新品」。</p>'
+               '「早期机会 / 真机会」<b>12-04 起改为每日 09:22 重算</b>（早期池对时效敏感，周更会漏掉刚冒头的），'
+               '但它的候选池统计的是<b>滚动 30 天</b>首现的新面孔，不是「今天的新品」。</p>'
                '</div>')
     return "\n".join(out)
 
@@ -681,6 +734,325 @@ def build_topic_pipeline_block():
 </div>"""
 
 
+# ══════════════════════════════════════════════════════════════════
+# 🔴🔴 12-05：行动台首屏（首页重构 —— 从「数据仓库」改成「今天该做什么」）
+# ══════════════════════════════════════════════════════════════════
+# 为什么必须重做首页：
+#   旧首页是「这是一个数据仓库」的叙事 —— 首屏文案写着「下面先看全站更新
+#   时刻表，再看报告地图，按需取用」，19 个链接让用户自己判断该看哪个。
+#   实测：早期机会在首页只占 2.3% 的纵向位置，首屏在把用户往「查阅数据」引。
+#   用户目标是「尽早从榜单发现机会」→ 首页必须直接回答「今天该做什么」。
+#
+# 🔴 数据来源：actionable_opportunity.json（generate_actionable.py 产出）
+#   口径：上架≤90天 + 非游戏 + 付费榜大市场最佳名次≤50 + 覆盖≥3 个大市场
+#   回测：D+14 存活 100% / 扩散 32.4%（45 天 n=68，全池基准 15.3%）
+#   🔴 不复用 true_opportunity_data.json 的 early 池 —— 那个池是主池子集，
+#      622 个早期 App 被卡成 6 条非洲小国 App，大市场维度全 0。
+
+
+def _load_json(name):
+    import os as _os
+    try:
+        with open(_os.path.join(BASE, name), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def _cc_zh(cc):
+    """国家码 → 中文名。唯一出处 appstore_feed.COUNTRY_NAME（禁硬编码）。"""
+    try:
+        import appstore_feed as _feed
+        m = getattr(_feed, "COUNTRY_NAME", {}) or {}
+        return m.get(cc, cc)
+    except Exception:
+        return cc
+
+
+def build_action_desk():
+    """首屏行动台：今天就能动手的机会（Top N 卡片）。"""
+    d = _load_json("actionable_opportunity.json")
+    if not d or not (d.get("rows") or []):
+        return ('<section class="desk" id="desk"><div class="desk-empty">'
+                '今日行动台数据未生成（actionable_opportunity.json 缺失）'
+                '</div></section>')
+    rows = d["rows"]
+    meta = d.get("meta") or {}
+    gate = meta.get("gate") or {}
+    big = gate.get("big_markets") or []
+
+    cards = []
+    for i, r in enumerate(rows, 1):
+        name = _esc(r.get("name") or "—")
+        url = r.get("url") or ""
+        dev = _esc((r.get("developer") or "—")[:34])
+        genre = _esc(r.get("genre") or "—")
+        rd = r.get("releaseDays")
+        pr = r.get("bigPaidRank")
+        bn = r.get("bigNcc")
+        price = r.get("price")
+        ccs = r.get("bigCcs") or []
+        step = _esc(r.get("firstStep") or "—")
+        rc = r.get("ratingCount")
+
+        cc_txt = " · ".join(_cc_zh(c) for c in ccs[:6])
+        if len(ccs) > 6:
+            cc_txt += " 等 %d 国" % len(ccs)
+        price_txt = ("$%s" % price) if price not in (None, "", 0, "0", 0.0) else "免费"
+
+        # 🔴 「新鲜度」徽标：上架天数直接告诉用户「还来不来得及」
+        if rd is not None and rd <= 7:
+            fresh, fcls = "刚上架 %d 天" % rd, "hot"
+        elif rd is not None and rd <= 30:
+            fresh, fcls = "上架 %d 天" % rd, "warm"
+        else:
+            fresh, fcls = "上架 %s 天" % rd, "cool"
+
+        cards.append(
+            '<article class="acard">'
+            '<div class="ahead">'
+            '<span class="arank">%d</span>'
+            '<div class="atitle">'
+            '<a class="aname" href="%s" target="_blank" rel="noopener">%s</a>'
+            '<div class="adev">%s · %s · %s</div>'
+            '</div>'
+            '<span class="afresh %s">%s</span>'
+            '</div>'
+            '<div class="ametrics">'
+            '<div class="am"><span class="amk">付费榜最佳</span>'
+            '<span class="amv">第 %s 名</span></div>'
+            '<div class="am"><span class="amk">大市场</span>'
+            '<span class="amv">%s 国</span></div>'
+            '<div class="am"><span class="amk">定价</span>'
+            '<span class="amv">%s</span></div>'
+            '<div class="am"><span class="amk">评分数</span>'
+            '<span class="amv">%s</span></div>'
+            '</div>'
+            '<div class="accs">%s</div>'
+            '<div class="astep"><b>第一步验证</b>%s</div>'
+            '</article>'
+            % (i, _esc(url), name, dev, genre, price_txt, fcls, fresh,
+               pr, bn, price_txt,
+               ("{:,}".format(rc) if isinstance(rc, int) else "—"),
+               _esc(cc_txt), step))
+
+    n = len(rows)
+    total = meta.get("total_matched", n)
+    return (
+        '<section class="desk" id="desk">'
+        '<div class="dhead">'
+        '<h2>🎯 今天就能动手的机会</h2>'
+        '<div class="dsub">上架 ≤%s 天 · 付费榜进大市场前 %s 名 · 至少覆盖 %s 个大市场'
+        ' · 共 %d 个（回测 D+14 存活 100%%、扩散 32.4%%）</div>'
+        '</div>'
+        '<div class="acards">%s</div>'
+        '<div class="dfoot">口径：付费榜 = 产品力（一人可做切口）；免费榜 = 规模'
+        '（牌照/资质壁垒）→ 只选付费榜。大市场 = %s。'
+        '<a href="early_opportunity.html">看全部早期信号（含小国）→</a></div>'
+        '</section>'
+        % (gate.get("max_age_days"), gate.get("max_paid_rank"),
+           gate.get("min_big_markets"), total, "".join(cards),
+           "、".join(_cc_zh(c) for c in big)))
+
+
+# ── 旧页按用途分组（用户选择：保留但按用途分组）──────────────────
+NAV_GROUPS = [
+    ("🔍 发现机会", "还在冒头、值得今天就看",
+     [("index.html#desk", "今天就能动手", "首页首屏"),
+      ("early_opportunity.html", "早期机会", "上架 ≤90 天全量（含小国）"),
+      ("emergence.html", "新涌现", "10 天滚动窗"),
+      ("social_breakout.html", "社媒爆发", "需社媒取证"),
+      ("true_opportunity.html", "真机会", "已被验证（含老品）"),
+      ("blueocean_paid_tools.html", "蓝海带", "付费榜轻量工具")]),
+    ("🧪 验证赛道", "先看清能不能做再投入",
+     [("analysis.html", "趋势研判", "赛道分级 / 行动建议"),
+      ("topic_film_camera.html", "专题 · 胶片相机", "多人独立验证"),
+      ("research_small_tool_opportunities.html", "小工具机会清单", "Antizuck 模式"),
+      ("research_sensor_analysis_tools.html", "传感器工具", "机会清单"),
+      ("research_sensor_competition.html", "传感器竞争度", "校准报告"),
+      ("research_antizuck.html", "Antizuck 单品", "深度研究"),
+      ("opportunity_2026-11-05_v9_photo_filter_metapreset.html",
+       "相机滤镜原理", "元滤镜可行性")]),
+    ("📊 查原始数据", "要自己动手筛选时用",
+     [("raw.html", "原始榜单", "63 国 × 全量 Top100"),
+      ("report.html", "结论日报", "免费/付费/畅销分榜"),
+      ("momentum.html", "榜单动量", "名次变化"),
+      ("entry_age_trend.html", "上架天数分布", "新进产品趋势")]),
+    ("🗄️ 方法与历史", "复盘与回测，不看也不影响日常",
+     [("last30days.html", "30 天研究", "真实命中复盘"),
+      ("backtest_opportunity.html", "回测报告", "口径验证"),
+      ("index.html#dp-sel", "历史每日报告", "按日归档")]),
+]
+
+
+def build_grouped_nav():
+    """旧页按用途分组导航（替代原来 19 个链接平铺）。"""
+    out = []
+    for title, sub, items in NAV_GROUPS:
+        lis = []
+        for href, name, desc in items:
+            lis.append(
+                '<a class="gitem" href="%s"><span class="gn">%s</span>'
+                '<span class="gd">%s</span></a>' % (_esc(href), _esc(name), _esc(desc)))
+        out.append(
+            '<div class="ggroup"><div class="gt">%s</div>'
+            '<div class="gs">%s</div><div class="gitems">%s</div></div>'
+            % (_esc(title), _esc(sub), "".join(lis)))
+    return '<section class="gnav"><h3>🗺️ 全站导航 · 按用途分组</h3>%s</section>' % "".join(out)
+
+
+
+def build_today_nav():
+    """「今天先看哪页」决策条：各机会页今日标的数 + 自动推荐。
+
+    🔴 三个纪律：
+      ① 数字全部从各页**真实 JSON** 读，绝不手写 —— 手写会在口径变化后静默说谎。
+      ② 拿不到就显示「—」，不显示 0（0 会被误读成「今天没机会」，实际可能只是没生成）。
+      ③ 推荐语按「非游戏条数」自动选，不写死 —— 非游戏是用户的核心关注面，
+         哪页非游戏多就先看哪页。
+    """
+    import os as _os
+
+    def _load(name):
+        try:
+            with open(_os.path.join(BASE, name), encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return None
+
+    pages = []
+
+    # 早期机会（本轮新增页）
+    d = _load("true_opportunity_data.json")
+    if d:
+        eg = len(d.get("early_game") or [])
+        en = len(d.get("early_nongame") or [])
+        ds = ((d.get("meta") or {}).get("early") or {}).get("delay_stats") or {}
+        med = ds.get("median")
+        pages.append({
+            "href": "early_opportunity.html", "icon": "🌱", "name": "早期机会",
+            "game": eg, "nongame": en,
+            "extra": (f"中位延迟 {med} 天 · 3 天内发现 {ds.get('within3_pct')}%"
+                      if med is not None else "上架 ≤90 天硬门槛"),
+            "why": "上架 ≤90 天 + 披露发现延迟",
+        })
+    else:
+        pages.append({"href": "early_opportunity.html", "icon": "🌱", "name": "早期机会",
+                      "game": None, "nongame": None, "extra": "数据未生成", "why": "—"})
+
+    # 真机会（主池）
+    if d:
+        pages.append({
+            "href": "true_opportunity.html", "icon": "🎯", "name": "真机会",
+            "game": len(d.get("game") or []), "nongame": len(d.get("nongame") or []),
+            "extra": "全池（含老品）· 按机会分排序", "why": "哪些品被市场验证了",
+        })
+    else:
+        pages.append({"href": "true_opportunity.html", "icon": "🎯", "name": "真机会",
+                      "game": None, "nongame": None, "extra": "数据未生成", "why": "—"})
+
+    # 社媒爆发雷达
+    d2 = _load("social_breakout_data.json")
+    if d2:
+        pages.append({
+            "href": "social_breakout.html", "icon": "🚀", "name": "社媒爆发",
+            "game": len(d2.get("game") or []), "nongame": len(d2.get("nongame") or []),
+            "extra": "要社媒取证 · 非游戏天然少", "why": "哪个正在爆发且可复制",
+        })
+    else:
+        pages.append({"href": "social_breakout.html", "icon": "🚀", "name": "社媒爆发",
+                      "game": None, "nongame": None, "extra": "数据未生成", "why": "—"})
+
+    # 新涌现机会
+    # 🔴 数据源是 emergence_scored.json 的 rows（初版猜 emergence_data.json → 永远拿不到）。
+    #    行内用 isGame 判定游戏/非游戏（实测 17/11）。
+    d3 = _load("emergence_scored.json")
+    if d3 and isinstance(d3.get("rows"), list):
+        _rows = d3["rows"]
+        _g = sum(1 for r in _rows if r.get("isGame"))
+        pages.append({
+            "href": "emergence.html", "icon": "🆕", "name": "新涌现",
+            "game": _g, "nongame": len(_rows) - _g,
+            "extra": "10 天滚动窗 · 不依赖既有专题", "why": "最近新冒头还没被归纳的",
+        })
+    else:
+        pages.append({"href": "emergence.html", "icon": "🆕", "name": "新涌现",
+                      "game": None, "nongame": None, "extra": "数据未生成", "why": "—"})
+
+    # ── 🔴🔴 推荐：固定指向早期页，不按数量选 ──
+    #
+    # 🔴 为什么推翻「按非游戏数量最多推荐」（初版）：
+    #   初版推荐了「真机会」（27 个非游戏，最多）—— 但真机会是**含老品的已验证池**
+    #   （中位上架 131 天），恰好是全站**最不早期**的页面。
+    #   按数量推荐会把用户引向与「尽早发现机会」完全相反的地方。
+    #   **数量多 ≠ 更值得看；早期性才是目的。**
+    #
+    #   所以推荐只看一件事：哪页的**早期性最强**。当前唯一有硬门槛的是早期页
+    #   （上架 ≤90 天 + 披露发现延迟），因此固定推荐它；其余页各自回答不同问题，
+    #   卡片上写清「回答什么」，由读者按需取用。
+    rec = next((p for p in pages if p["href"] == "early_opportunity.html"), None)
+    # 早期页数据未生成时不推荐（不编建议）
+    if rec is not None and not isinstance(rec.get("nongame"), int):
+        rec = None
+
+    def _num(v):
+        return "—" if v is None else str(v)
+
+    rows = []
+    for p in pages:
+        is_rec = (rec is not None and p["href"] == rec["href"])
+        tot = (p["game"] or 0) + (p["nongame"] or 0) if p["game"] is not None else None
+        # 🔴 Python 3.11 f-string 内不能嵌同种引号（PEP 701 是 3.12+）→ 预先拼好片段
+        cls = "tnav rec" if is_rec else "tnav"
+        badge = '<span class="tn-badge">今天先看</span>' if is_rec else ""
+        rows.append(
+            f'<a class="{cls}" href="{p["href"]}" target="_blank">'
+            f'<div class="tn-top"><span class="tn-ic">{p["icon"]}</span>'
+            f'<span class="tn-nm">{p["name"]}</span>'
+            + badge +
+            f'</div>'
+            f'<div class="tn-nums"><span class="tn-ng">非游戏 <b>{_num(p["nongame"])}</b></span>'
+            f'<span class="tn-g">游戏 <b>{_num(p["game"])}</b></span>'
+            f'<span class="tn-tot">共 <b>{_num(tot)}</b></span></div>'
+            f'<div class="tn-extra">{p["extra"]}</div>'
+            f'<div class="tn-why">回答：{p["why"]}</div>'
+            f'</a>')
+
+    rec_txt = ""
+    if rec:
+        # 🔴 推荐理由必须讲「早期性」而不是「数量」—— 数量不是本页的目的。
+        rec_txt = (f'<p class="tn-rec">👉 <b>今天先看「{rec["icon"]} {rec["name"]}」</b>'
+                   f'—— 它是全站唯一按<b>上架 ≤90 天硬门槛</b>筛的页面，'
+                   f'并披露<b>我们发现得够早吗</b>（上架→首现延迟）。'
+                   f'本期 <b>{rec["nongame"]}</b> 个非游戏 / <b>{rec["game"]}</b> 个游戏。'
+                   f'<br>🔴 <b>为什么不按数量推荐</b>：「真机会」条数最多（非游戏 '
+                   f'{next((p["nongame"] for p in pages if p["href"] == "true_opportunity.html"), "—")} 个），'
+                   f'但它是<b>含老品的已验证池</b>（中位上架 131 天）—— '
+                   f'<b>数量多 ≠ 更早期</b>，它的用途是回答「哪些品被市场验证了」，不是「现在动手还来得及吗」。'
+                   f'<br>其余三页各答一个问题：'
+                   f'<a href="true_opportunity.html" target="_blank">真机会</a>=被验证了吗 · '
+                   f'<a href="social_breakout.html" target="_blank">社媒爆发</a>=正在爆发且可复制吗 · '
+                   f'<a href="emergence.html" target="_blank">新涌现</a>=最近新冒头还没被归纳的。</p>')
+    else:
+        rec_txt = ('<p class="tn-rec">⚠️ 早期机会数据本轮未生成，无法给出推荐 —— '
+                   '请直接看上方「报告地图」。</p>')
+
+    # 🔴 一律显式 + 连接：隐式相邻字符串拼接与 + 混用会让解析器括号不匹配。
+    html = (
+        '<div class="todaynav" id="today-nav">'
+        + '<div class="tn-head"><h3>🧭 今天先看哪页</h3>'
+        + '<span>各页今日标的数 · 数字从各页真实数据实算，非手写</span></div>'
+        + '<div class="tn-grid">' + "".join(rows) + '</div>'
+        + rec_txt
+        + '<p class="tn-note">🔴 <b>为什么固定推荐早期页</b>：本站的目的是<b>尽早发现机会</b>，'
+        + '而「早期性」只有早期页有硬门槛保证（上架 ≤90 天 + 发现延迟披露）。'
+        + '<b>条数多不代表更值得看</b>——「真机会」条数最多但含老品（中位上架 131 天）。'
+        + '「—」= 该页数据本轮未生成（不是「今天没机会」）。</p>'
+        + '</div>'
+    )
+    return html
+
+
 def build_report_map():
     """全站报告地图：按「每天看 / 查底层数据 / 看趋势 / 外部情报 / 专题」分组，
     给出每个页面的定位、更新节奏、统计窗口与一句话说明。
@@ -729,6 +1101,15 @@ def build_report_map():
 
     groups = [
         ("每天看", "⏱️", [
+            # 🔴🔴 12-04：早期机会独立页 —— 全站唯一按「上架 ≤90 天」硬门槛筛的入口。
+            #   审计结论：真正符合「尽早发现机会」目的的内容，此前被降级在首页中段、
+            #   无独立页、不在四层分工里。提为独立页并置于本组首位。
+            card("early_opportunity.html", "🌱 早期机会",
+                 "上架 ≤90 天的硬门槛池，按早期分排序；并披露「我们发现得够早吗」（上架→首现延迟）。",
+                 "主池 ≤90 天子集 + 早期分六维（早期 50/首现 10/广度 10/大市场 5/名次 10/持续 15）"
+                 " + 发现延迟分档 + 每卡「第一步该验证什么」", "daily",
+                 answer="现在动手还来得及吗、我们发现得够早吗",
+                 win="上架 <b>≤90 天</b>硬门槛 · 延迟 = 上架天数 − 首现距今 · 每日 09:22 重算"),
             card("analysis.html", "🔍 每日研判",
                  "今天谁在涨、哪些赛道是蓝海、该先验证什么。跨日对比得出，含行动建议。",
                  "今日 vs 昨日快照差分 + 分类起量率 + 赛道红黄绿分级", "daily",
@@ -845,7 +1226,8 @@ def build_report_map():
     out.append(
         '<p style="font-size:12px;color:#5b636e;margin:10px 0 0;line-height:1.7;">'
         '<b style="color:#364fbd">为什么这么多页？它们不重复：</b>'
-        '<b>日变</b>（今天发生什么）→ <b>周选</b>（这周值得看谁）→ '
+        '<b>日变</b>（今天发生什么）→ <b>早期</b>（现在动手还来得及吗）→ '
+        '<b>周选</b>（这周值得看谁）→ '
         '<b>快信号</b>（正在爆发且可复制）→ <b>底表</b>（全部原始记录，自己挖）→ '
         '<b>趋势</b>（结构在变好还是变坏）。'
         '每页顶部都写明了它<b>回答什么问题</b>与<b>数据口径</b>；'
@@ -1004,7 +1386,7 @@ today = datetime.date.today().strftime("%Y-%m-%d")
 
 today_analysis = analysis_reports.get(today) or (sorted(analysis_reports.values())[-1] if analysis_reports else "analysis.html")
 today_report = reports.get(today) or "report.html"
-today_label = ("📅 今日报告 · " + today) if today in analysis_reports else "📅 最新报告（非当日）"
+today_label = ("📅 今日报告 · " + today) if today in analysis_reports else ("📅 最新报告 · " + (sorted(analysis_reports)[-1] if analysis_reports else today))
 # 🔴 本地旧快照里 analyses 可能存 None；直接 .get() 会让首页生成器崩在 f-string。
 # 用 {} 兜底只影响 KPI 显示（显示 —），不改变线上有数据时的取值。
 head = (analyses.get(days[0]) if days else {}) or {}
@@ -1018,23 +1400,54 @@ h1 { font-size:22px; margin:0; }
 .sub { color:#8a8f99; font-size:12px; margin:4px 0 18px; }
 .hero { background:linear-gradient(135deg,#3b5bdb,#5c7cfa); color:#fff; border-radius:14px; padding:20px 22px; margin-bottom:6px; }
 .hero .tlabel { font-size:18px; font-weight:700; }
-.hero .tdesc { font-size:12px; opacity:.92; margin-top:4px; max-width:560px; }
+.hero .tdesc { font-size:12px; color:#fff; opacity:.95; margin-top:4px; max-width:560px; line-height:1.6; }
 .hero .btns { margin-top:16px; display:flex; gap:12px; flex-wrap:wrap; align-items:stretch; }
 /* 主按钮：研判（白底突出） */
+/* 🔴 12-04：b0 = 早期机会（第一入口）。用青绿实心 + 左侧粗边，视觉权重高于 b1。 */
+.hero a.b0 { background:#e3fafc; color:#0b7285; text-decoration:none; border-radius:11px; padding:12px 20px; display:inline-flex; flex-direction:column; gap:2px; min-width:190px; flex:1 1 220px; border-left:4px solid #0c8599; transition:background .15s; }
+.hero a.b0 .bi { font-size:15px; font-weight:700; }
+.hero a.b0 .bs { font-size:11px; color:#0c6b7d; font-weight:400; }
+.hero a.b0:hover { background:#c5f6fa; transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,0,0,.15); }
 .hero a.b1 { background:#fff; color:#3b5bdb; text-decoration:none; border-radius:11px; padding:12px 20px; display:inline-flex; flex-direction:column; gap:2px; min-width:170px; flex:1 1 200px; transition:background .15s; }
 .hero a.b1 .bi { font-size:15px; font-weight:700; }
-.hero a.b1 .bs { font-size:11px; opacity:.75; font-weight:400; }
+.hero a.b1 .bs { font-size:11px; color:#3654c8; font-weight:400; }
 .hero a.b1:hover { background:#eef2ff; transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,0,0,.15); }
 /* 次按钮：原始数据（半透明底 + 左色条） */
-.hero a.b2 { background:rgba(255,255,255,.13); color:#fff; text-decoration:none; border-radius:11px; padding:12px 18px; display:inline-flex; flex-direction:column; gap:2px; min-width:160px; flex:1 1 180px; border-left:3px solid rgba(255,255,255,.5); transition:background .15s; }
+.hero a.b2 { background:#eef2ff; color:#2b3f8f; text-decoration:none; border-radius:11px; padding:12px 18px; display:inline-flex; flex-direction:column; gap:2px; min-width:160px; flex:1 1 180px; border-left:3px solid #3b5bdb; transition:background .15s; }
 .hero a.b2 .bi { font-size:14px; font-weight:700; }
-.hero a.b2 .bs { font-size:11px; opacity:.7; font-weight:400; }
-.hero a.b2:hover { background:rgba(255,255,255,.24); transform:translateY(-1px); }
+.hero a.b2 .bs { font-size:11px; color:#3654c8; font-weight:400; }
+.hero a.b2:hover { background:#e3e9ff; transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,0,0,.15); }
 /* 三级按钮：结论日报（虚线框 + 右箭头） */
 .hero a.b3 { background:transparent; color:#fff; text-decoration:none; border-radius:11px; padding:12px 18px; display:inline-flex; flex-direction:column; gap:2px; min-width:160px; flex:1 1 180px; border:1px dashed rgba(255,255,255,.45); transition:all .15s; }
 .hero a.b3 .bi { font-size:14px; font-weight:700; }
-.hero a.b3 .bs { font-size:11px; opacity:.7; font-weight:400; }
+.hero a.b3 .bs { font-size:11px; color:#fff; font-weight:400; }
 .hero a.b3:hover { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.7); transform:translateY(-1px); }
+/* 🔴 12-04：今天先看哪页（各机会页标的数 + 自动推荐） */
+.todaynav { background:#fff; border:1px solid #e4e8f0; border-radius:14px; padding:16px 20px; margin:18px 0; }
+.todaynav .tn-head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:13px; }
+.todaynav .tn-head h3 { margin:0; font-size:16px; font-weight:650; }
+.todaynav .tn-head span { font-size:12px; color:#8a8f99; }
+.tn-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:11px; }
+.tnav { display:block; text-decoration:none; color:inherit; background:#fafbfc;
+  border:1px solid #e7e9ed; border-radius:11px; padding:12px 14px; transition:.15s; }
+.tnav:hover { border-color:#c7cdd6; transform:translateY(-1px); box-shadow:0 3px 10px rgba(20,25,35,.06); }
+.tnav.rec { border-color:#0c8599; background:#e3fafc; box-shadow:0 2px 10px rgba(12,133,153,.10); }
+.tnav .tn-top { display:flex; align-items:center; gap:7px; margin-bottom:8px; }
+.tnav .tn-ic { font-size:15px; }
+.tnav .tn-nm { font-size:14px; font-weight:650; }
+.tnav.rec .tn-nm { color:#0c8599; }
+.tnav .tn-badge { margin-left:auto; font-size:10px; font-weight:700; padding:2px 8px;
+  border-radius:20px; background:#0c8599; color:#fff; white-space:nowrap; }
+.tnav .tn-nums { display:flex; gap:10px; flex-wrap:wrap; font-size:11.5px; color:#5b636e; margin-bottom:7px; }
+.tnav .tn-nums b { font-size:15px; font-weight:700; color:#1c1f24; font-variant-numeric:tabular-nums; }
+.tnav .tn-ng b { color:#0c8599; }
+.tnav .tn-extra { font-size:11px; color:#7b828c; line-height:1.5; }
+.tnav .tn-why { font-size:11px; color:#8a8f99; margin-top:5px; padding-top:5px; border-top:1px dashed #e7e9ed; }
+.todaynav .tn-rec { margin:13px 0 0; font-size:13px; color:#155e63; line-height:1.75;
+  background:#f0fdfa; border-left:3px solid #0c8599; padding:10px 13px; border-radius:0 8px 8px 0; }
+.todaynav .tn-rec b { color:#0b7285; }
+.todaynav .tn-rec a { color:#0c8599; font-weight:600; }
+.todaynav .tn-note { margin:10px 0 0; font-size:11.5px; color:#8a8f99; line-height:1.7; }
 /* 报告地图：全站页面定位速查，避免访客在多个报告间迷路 */
 .map { background:#fff; border:1px solid #e4e8f0; border-radius:14px; padding:16px 18px; margin:14px 0; }
 /* 全站更新时刻表 */
@@ -1252,6 +1665,24 @@ date_picker = f"""<div class="datepick">
 
 # 报告地图：全站页面定位速查（消除多报告认知重叠）
 report_map = build_report_map()
+# 🔴🔴 12-05：行动台首屏（首页重构核心 —— 直接回答「今天该做什么」）
+try:
+    action_desk = build_action_desk()
+except Exception as e:
+    print(f"[warn] action desk failed: {e}")
+    action_desk = ''
+# 🔴 12-05：旧页按用途分组（替代 19 个链接平铺）
+try:
+    grouped_nav = build_grouped_nav()
+except Exception as e:
+    print(f"[warn] grouped nav failed: {e}")
+    grouped_nav = ''
+# 🔴 12-04：今天先看哪页（各机会页今日标的数 + 自动推荐）
+try:
+    today_nav = build_today_nav()
+except Exception as e:
+    print(f"[warn] today nav failed: {e}")
+    today_nav = ''
 # 全站调度时间轴：先把「更新节奏 vs 统计窗口」讲清楚，再列页面
 schedule_axis = build_schedule_axis()
 
@@ -1268,17 +1699,24 @@ except Exception as e:
                       '<div class="topic-note">机制数据暂不可用。</div></div>')
 
 html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>App Store 多市场榜单 · 每日结论入口</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>今天就能动手的机会 · App Store 多市场榜单</title>
 <style>{CSS}/*opening-a11y*/table{{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}}td,th{{padding:6px 8px;text-align:left;word-break:break-word;overflow-wrap:anywhere}}a:focus-visible,button:focus-visible,[tabindex]:focus-visible{{outline:2px solid #3b5bdb;outline-offset:2px;border-radius:6px}}@media (prefers-reduced-motion: reduce){{*,*::before,*::after{{animation-duration:.01ms!important;transition-duration:.01ms!important}}}}</style></head><body><div class="wrap">
-<h1>App Store 多市场榜单 · 每日结论入口</h1>
+<h1>今天就能动手的机会 · App Store 多市场榜单</h1>
 <div class="sub">数据每日由自动化更新 · 覆盖 {n_country} 国（按人口降序）× 免费榜/付费榜/畅销榜 · 按 appID 去重 · 报告默认显示免费榜 · 中英双语</div>
+
+{action_desk}
 
 <div class="hero">
   <div>
     <div class="tlabel">{today_label}</div>
-    <div class="tdesc">全站 {n_country} 国 × 免费榜/付费榜/畅销榜每日自动更新。下面先看「全站更新时刻表」（各报告多久发一次、覆盖多少天数据），再看「报告地图」（每个报告回答什么问题），按需取用。</div>
+    <div class="tdesc">🎯 <b>行动台只覆盖付费榜</b>：想自己动手筛、看免费榜与畅销榜、或按日期回看历史，用下面这些入口。全站 {n_country} 国 × 免费榜/付费榜/畅销榜每日自动更新，页面按用途分组收在「全站导航」里。</div>
   </div>
   <div class="btns">
+    <!-- 🔴 12-04：早期机会提为第一入口（全站唯一按上架 ≤90 天硬门槛筛的页面） -->
+    <a class="b0" href="early_opportunity.html" target="_blank">
+      <span class="bi">🌱 早期机会 · 刚冒头</span>
+      <span class="bs">上架 ≤90 天 · 按早期分排序 · 披露发现延迟</span>
+    </a>
     <a class="b1" href="analysis.html" target="_blank">
       <span class="bi">🔍 趋势研判 + 蓝海</span>
       <span class="bs">赛道分级 / 可进入机会 / 行动建议</span>
@@ -1294,11 +1732,15 @@ html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
   </div>
 </div>
 
+{grouped_nav}
+
 {schedule_axis}
 
 {report_map}
 
 {topic_pipeline}
+
+{today_nav}
 
 {date_picker}
 
@@ -1380,6 +1822,30 @@ html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 
 # 国家名表从 appstore_feed.COUNTRIES 动态注入（不硬编码，避免扩国家时漏更新）
 html = html.replace("__CC_JSON__", _cc_map_json())
+
+# 🔴🔴 12-05 写盘前自检：CSS 规则不得落在 </style> 之外。
+# 真踩过：行动台 + 分组导航约 60 行 CSS 写在 </style> 之后 → 变裸文本节点 →
+# 浏览器不解析 → 卡片全部裸奔（指标竖排/名次徽标掉行），**无任何报错**。
+# 判据：最后一个 </style> 之后不应出现以 "." 或 "#" 开头且含 "{" 的规则行。
+_last_style = html.rfind("</style>")
+_tail = html[_last_style + len("</style>"):] if _last_style >= 0 else html
+# 🔴 判据必须排除 JS：`.then(function(r){` 这类行也以 . 开头且含 {。
+_JS_MARK = ("function(", "=>", ".then(", ".catch(", "var ", "const ",
+            "let ", "return", "if(", "document.", "window.", "JSON.")
+_leaked = []
+for _ln in _tail.splitlines():
+    _st = _ln.lstrip()
+    if not _st.startswith((".", "#")) or "{" not in _ln:
+        continue
+    if any(_m in _ln for _m in _JS_MARK):
+        continue          # JS 代码，不是 CSS
+    _leaked.append(_ln)
+assert _last_style >= 0, "index.html 缺少 </style>"
+assert not _leaked, ("CSS 规则落在 </style> 之外（浏览器不会解析）：%r"
+                     % _leaked[:5])
+# 关键选择器必须在 style 块内（防「拼错了但恰好没泄漏到外面」）
+for _sel in (".acards", ".ametrics", ".arank", ".gnav", ".gitem"):
+    assert _sel in html[:_last_style], ("选择器 %s 不在 style 块内" % _sel)
 
 open(INDEX, "w", encoding="utf-8").write(html)
 print(f"index generated: {INDEX}  (days={len(days)}, headlines={head.get('date','—')})")

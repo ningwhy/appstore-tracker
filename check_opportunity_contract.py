@@ -34,6 +34,10 @@ ARTIFACTS = {
     "emergence_report.json": contract.assert_emergence_report,
     "true_opportunity_data.json": contract.assert_true_opportunity,
     "blueocean_band.json": blueocean_band.assert_band,
+    # 🔴🔴 12-05：「今天就能动手」池（首页行动台数据源）。
+    #    早期池口径曾静默漂移成「主池子集」，622 个早期 App 被卡成 6 条小国 App
+    #    且无任何断言报错 → 新池必须进审计，否则同样会漂。
+    "actionable_opportunity.json": contract.assert_actionable,
 }
 
 
@@ -152,12 +156,33 @@ def check_pipeline_freshness(directory):
             stale.append(f"{s.get('name')}: refreshed=false（产物是上一轮残留）")
         out = s.get("output")
         if out and os.path.exists(out) and started_dt:
+            # 🔴🔴 12-05 修误报：output 可能是**目录**（如 archive 写
+            #    data/blueocean_hist/）。目录的 mtime 只在增删条目时变，
+            #    **覆写已有文件不改目录 mtime** → 用 getmtime(目录) 判 freshness
+            #    会每轮都误报 stale，把真实问题淹掉。
+            #    实测：archive 明明写出了 watch_2026-12-04.json（22:36:51
+            #    > startedAt 22:35:23），审计却报「产物早于本轮」。
+            #    → 目录取其下**最新文件**的 mtime；空目录才算没刷新。
             try:
-                mtime = datetime.datetime.fromtimestamp(
-                    os.path.getmtime(out), datetime.timezone.utc)
+                if os.path.isdir(out):
+                    _mtimes = []
+                    for _root, _dirs, _files in os.walk(out):
+                        for _fn in _files:
+                            _fp = os.path.join(_root, _fn)
+                            try:
+                                _mtimes.append(os.path.getmtime(_fp))
+                            except OSError:
+                                pass
+                    _ts = max(_mtimes) if _mtimes else None
+                else:
+                    _ts = os.path.getmtime(out)
+                mtime = (datetime.datetime.fromtimestamp(_ts, datetime.timezone.utc)
+                         if _ts is not None else None)
             except Exception:
                 mtime = None
-            if mtime and mtime < started_dt:
+            if mtime is None:
+                stale.append(f"{s.get('name')}: 产物目录为空（本轮没写出任何文件）")
+            elif mtime < started_dt:
                 stale.append(f"{s.get('name')}: 产物早于本轮 startedAt（是上一轮残留）")
     if stale:
         raise contract.ContractViolation(

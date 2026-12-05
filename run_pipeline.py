@@ -69,6 +69,10 @@ STEPS = [
     #    topic_tracking.json 才能渲染「专题深读 · 更新机制」看板。
     ("topic_signals.py --daily",  "专题候选池扫描（每日榜单变化 → 专题候选）"),
     ("topic_tracker.py --check",  "专题断言复核（实测值 vs 阈值 → 四态裁决）"),
+    # 🔴🔴 12-05：「今天就能动手」池 —— 必须夹在 build_index 之前：
+    #    build_index 的首页行动台要读 actionable_opportunity.json。
+    #    放在 topic_tracker 之后、build_index 之前，与其他产物同锁同数据日。
+    ("generate_actionable.py",    "今天就能动手的机会（早期×付费榜×大市场）"),
     ("build_index.py",      "重建入口页 index.html"),
     # 🔴 #86：history 秒级索引的**每日增量**。放在主管线末尾而不是另起 cron：
     #    ① 与 collect 共用同一把 flock，天然串行，不与 10:15 涌现任务撞；

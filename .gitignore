@@ -96,6 +96,7 @@ analysis_summary_*.json
 report_fragments_*.json
 summary_*.json
 true_opportunity_data.json
+actionable_opportunity.json
 social_breakout_data.json
 backtest_opportunity.json
 entry_age_data.json
