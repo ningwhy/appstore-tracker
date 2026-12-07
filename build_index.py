@@ -188,6 +188,25 @@ _RISING_HIST_CSS = """<style>
 .dfoot a { color:#3b5bdb; text-decoration:none; }
 .dfoot a:hover { text-decoration:underline; }
 .desk-empty { padding:26px; text-align:center; color:#8a94a3; font-size:13px; }
+.ctabs { display:flex; gap:8px; margin-top:13px; flex-wrap:wrap; }
+.ctab { border:1px solid #dee2e6; background:#fff; color:#5a6472; border-radius:8px;
+  padding:7px 13px; font-size:12.5px; font-weight:700; cursor:pointer; transition:.15s; }
+.ctab:hover { border-color:#5c7cfa; color:#3b5bdb; }
+.ctab.active { background:#3b5bdb; color:#fff; border-color:#3b5bdb; }
+.ctn { display:inline-block; min-width:18px; padding:0 5px; margin-left:5px; border-radius:9px;
+  background:#eef2ff; color:#3b5bdb; font-size:11px; text-align:center; }
+.ctab.active .ctn { background:rgba(255,255,255,.22); color:#fff; }
+.ctabnote { margin:9px 0 2px; font-size:11.5px; color:#5a6472; line-height:1.6; }
+.cview[hidden] { display:none !important; }
+.cnoteinline { margin-top:10px; font-size:11px; color:#8a94a3; line-height:1.6; }
+.abarrier { display:inline-block; margin-bottom:7px; padding:3px 9px; border-radius:20px;
+  background:#fff4e6; color:#a15c00; font-size:11px; font-weight:700; }
+.ablock { font-size:12px; color:#5a3a12; background:#fff8ed;
+  border-left:3px solid #f08c00; padding:7px 9px; border-radius:0 7px 7px 0; line-height:1.55; }
+.ablock b { display:block; font-size:11px; color:#a15c00; margin-bottom:2px; }
+.anotable { display:block; margin-top:4px; font-size:10.5px; color:#a15c00; font-weight:700; }
+.cempty { grid-column:1/-1; padding:26px 14px; text-align:center; font-size:12.5px;
+  color:#7a8594; background:#fbfcfd; border:1px dashed #dee2e6; border-radius:9px; }
 /* ── 分组导航 ── */
 .gnav { background:#fff; border:1px solid #e3e8ef; border-radius:14px; padding:18px 20px; margin:0 0 18px; }
 .gnav h3 { margin:0 0 13px; font-size:15px; color:#1a202c; }
@@ -770,7 +789,11 @@ def _cc_zh(cc):
 
 
 def build_action_desk():
-    """首屏行动台：今天就能动手的机会（Top N 卡片）。"""
+    """首屏行动台：榜型切换（付费=可动手 / 免费 / 畅销=看壁垒）。
+
+    🔴 12-07：用户问「怎么全是付费产品」→ 加切换，但免费/畅销条目
+       必须显著标注壁垒，且不得渲染成「可动手标的」。
+    """
     d = _load_json("actionable_opportunity.json")
     if not d or not (d.get("rows") or []):
         return ('<section class="desk" id="desk"><div class="desk-empty">'
@@ -780,36 +803,63 @@ def build_action_desk():
     meta = d.get("meta") or {}
     gate = meta.get("gate") or {}
     big = gate.get("big_markets") or []
+    views = meta.get("chartViews") or {}
+    by_chart = d.get("rowsByChart") or {}
+    if not by_chart:
+        by_chart = {"paid": rows, "free": [], "grossing": []}
 
-    cards = []
-    for i, r in enumerate(rows, 1):
+    VIEW_LABEL = {"paid": "付费榜", "free": "免费榜", "grossing": "畅销榜"}
+    VIEW_NOTE = {
+        "paid": "付费榜 = 产品力。这里每条都能一个人动手做 —— 回测 D+14 存活 100%、扩散 32.4%。",
+        "free": "免费榜 = 规模壁垒。下面条目**做不了**，只标出壁垒来源供你判断赛道，不是可复制标的。",
+        "grossing": "畅销榜 = 资本 + 内容库 + 买量。下面条目不是单人切口。",
+    }
+
+    def _fresh(rd):
+        if rd is not None and rd <= 7:
+            return "刚上架 %d 天" % rd, "hot"
+        if rd is not None and rd <= 30:
+            return "上架 %d 天" % rd, "warm"
+        return "上架 %s 天" % rd, "cool"
+
+    def _cc_text(ccs):
+        t = " · ".join(_cc_zh(c) for c in ccs[:6])
+        if len(ccs) > 6:
+            t += " 等 %d 国" % len(ccs)
+        return t
+
+    def _price(price):
+        if price in (None, "", 0, "0", 0.0):
+            return "免费"
+        return "$%s" % price
+
+    def _card(r, i, typ):
         name = _esc(r.get("name") or "—")
         url = r.get("url") or ""
         dev = _esc((r.get("developer") or "—")[:34])
         genre = _esc(r.get("genre") or "—")
         rd = r.get("releaseDays")
-        pr = r.get("bigPaidRank")
+        pr = (r.get("bigPaidRank") if typ == "paid" else r.get("bigRank"))
         bn = r.get("bigNcc")
-        price = r.get("price")
         ccs = r.get("bigCcs") or []
-        step = _esc(r.get("firstStep") or "—")
         rc = r.get("ratingCount")
+        price_txt = _price(r.get("price"))
+        fresh, fcls = _fresh(rd)
 
-        cc_txt = " · ".join(_cc_zh(c) for c in ccs[:6])
-        if len(ccs) > 6:
-            cc_txt += " 等 %d 国" % len(ccs)
-        price_txt = ("$%s" % price) if price not in (None, "", 0, "0", 0.0) else "免费"
-
-        # 🔴 「新鲜度」徽标：上架天数直接告诉用户「还来不来得及」
-        if rd is not None and rd <= 7:
-            fresh, fcls = "刚上架 %d 天" % rd, "hot"
-        elif rd is not None and rd <= 30:
-            fresh, fcls = "上架 %d 天" % rd, "warm"
+        if typ == "paid":
+            step = _esc(r.get("firstStep") or "—")
+            foot = ('<div class="astep"><b>第一步验证</b>%s</div>' % step)
+            badge = ""
         else:
-            fresh, fcls = "上架 %s 天" % rd, "cool"
+            barrier = _esc(r.get("barrier") or "壁垒未标注")
+            note = _esc(r.get("barrierNote") or "")
+            badge = ('<span class="abarrier">壁垒 · %s</span>' % barrier)
+            foot = ('<div class="ablock"><b>为什么做不了</b>%s'
+                    '<span class="anotable">非可动手标的 · 仅供赛道参考</span></div>'
+                    % note)
 
-        cards.append(
-            '<article class="acard">'
+        return (
+            '<article class="acard" data-appid="%s" data-chart="%s">'
             '<div class="ahead">'
             '<span class="arank">%d</span>'
             '<div class="atitle">'
@@ -819,7 +869,7 @@ def build_action_desk():
             '<span class="afresh %s">%s</span>'
             '</div>'
             '<div class="ametrics">'
-            '<div class="am"><span class="amk">付费榜最佳</span>'
+            '<div class="am"><span class="amk">%s最佳</span>'
             '<span class="amv">第 %s 名</span></div>'
             '<div class="am"><span class="amk">大市场</span>'
             '<span class="amv">%s 国</span></div>'
@@ -829,30 +879,98 @@ def build_action_desk():
             '<span class="amv">%s</span></div>'
             '</div>'
             '<div class="accs">%s</div>'
-            '<div class="astep"><b>第一步验证</b>%s</div>'
+            '%s%s'
             '</article>'
-            % (i, _esc(url), name, dev, genre, price_txt, fcls, fresh,
-               pr, bn, price_txt,
+            % (_esc(str(r.get("id") or "")), typ,
+               i, _esc(url), name, dev, genre, price_txt, fcls, fresh,
+               VIEW_LABEL[typ], pr, bn, price_txt,
                ("{:,}".format(rc) if isinstance(rc, int) else "—"),
-               _esc(cc_txt), step))
+               _esc(_cc_text(ccs)), badge, foot))
 
-    n = len(rows)
-    total = meta.get("total_matched", n)
+    groups = []
+    for typ in ("paid", "free", "grossing"):
+        vr = by_chart.get(typ) or []
+        if vr:
+            cards = "".join(_card(r, k, typ) for k, r in enumerate(vr, 1))
+        else:
+            empty = {
+                "paid": "今日付费榜无符合门槛的新品。",
+                "free": "今日免费榜无符合门槛的新品。",
+                "grossing": ("今日畅销榜无符合门槛的新品 —— 畅销榜由资本、内容库与买量主导，"
+                             "新上架产品很难在 90 天内进大市场前 50。"),
+            }[typ]
+            cards = '<div class="cempty">%s</div>' % empty
+        groups.append(
+            '<div class="cview" data-cview="%s"%s>'
+            '<div class="acards">%s</div>'
+            '<div class="cnoteinline">%s</div>'
+            '</div>'
+            % (typ, "" if typ == "paid" else " hidden", cards,
+               _esc(VIEW_NOTE[typ]).replace("**", "")))
+
+    tabs = "".join(
+        '<button type="button" class="ctab%s" data-ct="%s" aria-pressed="%s">'
+        '%s <span class="ctn">%d</span></button>'
+        % (" active" if t == "paid" else "", t,
+           "true" if t == "paid" else "false",
+           VIEW_LABEL[t], views.get(t, len(by_chart.get(t) or [])))
+        for t in ("paid", "free", "grossing"))
+
+    js = """
+<script>
+(function(){
+  var desk=document.getElementById('desk');
+  if(!desk||desk.dataset.tabBound)return;
+  desk.dataset.tabBound='1';
+  desk.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-ct]'):null;
+    if(!b)return;
+    var t=b.getAttribute('data-ct');
+    var bs=desk.querySelectorAll('[data-ct]');
+    for(var i=0;i<bs.length;i++){
+      var on=bs[i].getAttribute('data-ct')===t;
+      bs[i].classList.toggle('active',on);
+      bs[i].setAttribute('aria-pressed',on?'true':'false');
+    }
+    var vs=desk.querySelectorAll('[data-cview]');
+    for(var j=0;j<vs.length;j++){
+      vs[j].hidden=vs[j].getAttribute('data-cview')!==t;
+    }
+    var note=desk.querySelector('[data-cnote]');
+    if(note){
+      var map={
+        paid:'付费榜 = 产品力。这里每条都能一个人动手做 —— 回测 D+14 存活 100%、扩散 32.4%。',
+        free:'免费榜 = 规模壁垒。下面条目做不了，只标出壁垒来源供你判断赛道，不是可复制标的。',
+        grossing:'畅销榜 = 资本 + 内容库 + 买量。下面条目不是单人切口。'
+      };
+      note.textContent=map[t]||'';
+    }
+  });
+})();
+</script>
+"""
+
     return (
         '<section class="desk" id="desk">'
         '<div class="dhead">'
         '<h2>🎯 今天就能动手的机会</h2>'
-        '<div class="dsub">上架 ≤%s 天 · 付费榜进大市场前 %s 名 · 至少覆盖 %s 个大市场'
-        ' · 共 %d 个（回测 D+14 存活 100%%、扩散 32.4%%）</div>'
+        '<div class="dsub">上架 ≤%s 天 · 大市场覆盖 ≥%s 个 · 三榜同门槛对照'
+        '（各自榜型名次 ≤%s）</div>'
         '</div>'
-        '<div class="acards">%s</div>'
+        '<div class="ctabs" role="tablist">%s</div>'
+        '<p class="ctabnote" data-cnote>付费榜 = 产品力。这里每条都能一个人动手做 —— '
+        '回测 D+14 存活 100%%、扩散 32.4%%。</p>'
+        '%s'
         '<div class="dfoot">口径：付费榜 = 产品力（一人可做切口）；免费榜 = 规模'
-        '（牌照/资质壁垒）→ 只选付费榜。大市场 = %s。'
+        '（牌照/资质/版权壁垒）；畅销榜 = 资本 + 内容库 + 买量。'
+        '大市场 = %s。'
         '<a href="early_opportunity.html">看全部早期信号（含小国）→</a></div>'
+        '%s'
         '</section>'
-        % (gate.get("max_age_days"), gate.get("max_paid_rank"),
-           gate.get("min_big_markets"), total, "".join(cards),
-           "、".join(_cc_zh(c) for c in big)))
+        % (gate.get("max_age_days"), gate.get("min_big_markets"),
+           (meta.get("chartGate") or {}).get("max_other_rank") or gate.get("max_paid_rank"),
+           tabs, "".join(groups),
+           "、".join(_cc_zh(c) for c in big), js))
 
 
 # ── 旧页按用途分组（用户选择：保留但按用途分组）──────────────────

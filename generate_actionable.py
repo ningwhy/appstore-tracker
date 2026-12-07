@@ -49,6 +49,8 @@ import market_tiers                     # noqa: E402
 # ── 硬门槛常量（回测定档，注释带实测数字，禁当魔数改）──────────────────
 MAX_AGE_DAYS = 90          # 上架 ≤90 天
 MAX_PAID_RANK = 50         # 付费榜大市场最佳名次 ≤50
+MAX_OTHER_RANK = 50        # 免费/畅销榜大市场最佳名次 ≤50（与付费同门槛，便于对照）
+CHART_TYPES = ("paid", "free", "grossing")
 MIN_BIG_MARKETS = 3        # 至少覆盖 3 个大市场
 HORIZON_NOTE = "D+14 存活 100% / 扩散 32.4%（45 天回测 n=68）"
 
@@ -58,25 +60,69 @@ T1 = set(_TIERS[1]["ccs"]) if len(_TIERS) > 1 else set()
 BIG = T0 | T1
 
 
-def _big_paid_rank(appear):
-    """大市场内付费榜最佳名次 + 命中的大市场集合。
+def _big_rank(appear, typ):
+    """大市场内**指定榜型**最佳名次 + 该榜型命中的大市场集合。
 
-    🔴 只看 paid：免费榜的早期 App 多是「有量但做不了」（牌照/资质壁垒）。
+    🔴 与 _big_paid_rank 的区别：这里按 typ 过滤，用于三榜对照视图。
+       原 _big_paid_rank 保持原样（付费池已回测定档，不能动）。
     """
     best = 9999
     big_ccs = set()
     for ap in appear or []:
         cc = ap.get("c")
-        typ = ap.get("t")
+        t = ap.get("t")
         rk = ap.get("rank")
-        if cc not in BIG:
+        if cc not in BIG or t != typ:
             continue
         if not isinstance(rk, int) or rk <= 0:
             continue
         big_ccs.add(cc)
-        if typ == "paid" and rk < best:
+        if rk < best:
             best = rk
     return best, big_ccs
+
+
+def _barrier(dev, genre):
+    """判定免费/畅销条目「为什么单人做不了」——壁垒类型 + 人话说明。
+
+    🔴 大厂名单复用 true_opportunity 的唯一出处，不另写一份（防漂移）。
+    """
+    import true_opportunity as topmod
+    d = (dev or "").strip().lower()
+    g = (genre or "").lower()
+    exact = {x.strip().lower() for x in topmod.EXACT_PUBLISHERS}
+    if d and d in exact:
+        return "大厂/平台", "开发者本身是平台级公司，产品依赖其生态与用户存量"
+    for k in topmod.BIG_PUBLISHERS:
+        kk = k.strip().lower()
+        if kk and kk in d:
+            return "大厂/平台", "开发者属于已知大厂，靠品牌与渠道起量，非产品力单点突破"
+    for k in topmod.INSTITUTION:
+        kk = k.strip().lower()
+        if kk and kk in d:
+            return "机构/牌照", "银行/政府/机构主体，需牌照与线下资质，单人不可复制"
+    for kw, label, note in (
+        ("finance", "金融牌照", "金融类需牌照与合规前置，免费榜名次不代表可复制"),
+        ("health", "医疗资质", "健康/医疗类需资质与合规审核"),
+        ("medical", "医疗资质", "健康/医疗类需资质与合规审核"),
+        ("education", "教育资质", "教育类需内容与资质积累"),
+        ("social", "用户密度", "社交类靠用户密度与网络效应，不是产品力单点突破"),
+        ("shopping", "供应链", "电商类靠供应链与商家资源"),
+        ("entertainment", "版权/内容库", "内容类靠版权与片库，单人难以对等供给"),
+        ("music", "版权/内容库", "内容类靠版权与曲库"),
+        ("video", "版权/内容库", "内容类靠版权与片库"),
+        ("news", "采编资质", "新闻类需采编资质与内容源"),
+    ):
+        if kw in g:
+            return label, note
+    return "规模/渠道", "免费榜靠规模与渠道分发，早期上量往往不是单人产品力所致"
+
+
+def _big_paid_rank(appear):
+    """付费池专用（已回测定档，口径不变）。"""
+    return _big_rank(appear, "paid")
+
+
 
 
 def _first_step(c):
@@ -181,7 +227,58 @@ def build(data_date=None, top=8):
     # 🔴 排序：付费榜名次优先（大市场内），再按大市场覆盖数降序。
     #    不用「早期分」—— 那个分数没优化「能动手」，会重新把池子带回小国。
     out.sort(key=lambda r: (r["bigPaidRank"], -r["bigNcc"]))
-    return out[:top], real_date, n_seg, len(out)
+    paid_rows = out[:top]
+
+    # ── 三榜视图（12-07 用户要求「加榜型切换」）──────────────────
+    # 🔴 与付费池用**同一套基础门槛**（≤90天 / 非游戏 / 大市场≥3），
+    #    只把「名次门槛」换成各自榜型 —— 保证三榜可比，不偷偷放宽。
+    views = {"paid": paid_rows, "free": [], "grossing": []}
+    for typ in ("free", "grossing"):
+        vrows = []
+        for a in apps:
+            rd = a.get("releaseDays")
+            if rd is None or rd < 0 or rd > MAX_AGE_DAYS:
+                continue
+            if a.get("isGame"):
+                continue
+            brank, bccs = _big_rank(a.get("appear"), typ)
+            if brank > MAX_OTHER_RANK or len(bccs) < MIN_BIG_MARKETS:
+                continue
+            lk = full_lk.get(str(a.get("id"))) or {}
+            rc = lk.get("userRatingCount")
+            if rc is None:
+                rc = a.get("ratingCount")
+            usd = _pick_usd_price(lk)
+            dev = (lk.get("sellerName") or lk.get("artistName")
+                   or a.get("developer") or "")
+            genre = (lk.get("primaryGenreName") or a.get("genre") or "")
+            bkind, bnote = _barrier(dev, genre)
+            vrows.append({
+                "id": str(a.get("id")),
+                "name": (lk.get("trackName") or a.get("name") or ""),
+                "developer": dev,
+                "genre": genre,
+                "url": a.get("url") or "",
+                "releaseDays": rd,
+                "bigRank": brank,
+                "bigNcc": len(bccs),
+                "bigCcs": sorted(bccs),
+                "ncc": len(a.get("countries") or []),
+                "price": usd if usd is not None else a.get("price"),
+                "ratingCount": rc,
+                "charts": a.get("charts") or [],
+                "chartType": typ,
+                # 🔴 免费/畅销条目不得给 firstStep —— 那会把它误标成「可动手」
+                "barrier": bkind,
+                "barrierNote": bnote,
+            })
+        vrows.sort(key=lambda r: (r["bigRank"], -r["bigNcc"]))
+        views[typ] = vrows[:top]
+
+    _by_chart = {"paid": views["paid"]}
+    for _t in ("free", "grossing"):
+        _by_chart[_t] = views[_t]
+    return paid_rows, real_date, n_seg, len(out), _by_chart
 
 
 def main():
@@ -191,7 +288,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(BASE, "actionable_opportunity.json"))
     args = ap.parse_args()
 
-    rows, real_date, n_seg, total = build(args.date, args.top)
+    rows, real_date, n_seg, total, by_chart = build(args.date, args.top)
     payload = {
         "meta": {
             "data_date": real_date,
@@ -207,12 +304,21 @@ def main():
                 "big_markets": sorted(BIG),
             },
             "backtest": HORIZON_NOTE,
+            "chartViews": {t: len(by_chart.get(t) or []) for t in CHART_TYPES},
+            "chartGate": {
+                "max_other_rank": MAX_OTHER_RANK,
+                "note": ("三榜同基础门槛（≤%d天/非游戏/大市场≥%d），"
+                         "只换各自榜型名次≤%d；免费/畅销条目带 barrier，"
+                         "不是可动手标的。" % (MAX_AGE_DAYS, MIN_BIG_MARKETS,
+                                              MAX_OTHER_RANK)),
+            },
             "note": ("「今天就能动手」= 上架 ≤%d 天 + 非游戏 + 付费榜大市场最佳名次 ≤%d "
                      "+ 覆盖 ≥%d 个大市场。%s。🔴 独立扫描全量在榜 App，"
                      "不复用真机会主池任何门槛（主池门槛会卡掉 99%% 早期信号）。"
                      % (MAX_AGE_DAYS, MAX_PAID_RANK, MIN_BIG_MARKETS, HORIZON_NOTE)),
         },
         "rows": rows,
+        "rowsByChart": by_chart,
     }
     io.open(args.out, "w", encoding="utf-8").write(
         json.dumps(payload, ensure_ascii=False, indent=1))

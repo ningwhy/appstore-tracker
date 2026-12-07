@@ -415,8 +415,7 @@ def assert_actionable(payload, where="actionable_opportunity.json"):
       ① 硬门槛逐条成立（上架≤90 / 付费榜大市场≤50 / 大市场≥3 国 / 非游戏）
       ② 门槛常量与 meta.gate 一致（改常量忘改 meta 会被抓）
       ③ 「大市场维度不得全 0」—— 旧池 6 条全 0 就是这么暴露的
-      ④ 每条必须有 firstStep（首屏要能直接回答「第一步做什么」）
-    """
+      ④ 每条付费条目必须有 firstStep（首屏要能直接回答「第一步做什么」）\n      ⑤ 三榜视图字段完整；免费/畅销条目必须带 barrier 且**不得带 firstStep**\n    """
     meta = payload.get("meta") or {}
     gate = meta.get("gate") or {}
     rows = payload.get("rows") or []
@@ -477,4 +476,46 @@ def assert_actionable(payload, where="actionable_opportunity.json"):
     # ④ meta.count 与实际条数一致
     _require(meta.get("count") == len(rows),
              f"{where} meta.count={meta.get('count')} != len(rows)={len(rows)}")
+
+    # ── ⑤ 三榜视图（12-07 用户要求加榜型切换）──────────────────
+    # 🔴 真实踩坑预期：免费/畅销条目一旦误带 firstStep，前端就会把它
+    #    渲染成「可动手」标的 —— 而它们其实是 Meta/银行/版权方，做不了。
+    by_chart = payload.get("rowsByChart")
+    _require(isinstance(by_chart, dict), f"{where} 缺 rowsByChart（榜型切换无数据）")
+    for t in GA.CHART_TYPES:
+        _require(t in by_chart, f"{where} rowsByChart 缺榜型 {t}")
+        _require(isinstance(by_chart[t], list), f"{where} rowsByChart.{t} 不是列表")
+
+    views = meta.get("chartViews") or {}
+    for t in GA.CHART_TYPES:
+        _require(views.get(t) == len(by_chart[t]),
+                 f"{where} meta.chartViews.{t}={views.get(t)} "
+                 f"!= len(rowsByChart.{t})={len(by_chart[t])}")
+
+    # paid 视图必须与 rows 完全同源（不能各算一套）
+    _require({r.get("id") for r in by_chart["paid"]} == {r.get("id") for r in rows},
+             f"{where} rowsByChart.paid 与 rows 不是同一批 App")
+
+    gate_other = meta.get("chartGate") or {}
+    _require(gate_other.get("max_other_rank") == GA.MAX_OTHER_RANK,
+             f"{where} meta.chartGate.max_other_rank={gate_other.get('max_other_rank')} "
+             f"!= 生成器 {GA.MAX_OTHER_RANK}")
+
+    for t in ("free", "grossing"):
+        for c in by_chart[t]:
+            cid = c.get("id")
+            _require(c.get("chartType") == t,
+                     f"{where} {t} 条目 {cid} chartType={c.get('chartType')} 不匹配")
+            br = c.get("bigRank")
+            _require(br is not None and 0 < br <= GA.MAX_OTHER_RANK,
+                     f"{where} {cid} bigRank={br} 超出 1..{GA.MAX_OTHER_RANK}")
+            bn = c.get("bigNcc")
+            _require(bn is not None and bn >= min_big,
+                     f"{where} {cid} bigNcc={bn} < {min_big}")
+            _require(bool((c.get("barrier") or "").strip()),
+                     f"{where} {cid} 免费/畅销条目缺 barrier（壁垒来源未标注）")
+            _require(bool((c.get("barrierNote") or "").strip()),
+                     f"{where} {cid} 免费/畅销条目缺 barrierNote")
+            _require(not (c.get("firstStep") or "").strip(),
+                     f"{where} {cid} 免费/畅销条目带 firstStep → 会被误当可动手标的")
     return True

@@ -201,11 +201,13 @@ v, err = ev(r"""
   return JSON.stringify({
     deskId: d ? d.id : null,
     cards: document.querySelectorAll('article.acard').length,
+    paidCards: document.querySelectorAll('article.acard[data-chart="paid"]').length,
+    freeCards: document.querySelectorAll('article.acard[data-chart="free"]').length,
     steps: document.querySelectorAll('div.astep').length,
     groups: document.querySelectorAll('div.ggroup').length,
     items: document.querySelectorAll('a.gitem').length,
-    firstName: (document.querySelector('.acard .aname')||{}).getAttribute
-               ? document.querySelector('.acard .aname').getAttribute('data-appname')
+    firstName: (document.querySelector('article.acard[data-chart="paid"] .aname')||{}).getAttribute
+               ? document.querySelector('article.acard[data-chart="paid"] .aname').getAttribute('data-appname')
                : null,
     firstRank: (document.querySelector('.acard .arank')||{}).textContent,
     title: document.title
@@ -220,11 +222,16 @@ else:
     print(json.dumps(d, ensure_ascii=False, indent=1))
     chk("行动台 id=desk", d.get("deskId") == "desk", "(实测 %s)" % d.get("deskId"))
     chk("卡片数 ≥3", d.get("cards", 0) >= 3, "(实测 %s)" % d.get("cards"))
-    chk("每卡有第一步验证", d.get("steps") == d.get("cards"),
-        "(steps=%s cards=%s)" % (d.get("steps"), d.get("cards")))
+    # 🔴 免费/畅销卡故意没有 firstStep（标的是壁垒）→ 只验付费卡
+    chk("每张付费卡有第一步验证", d.get("steps") == d.get("paidCards"),
+        "(steps=%s paidCards=%s)" % (d.get("steps"), d.get("paidCards")))
+    chk("免费卡独立计数", d.get("freeCards", 0) >= 1,
+        "(实测 %s)" % d.get("freeCards"))
     chk("分组 4 组", d.get("groups") == 4, "(实测 %s)" % d.get("groups"))
-    chk("首卡名称无重复前缀",
-        (d.get("firstName") or "").strip() == "Super C80: Epic Synth + MPE",
+    # 🔴 不能写死具体 App 名（数据日一变就假 FAIL）
+    chk("首卡名称非空且非占位",
+        bool((d.get("firstName") or "").strip())
+        and (d.get("firstName") or "").strip() != "—",
         "(实测 %r)" % d.get("firstName"))
 
 print("\n结果: PASS=%d FAIL=%d" % (PASS, FAIL))
