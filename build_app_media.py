@@ -74,6 +74,11 @@ import appstore_feed as feed
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
 OUT = os.path.join(BASE, "app_media.json")
+# 🔴 12-04：截图拆出独立文件（实测 s 字段占 app_media.json 60.7% = 8.00MB，
+#    而截图只在 hover 浮层用 → 首屏白白为它付 8MB 带宽）。
+#    app_media.json 保留 i/p/g/c/r/h/paid（首屏必需），s 移到 app_shots.json，
+#    hover 时由 app_hover.js 按需 fetch。
+SHOTS_OUT = os.path.join(BASE, "app_shots.json")
 # 🔴 11-22：轻量细分类映射（appid → 英文细分类），供全站二级分类筛选器加载
 GENRE_MAP_OUT = os.path.join(BASE, "genre_map.json")
 MAX_SHOTS = 3
@@ -444,15 +449,40 @@ def main(gap_limit=GAP_MAX_PER_RUN):
             "gap": {"needed": gap_stat["needed"], "hit": gap_stat["hit"],
                     "missing": gap_stat["missing"], "applied": gap_apply,
                     "cached_ok": len(ok_gap), "failed": len(fail_gap)},
-            "note": "i=图标 s=前3截图 p={货币:[数值价,商店原文]} g=二级分类 c=上榜国家码(全部历史) r={国家:{榜型:名次}}(最新榜位,非实时) h={国家:历史最好名次}(含已掉榜) paid=上过付费榜。图片直连苹果CDN,本站不存图。",
+            "note": "i=图标 p={货币:[数值价,商店原文]} g=二级分类 c=上榜国家码(全部历史) r={国家:{榜型:名次}}(最新榜位,非实时) h={国家:历史最好名次}(含已掉榜) paid=上过付费榜。图片直连苹果CDN,本站不存图。🔴 12-04：截图字段 s 已拆到 app_shots.json（hover 时按需加载）。",
         },
         "apps": media,
     }
+    # 🔴 12-04：先把截图从 media 里摘出来，再写主文件。
+    #    注意是「摘」不是「删」—— shots 单独成文件，两份都要落盘。
+    #    🔴 顺序铁律：必须先摘后写，否则主文件仍带 s（等于没拆）。
+    shots_map = {}
+    for _aid, _v in media.items():
+        _sh = _v.pop("s", None)
+        if _sh:
+            shots_map[_aid] = _sh
+
     with open(OUT, "w", encoding="utf-8") as fo:
         json.dump(payload, fo, ensure_ascii=False, separators=(",", ":"))
 
+    shots_payload = {
+        "_meta": {
+            "generated_at": payload["_meta"]["generated_at"],
+            "app_count": len(shots_map),
+            "note": ("appid → 前3张苹果官方截图 URL 数组。12-04 从 app_media.json 拆出："
+                     "截图占原文件 60.7%（8.00MB/13.93MB）且仅 hover 浮层使用，"
+                     "拆出后首屏只需加载 app_media.json（图标+徽章）。"
+                     "由 app_hover.js 在 hover 时按需 fetch。"),
+        },
+        "s": shots_map,
+    }
+    with open(SHOTS_OUT, "w", encoding="utf-8") as fo:
+        json.dump(shots_payload, fo, ensure_ascii=False, separators=(",", ":"))
+    print("→ %s (%d B, %d 个 App 有截图)" % (
+        SHOTS_OUT, os.path.getsize(SHOTS_OUT), len(shots_map)))
+
     with_icon = sum(1 for v in media.values() if v["i"])
-    with_shots = sum(1 for v in media.values() if v["s"])
+    with_shots = len(shots_map)   # 🔴 12-04：s 已摘到 shots_map，不能再读 media
     with_price = sum(1 for v in media.values() if any(
         isinstance(p, list) and p[0] and p[0] > 0 for p in v["p"].values()))
     with_genre = sum(1 for v in media.values() if v["g"])

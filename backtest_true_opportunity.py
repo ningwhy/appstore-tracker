@@ -175,6 +175,18 @@ def compute_first_seen_upto(by_day, cutoff):
                 r["days"] += 1
                 r["ccs"] |= day[aid]["ccs"]
                 r["types"] |= day[aid]["types"]
+                # 🔴🔴 12-04 修复：老 App 新进国家时必须补记 segFirst。
+                #   旧代码只在 `today - seen`（全新 App）时设 segFirst，
+                #   于是老 App 后进大市场的日期永远不记 → bigSegFirst 恒等于
+                #   first 的子集 → big_new 必然等于 is_global_new →
+                #   **回测里 100% 是「双命中」，「大市场突破」候选为 0**。
+                #   而线上 59.7% 的标的来自「大市场突破」→ 回测候选池与线上
+                #   结构性不一致，所有基于该池的调参结论都不可信。
+                #   对齐线上 compute_first_seen()：取最早，不覆盖。
+                for cc in day[aid]["ccs"]:
+                    cur = r["segFirst"].get(cc)
+                    if cur is None or d < cur:
+                        r["segFirst"][cc] = d
         seen |= today
 
     for aid, r in info.items():
