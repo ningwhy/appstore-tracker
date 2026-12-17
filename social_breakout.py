@@ -34,6 +34,7 @@ sys.path.insert(0, BASE)
 
 from entry_age_distribution import COUNTRIES, TYPES, load_series
 import api_server as srv
+import opportunity_contract as contract
 
 OUT = os.path.join(BASE, "social_breakout_data.json")
 EVIDENCE = os.path.join(BASE, "social_evidence.json")  # agent 写入，只读合并
@@ -136,13 +137,22 @@ def score(c):
     return p
 
 
+# 🔴 12-17：取证层陈旧护栏。
+#   线上实测：social_evidence.json 自 11-20 后未更新（27 天），4 条证据没有一个
+#   命中 12-17 的 29 个候选，而 meta 仍显示「社媒取证 4 条」、文案写「可能滞后 1 天」。
+#   这不是数据陈旧而是**口径造假**：必须把证据新鲜度与命中数显式下发并标注。
+MAX_EVIDENCE_AGE_DAYS = contract.SOCIAL_EVIDENCE_MAX_AGE_DAYS
+
+
 def load_evidence():
+    """返回 (apps, updated_at)。updated_at 缺失时视为极旧，绝不静默当新数据用。"""
     if not os.path.exists(EVIDENCE):
-        return {}
+        return {}, None
     try:
-        return json.load(open(EVIDENCE, encoding="utf-8")).get("apps", {})
+        obj = json.load(open(EVIDENCE, encoding="utf-8"))
+        return obj.get("apps", {}), (obj.get("_meta") or {}).get("updated_at")
     except Exception:
-        return {}
+        return {}, None
 
 
 def load_genre_map():
@@ -173,7 +183,13 @@ def main():
 
     first = compute_first_seen()
     ratings = load_rating_history(data_date)
-    evidence = load_evidence()
+    evidence, evidence_at = load_evidence()
+    try:
+        ev_date = datetime.date.fromisoformat(str(evidence_at)[:10])
+        evidence_age = max(0, (today - ev_date).days)
+    except Exception:
+        ev_date, evidence_age = None, 10 ** 6   # 无日期 = 视为极旧
+    evidence_stale = evidence_age > MAX_EVIDENCE_AGE_DAYS
     gmap = load_genre_map()
 
     stats = collections.Counter()
@@ -273,12 +289,19 @@ def main():
         }
         c["score"] = score(c)
         # 合并 agent 社媒取证
-        ev = evidence.get(aid, {})
+        ev = dict(evidence.get(aid, {}))
+        # 陈旧证据即使恰好 id 命中也不许当「已取证」用（防止旧证据冒充新证据）
+        if ev and evidence_stale:
+            ev["_stale"] = True
+            ev["verified"] = False
+            ev["staleDays"] = evidence_age
         c["social"] = ev
         cands.append(c)
 
     game = sorted([c for c in cands if c["isGame"]], key=lambda x: -x["score"]["total"])
     nongame = sorted([c for c in cands if not c["isGame"]], key=lambda x: -x["score"]["total"])
+    matched = sum(1 for c in cands if c["social"])
+    matched_fresh = sum(1 for c in cands if c["social"] and not c["social"].get("_stale"))
 
     payload = {
         "meta": {
@@ -289,8 +312,24 @@ def main():
                            "min_countries": MIN_COUNTRIES, "max_rank": MAX_RANK,
                            "window": WINDOW},
             "stats": dict(stats),
-            "evidence_count": len(evidence),
-            "note": "三条件:新品+多国占领+爆发加速(评论增速/榜位爬升/新品多国)。社媒取证由 agent 另写 social_evidence.json。",
+            # 🔴 12-17：evidence_count 语义从「文件里有多少条」改成
+            #    「本期候选实际命中且新鲜的有多少条」——旧口径会显示 4 条而实际 0 命中。
+            "evidence_count": matched_fresh,
+            "evidenceMeta": {
+                "updated_at": evidence_at,
+                "age_days": evidence_age,
+                "max_age_days": MAX_EVIDENCE_AGE_DAYS,
+                "stale": evidence_stale,
+                "file_count": len(evidence),
+                "matched": matched,
+                "matched_fresh": matched_fresh,
+                "note": ("取证文件最后更新 %s（%s 天前），阈值 %d 天。"
+                         "陈旧时即使 id 命中也不标已取证；本期候选中命中 %d 条、可用 %d 条。"
+                         % (str(evidence_at)[:10] if evidence_at else "无日期",
+                            evidence_age if evidence_age < 10 ** 6 else "未知",
+                            MAX_EVIDENCE_AGE_DAYS, matched, matched_fresh)),
+            },
+            "note": "三条件:新品+多国占领+爆发加速(评论增速/榜位爬升/新品多国)。社媒取证由 agent 另写 social_evidence.json；超过 %d 天未更新即标陈旧、不参与已取证判定。" % MAX_EVIDENCE_AGE_DAYS,
         },
         "game": game,
         "nongame": nongame,
@@ -299,7 +338,11 @@ def main():
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
     print("→ %s (%d B)" % (OUT, os.path.getsize(OUT)))
-    print("数据日 %s | 爆发回看 %d 天 | 社媒取证 %d 条" % (data_date, LOOKBACK, len(evidence)))
+    print("数据日 %s | 爆发回看 %d 天 | 取证文件 %d 条（%s 天前）| 本期命中 %d / 可用 %d" % (
+        data_date, LOOKBACK, len(evidence),
+        evidence_age if evidence_age < 10 ** 6 else "未知", matched, matched_fresh))
+    if evidence_stale:
+        print("  ⚠ 社媒取证层已陈旧（>%d 天），本期所有 social.verified 强制置 false" % MAX_EVIDENCE_AGE_DAYS)
     print("\n=== 过滤漏斗 ===")
     for k, v in stats.items():
         print("  %-20s %d" % (k, v))

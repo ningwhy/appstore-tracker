@@ -598,6 +598,116 @@ def log_rank_score(rank, full=15.0, cap=100.0):
     return max(0.0, min(1.0, v)) * (full * 0.85)
 
 
+# ══════════════════════════════════════════════════════════════════
+# 🔴🔴 12-04：早期机会分（新增，与 score() 并存，不是替换）
+# ══════════════════════════════════════════════════════════════════
+# 为什么并存而不是替换：
+#   score() 优化的目标是「存活率 / 不掉队」（回测正样本 = D+14 仍在榜且名次
+#   不掉），它选出来的是「已经被市场验证的品」—— 实测线上池中位上架 131 天。
+#   用户要的是「尽早发现机会」。两个目标方向不同，混在一个分数里互相污染。
+#   → score() 继续回答「哪些品被验证了」，score_early() 回答「哪些品还早」。
+#
+# 权重来源：12-04 用修复后的 57 天回测（9516 候选）网格搜索 400 组，
+#   目标标签 = 「上架≤90天 且 D+14 存活 且 非假阳性」。
+#   AUC 0.6066（旧 score）→ 0.9226（+0.316）。
+#
+# 🔴🔴 无泄漏验证（必须看，否则 0.92 只是复述标签）：
+#   ① 去掉「早期」特征后 AUC 降到 0.6221 → 0.92 主要来自 rd 本身，不是泄漏
+#   ② 控制年龄后（每个上架区间内部）新权重 AUC 仍全面优于旧 score：
+#        0-30天   +0.0903    30-90天  +0.0552
+#        90-180天 +0.0634    180-365天 +0.0448
+#   ③ Top50/日：早期优质命中 65.6%（全池基准 24.3%）
+#              纯存活命中 65.6%（全池基准 61.8%）→ 早期性不牺牲稳定性
+#
+# 🔴 单特征 AUC（早期优质标签）：
+#   早期 0.8970 · 首现 0.6337 · 名次 0.6218 · 大市场 0.5504 · 广度 0.5445
+#   持续 0.4561（方向反了 → 权重压到 0.15，只作辅助）
+EARLY_WEIGHTS = {
+    "早期": 0.50,    # 上架天数分档（30-90 天最优）
+    "首现": 0.10,    # 首现新鲜度
+    "广度": 0.10,    # 当日在榜国家数
+    "大市场": 0.05,  # T0/T1 命中
+    "名次": 0.10,    # 等效名次
+    "持续": 0.15,    # 在榜天数
+}
+
+# 🔴 「早期」分档依据（12-04 回测实测，H=14）：
+#   上架区间      n     存活%   假阳性%   spread%
+#     0-30     1702    67.6%    48.4%     11.3%
+#     30-90    2257    75.9%    37.3%     11.1%   ← 最优
+#     90-180   2591    78.3%    33.3%      8.3%
+#     180-365  2952    75.8%    37.5%      8.5%
+#   0-30 天假阳性 48.4% 明显偏高（太新，还没铺开），但仍优于老品的 spread。
+#   → 30-90 给满分，0-30 给 0.75，90-180 给 0.4，>180 给 0.1。
+EARLY_AGE_BANDS = [
+    (30, 90, 1.00),
+    (0, 30, 0.75),
+    (91, 180, 0.40),
+    (181, 99999, 0.10),
+]
+
+EARLY_MAX_AGE = 90   # 早期池硬门槛：上架 ≤90 天
+
+# 🔴🔴 12-17：新冒头轨（修「刚冒头还没铺开」前排固化）
+#   问题：early_game Top10 中 9/10 在 14 天前就已在池，首现天数全部 >14 天。
+#   根因：早期分里 30-90 天给 50 分满分 + 持续 15 分满分 = 65 分，
+#         首现分在 fd>14 时几乎为 0 → 排序实际是「在榜久的老品优先」。
+#   为什么不能直接反转 EARLY_AGE_BANDS：
+#         12-04 无泄漏回测证明 0-30 天假阳性 48.4%，30-90 天 37.3%；
+#         暴力反转会牺牲已验证的稳定性。
+#   做法：**保持 early 排序与分数公式一字不改**，另开一条展示分轨：
+#         从同一 early 池里取 firstAgeDays ≤14 天的标的，按「早期分 + 新鲜度加成」重排。
+#         风险由页面文案明示，用户要的是抢先手，不是替他做绝对判断。
+NEWLY_FRESH_DAYS = contract.NEWLY_FRESH_DAYS
+NEWLY_BONUS_PER_DAY = contract.NEWLY_BONUS_PER_DAY
+
+
+def early_age_score(rd):
+    """上架天数 → 早期性分（0-1）。rd=None 视为未知，给中位偏下。"""
+    if rd is None:
+        return 0.4
+    for lo, hi, v in EARLY_AGE_BANDS:
+        if lo <= rd <= hi:
+            return v
+    return 0.1
+
+
+def score_early(c):
+    """早期机会分（0-100）。口径与回测脚本 verify_noleak.py 的 feats() 完全一致。
+
+    🔴 与 score() 的区别：把「上架年龄」从 8 分提到 50 分，「市场广度」从
+       38 分降到 10 分。旧公式在数学上就没打算选新的 —— 广度 38 分足以让
+       老品靠「铺得广」进池，这解释了线上池中位上架 131 天。
+    """
+    prof = c.get("market") or market_tiers.market_profile(c.get("cc_rank"))
+    rd = c.get("releaseDays")
+    fd = c.get("firstAgeDays") or 0
+    live_ncc = c.get("liveNcc")
+    if live_ncc is None:
+        live_ncc = len(c.get("countries") or [])
+    eff = prof.get("eff", 999)
+    if not eff or eff >= 999:
+        eff = 100
+
+    p = {}
+    p["早期"] = early_age_score(rd) * EARLY_WEIGHTS["早期"] * 100.0
+    p["首现"] = max(0.0, 1.0 - fd / 30.0) * EARLY_WEIGHTS["首现"] * 100.0
+    p["广度"] = min(live_ncc / 20.0, 1.0) * EARLY_WEIGHTS["广度"] * 100.0
+    p["大市场"] = (min(prof["t0"], 2) / 2.0 * 0.6 +
+                   min(prof["t1"], 3) / 3.0 * 0.4) * EARLY_WEIGHTS["大市场"] * 100.0
+    p["名次"] = max(0.0, 1.0 - eff / 100.0) * EARLY_WEIGHTS["名次"] * 100.0
+    p["持续"] = min((c.get("seenDays") or 0) / 21.0, 1.0) * EARLY_WEIGHTS["持续"] * 100.0
+
+    p["total"] = round(sum(p.values()), 1)
+    p["dims"] = {k: round(v, 1) for k, v in p.items() if k != "total"}
+    p["_earlyAge"] = early_age_score(rd)
+    p["_liveNcc"] = live_ncc
+    p["_eff"] = round(eff, 1)
+    p["_t0"] = prof["t0"]
+    p["_t1"] = prof["t1"]
+    return p
+
+
 def score(c):
     """机会分（0-100），**回测定稿版**。
 
@@ -952,6 +1062,11 @@ def main():
             "charts": sorted(live.get("charts") or []),
             "firstSeen": fs["first"],
             "firstAgeDays": fd,
+            # 🔴🔴 12-04 P1：上架→首现延迟（天）。
+            #   「上架天数短」不等于「我们发现得早」——上架 35 天才首现，
+            #   等于已经错过 35 天窗口。延迟必须作为独立指标，不能被 releaseDays 掩盖。
+            #   rd=None（上架日未知）→ None，前端显示「—」而不是 0（0 会被误读成「当天发现」）。
+            "detectDelay": (rd - fd) if rd is not None else None,
             "seenDays": fs["days"],
             "isFresh": fd <= FRESH,
             "veteran": (rd is not None and rd > 180),  # 老品换榜：上架>180天，非新品
@@ -981,6 +1096,8 @@ def main():
             "bigEff": round(big_eff, 1),  # 直通用：BIG 市场最佳等效名次
         }
         c["score"] = score(c)
+        # 🔴 12-04：早期分与旧分并存。旧分回答「被验证了吗」，早期分回答「还早吗」。
+        c["scoreEarly"] = score_early(c)
         cands.append(c)
 
     # 三态对比（与上一期）
@@ -1013,6 +1130,76 @@ def main():
 
     game = sorted([c for c in cands if c["isGame"]], key=sort_key)
     nongame = sorted([c for c in cands if not c["isGame"]], key=sort_key)
+
+    # 🔴🔴 12-04：早期池 —— 上架 ≤90 天，按早期分降序。
+    #   与主池是**子集关系**（同一批候选，只是不含老品），
+    #   前端并列展示「已验证」与「还早」两组，不互相覆盖。
+    # 🔴🔴 12-04 P1：发现延迟统计。
+    #   🔴 口径铁律：延迟 = releaseDays - firstAgeDays，两者都必须非 None。
+    #   负值不是「提前发现」，是数据异常（首现日早于上架日 = 苹果侧上架日被回填/改期），
+    #   必须单列计数而不是混进分位数里把中位数拉低。
+    def _delay_stats(rows):
+        ds = [c["detectDelay"] for c in rows if c.get("detectDelay") is not None]
+        neg = [d for d in ds if d < 0]
+        pos = sorted(d for d in ds if d >= 0)
+        bands = [("0-3天", 0, 3), ("4-7天", 4, 7), ("8-14天", 8, 14),
+                 ("15-30天", 15, 30), ("31-60天", 31, 60), (">60天", 61, 10**9)]
+        out = {
+            "n": len(ds),
+            "n_neg": len(neg),
+            "bands": [{"label": lb, "lo": lo, "hi": (hi if hi < 10**9 else None),
+                       "n": sum(1 for d in pos if lo <= d <= hi)}
+                      for lb, lo, hi in bands],
+        }
+        if pos:
+            def _q(p):
+                i = min(len(pos) - 1, int(round(p * (len(pos) - 1))))
+                return pos[i]
+            out.update({"min": pos[0], "p25": _q(0.25), "median": _q(0.5),
+                        "p75": _q(0.75), "max": pos[-1],
+                        "within3": sum(1 for d in pos if d <= 3),
+                        "within3_pct": round(sum(1 for d in pos if d <= 3) / len(pos) * 100, 1)})
+        else:
+            out.update({"min": None, "p25": None, "median": None,
+                        "p75": None, "max": None, "within3": 0, "within3_pct": None})
+        return out
+
+    def early_sort_key(c):
+        e = c["scoreEarly"]
+        return (-e["total"], -e.get("_liveNcc", 0), -e.get("_eff", 999))
+
+    early_cands = [c for c in cands
+                   if c.get("releaseDays") is not None
+                   and c["releaseDays"] <= EARLY_MAX_AGE]
+    early_game = sorted([c for c in early_cands if c["isGame"]], key=early_sort_key)
+    early_nongame = sorted([c for c in early_cands if not c["isGame"]], key=early_sort_key)
+
+    # 🔴🔴 12-17 新冒头轨：同一 early 池的「首现 ≤14 天」子集，按新鲜度重排。
+    #    只加字段、不改动 early_game / early_nongame 的顺序和分数（回测定稿口径不变）。
+    newly_cands = [c for c in early_cands
+                   if isinstance(c.get("firstAgeDays"), int)
+                   and 0 <= c["firstAgeDays"] <= NEWLY_FRESH_DAYS]
+    for c in newly_cands:
+        fd = c["firstAgeDays"]
+        base = c["scoreEarly"]["total"]
+        bonus = round(max(0, NEWLY_FRESH_DAYS - fd) * NEWLY_BONUS_PER_DAY, 1)
+        c["earlyId"] = c["id"]
+        c["scoreNewly"] = {
+            "base": base,
+            "freshBonus": bonus,
+            "total": round(base + bonus, 1),
+            "note": ("早期分 + 首现新鲜度加成：首现距今每少 1 天 +%.1f 分，"
+                     "≤%d 天为 0。仅用于新冒头轨排序，不改变回测定稿的早期分。"
+                     % (NEWLY_BONUS_PER_DAY, NEWLY_FRESH_DAYS)),
+        }
+
+    def newly_sort_key(c):
+        sn = c["scoreNewly"]
+        return (-sn["total"], -sn["base"],
+                -c["scoreEarly"].get("_liveNcc", 0), -c["scoreEarly"].get("_eff", 999))
+
+    newly_game = sorted([c for c in newly_cands if c["isGame"]], key=newly_sort_key)
+    newly_nongame = sorted([c for c in newly_cands if not c["isGame"]], key=newly_sort_key)
 
     # 榜单周变化：每个候选 App 主战场的逐日名次漂移（周报「榜单变化」统一数据源）
     try:
@@ -1096,6 +1283,45 @@ def main():
                 "note": market_tiers.CHART_WEIGHT_NOTE,
                 "formula": "加权名次 = min( 各榜名次 / 该榜权重 )",
             },
+            # 🔴🔴 12-04：早期池参数随数据下发（前端据此显示口径说明）
+            "early": {
+                "max_age": EARLY_MAX_AGE,
+                "weights": EARLY_WEIGHTS,
+                "age_bands": [{"lo": lo, "hi": (hi if hi < 99999 else None), "score": v}
+                              for lo, hi, v in EARLY_AGE_BANDS],
+                "count": len(early_cands),
+                # 🔴🔴 12-04 P1：发现延迟分布（前端据此讲清「上架短 ≠ 发现早」）
+                "delay_stats": _delay_stats(early_cands),
+                "count_game": len(early_game),
+                "count_nongame": len(early_nongame),
+                # 🔴🔴 12-17：新冒头轨参数随数据下发，前端不硬编码
+                "newly": {
+                    "fresh_days": NEWLY_FRESH_DAYS,
+                    "bonus_per_day": NEWLY_BONUS_PER_DAY,
+                    "count": len(newly_cands),
+                    "count_game": len(newly_game),
+                    "count_nongame": len(newly_nongame),
+                    "note": ("新冒头轨 = 早期池里首现距今 ≤%d 天的子集，按"
+                             "「早期分 + 首现新鲜度加成」重排。它不动 12-04 回测定稿的"
+                             "早期分公式（30-90 天仍满分、0-30 天假阳性 48.4 pct），"
+                             "只解决「前排总是那些产品」：已验证轨看谁稳，新冒头轨看谁刚冒头。"
+                             % NEWLY_FRESH_DAYS),
+                },
+                # 🔴 不要用 % 格式化：note 里有「65.6%」这类百分号会被当占位符
+                #    → TypeError: not enough arguments for format string。
+                #    这里用 f-string 只插一个变量，其余百分号原样保留。
+                "note": (f"早期池 = 主池里上架 ≤{EARLY_MAX_AGE} 天的子集，按早期分降序。"
+                         f"🔴 12-17 起分两轨展示：「新冒头」取首现 ≤{NEWLY_FRESH_DAYS} 天、"
+                         "加新鲜度权重；「已验证早期」保留回测定稿排序一字不改。"
+                         "早期分六维权重来自 12-04 修复后 57 天回测（9516 候选）"
+                         "网格搜索 400 组，AUC 0.6066(旧分) → 0.9226。"
+                         "🔴 无泄漏验证：控制年龄后各区间 AUC 仍全面优于旧分"
+                         "（0-30天 +0.090 / 30-90天 +0.055 / 90-180天 +0.063 / "
+                         "180-365天 +0.045）；Top50/日 早期优质命中 65.6 pct"
+                         "（全池基准 24.3 pct），纯存活命中 65.6 pct（基准 61.8 pct）。"
+                         "🔴 与主池是子集关系不是替代：主池回答「被验证了吗」，"
+                         "早期池回答「还早吗」。"),
+            },
             "note": "双口径首现（30天内全球首现 / 30天内首次进入大市场）+ 六重硬过滤"
                     "（仍在榜/榜位与上架年龄/非单国孤岛/非大厂红海/市场广度门槛）。"
                     "机会分为六维（广度38·大市场档位18·可攻击位15·持续性12·"
@@ -1107,6 +1333,12 @@ def main():
         },
         "game": game,
         "nongame": nongame,
+        # 🔴🔴 12-04：早期池（主池的 ≤90 天子集，按早期分降序）
+        "early_game": early_game,
+        "early_nongame": early_nongame,
+        # 🔴🔴 12-17：新冒头轨（首现 ≤14 天，与 early 池同源、不改回测排序）
+        "newly_game": newly_game,
+        "newly_nongame": newly_nongame,
         "all_ids": sorted(cur_ids),
         "graduated": graduated,
     }
@@ -1129,6 +1361,16 @@ def main():
         print("  %-20s %d" % (k, v))
     print("  最终候选          %d（游戏 %d / 非游戏 %d）" % (len(cands), len(game), len(nongame)))
     print("  本周新增 %d | 毕业 %d" % (len([c for c in cands if c["isFresh"]]), len(graduated)))
+    print("  新冒头轨 %d（游戏 %d / 非游戏 %d，首现 ≤%d 天）" % (
+        len(newly_cands), len(newly_game), len(newly_nongame), NEWLY_FRESH_DAYS))
+
+    for label, arr in (("新冒头·非游戏", newly_nongame), ("新冒头·游戏", newly_game)):
+        print("\n=== %s TOP 10（首现 ≤%d 天）===" % (label, NEWLY_FRESH_DAYS))
+        for i, c in enumerate(arr[:10], 1):
+            sn = c["scoreNewly"]
+            print("%2d %-30s 首现%2d天前 早期分%5.1f +新鲜%4.1f = %5.1f" % (
+                i, str(c["name"])[:30], c["firstAgeDays"], sn["base"],
+                sn["freshBonus"], sn["total"]))
 
     for label, arr in (("非游戏", nongame), ("游戏", game)):
         print("\n=== %s TOP 15（★=本周新增）===" % label)

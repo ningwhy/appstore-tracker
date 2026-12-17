@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+<title>社媒爆发雷达 · 尽早发现新标的</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1c1f24;--mut:#7b828c;--bd:#e7e9ed;
+  --hot:#e0483c;--blue:#2f7ad1;--green:#12996b;--amber:#d98819;--purple:#7048e8}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:var(--bg);color:var(--tx);line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 70px}
+a{color:inherit}
+h1{font-size:25px;margin:0 0 4px;font-weight:650;letter-spacing:-.3px}
+.sub{font-size:13px;color:var(--mut);margin:0 0 20px}
+.badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;background:#eef4ff;color:var(--blue);font-weight:600;margin-left:8px;vertical-align:3px}
+/* 🔴 12-17：取证层新鲜度告警（浅实底 + 深字，保证对比度） */
+.evwarn{background:#fff3f0;border:1px solid #f3b8ad;border-left:4px solid #c0392b;
+  border-radius:10px;padding:12px 16px;margin:0 0 18px;font-size:13px;color:#8c2f24;line-height:1.7}
+.evwarn b{color:#7a2319}
+.evwarn.ok{background:#eef9f4;border-color:#b7e4cf;border-left-color:#12996b;color:#0c6b49}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px 24px;margin-bottom:18px;box-shadow:0 1px 2px rgba(20,25,35,.02)}
+.card h2{font-size:16px;margin:0 0 4px;font-weight:650}
+.card .hint{font-size:12px;color:var(--mut);margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:15px 17px}
+.kpi .l{font-size:12px;color:var(--mut)}
+.kpi .v{font-size:25px;font-weight:680;margin-top:3px;letter-spacing:-.5px}
+.kpi .d{font-size:11px;color:var(--mut);margin-top:2px}
+.howto{background:linear-gradient(135deg,#f0f7ff,#eefaf6);border:1px solid #d6e8f5}
+.howto .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.howto .step{flex:1;min-width:180px;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+.howto .step .n{font-size:11px;color:var(--blue);font-weight:700}
+.howto .step .t{font-size:13px;font-weight:600;margin:3px 0}
+.howto .step .d{font-size:11.5px;color:var(--mut);line-height:1.6}
+.howto .arw{font-size:20px;color:var(--blue)}
+/* 🔴 12-04：结构性偏差提示条（非游戏占比过低时显示） */
+.biasnote{display:none;margin:0 0 14px;padding:11px 15px;border-radius:10px;
+  background:#fffaf3;border:1px solid #f0dfc4;border-left:3px solid var(--amber, #d98819);
+  font-size:12.5px;color:#7a5a2e;line-height:1.75}
+.biasnote.on{display:block}
+.biasnote b{color:#8a4b13}
+.biasnote a{color:#0c8599;font-weight:600;text-decoration:none}
+.biasnote a:hover{text-decoration:underline}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tab{flex:1;padding:13px 16px;border:1px solid var(--bd);border-radius:11px;background:#fff;cursor:pointer;transition:.15s}
+.tab.on{box-shadow:0 2px 10px rgba(30,40,60,.08)}
+.tab.g.on{border-color:var(--purple);background:#f3efff}
+.tab.n.on{border-color:var(--green);background:#eaf8f2}
+.tab .tt{font-size:15px;font-weight:650}
+.tab .tc{font-size:12px;color:var(--mut);margin-top:2px}
+.tab.g.on .tt{color:var(--purple)} .tab.n.on .tt{color:var(--green)}
+.app{border:1px solid var(--bd);border-left:4px solid var(--blue);border-radius:12px;padding:16px 18px;margin-bottom:13px;background:#fff}
+.app.g{border-left-color:var(--purple)} .app.n{border-left-color:var(--green)}
+.app .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.app .nm{font-size:16px;font-weight:650}
+.app .nm a{text-decoration:none}
+.app .nm a:hover{color:var(--blue);text-decoration:underline}
+.app .dev{font-size:11.5px;color:var(--mut);margin-top:2px}
+.app .sc{font-size:22px;font-weight:700;color:var(--blue);white-space:nowrap}
+.app.g .sc{color:var(--purple)} .app.n .sc{color:var(--green)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:20px;background:#f0f2f5;color:#606873}
+.tag.sig{background:#fff0ed;color:var(--hot)}
+.tag.ver{background:#eaf8f2;color:var(--green)}
+.tag.big{background:#fbf0ff;color:var(--purple)}
+.tag.mech{background:#eef4ff;color:var(--blue)}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:#5b636e;margin:10px 0;padding:9px 0;border-top:1px dashed var(--bd);border-bottom:1px dashed var(--bd)}
+.stats b{color:var(--tx)}
+.vel-pos{color:var(--hot);font-weight:600}
+.ev{background:#fafbfc;border-radius:9px;padding:11px 13px;margin-top:10px}
+.ev .lbl{font-size:11px;font-weight:700;color:var(--blue);margin-bottom:5px}
+.ev ul{margin:0;padding-left:17px;font-size:12px;color:#414a55;line-height:1.8}
+.copy{margin-top:9px;font-size:12px;line-height:1.7;padding:9px 12px;border-radius:8px}
+.copy.ok{background:#eaf8f2;color:#0d6e4e}
+.copy.mid{background:#fff7e6;color:#8a5a00}
+.copy.no{background:#fdeeee;color:#a5342b}
+.copy b{font-weight:700}
+.srcs{margin-top:8px;font-size:11px}
+.srcs a{color:var(--blue);text-decoration:none;margin-right:12px}
+.srcs a:hover{text-decoration:underline}
+.empty{padding:30px;text-align:center;color:var(--mut);font-size:13px}
+.note{font-size:12px;color:var(--mut);line-height:1.85}
+.note.warn{background:#fff9ea;border-left:3px solid var(--amber);padding:11px 14px;border-radius:0 8px 8px 0}
+.timeaxis{border-left:4px solid var(--blue);background:#fbfcfe}
+.timeaxis .tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.timeaxis .tl > div{background:#fff;border:1px solid #e6eaf0;border-radius:9px;padding:10px 12px}
+.timeaxis .tl .k{font-size:10.5px;font-weight:700;color:var(--blue);letter-spacing:.3px;margin-bottom:3px}
+.timeaxis .tl .v{font-size:13px;font-weight:650;color:#1f2329;line-height:1.45}
+.timeaxis .tl .d{font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.55}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:12px;color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🚀 社媒爆发雷达 <span class="badge">尽早发现</span></h1>
+  <p class="sub" id="subtitle">加载中…</p>
+  <div class="evwarn" id="evwarn"></div>
+
+  <div class="card howto">
+    <h2>这个 agent 在做什么</h2>
+    <p class="hint">交叉两层信号，尽早锁定「新品 + 迅速占领多国 + 社媒传播」的标的——榜单层机器每天自动算，社媒层由 AI agent 联网取证。</p>
+    <div class="flow">
+      <div class="step"><div class="n">LAYER 1 · 机器自动</div><div class="t">📊 榜单爆发信号</div><div class="d">首现≤21天 + 覆盖≥3国 + 榜位≤60，叠加评论增速/榜位爬升/新品多国三选一</div></div>
+      <div class="arw">→</div>
+      <div class="step"><div class="n">LAYER 2 · AI 联网取证</div><div class="t">🔍 社媒传播证据</div><div class="d">搜索 X/TikTok/媒体，确认真实传播数字，判定爆发机制，评估单人可复制性</div></div>
+      <div class="arw">→</div>
+      <div class="step"><div class="n">OUTPUT</div><div class="t">🎯 可决策标的</div><div class="d">不是"上榜了"就完事——诚实标注机制与复制难度，大厂/买量驱动的明确排除</div></div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card timeaxis">
+    <h2>🕒 本报告的时间口径</h2>
+    <p class="hint">「多久发一次」和「统计多少天」是两件事，这里分开写清楚。</p>
+    <div class="tl" id="tl"></div>
+  </div>
+
+  <!-- 🔴 12-04：结构性偏差提示（非游戏占比过低时由 JS 填充并显示） -->
+  <div class="biasnote" id="biasnote"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="gff-host"></div>
+  <!-- 🔴 11-22 data-gff-scope：筛选器只作用于「候选卡片区」（同 true_opportunity） -->
+  <div id="grid" data-gff-scope></div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>爆发机制分布</h2>
+    <p class="hint">同样是"多国爆发"，驱动力完全不同——这决定了你能不能复制。</p>
+    <div id="mechanisms"></div>
+  </div>
+
+  <div class="card">
+    <h2>口径与诚实边界</h2>
+    <div class="note warn" id="caveat"></div>
+    <p style="font-size:12.5px;color:#5b636e;margin:12px 0 0;line-height:1.7;border-top:1px dashed #e4e8f0;padding-top:10px">
+      <b style="color:#364fbd">本页与其它报告的分工：</b>
+      本页 = <b>快信号</b>（爆发机制 + 社媒传播证据 + 单人可复制性判定，数量少）；
+      <a href="true_opportunity.html" target="_blank" style="color:#364fbd;font-weight:600">真机会周报</a> = <b>周选</b>（首现法候选池，规模大、无社媒门槛）；
+      <a href="analysis.html" target="_blank" style="color:#364fbd;font-weight:600">每日研判</a> = <b>日变</b>（跨日差分）；
+      <a href="raw.html" target="_blank" style="color:#364fbd;font-weight:600">原始榜单数据</a> = 底表。
+      🔴 <b>11-23 修正</b>：本页与周选池是<b>平行关系，不是子集</b>——
+      本页走自己的独立筛选链（21 天首现窗 + 累计 ≥3 国 + 榜位 ≤60 + 爆发加速 + 社媒证据），
+      <b>不继承</b>周选池 11-23 第三轮的收紧（当日 ≥3 国 + 在榜 ≥3 天 + 30 天双口径首现）。
+      实测两池交集 <b>10</b> 个，本页独有 <b>8</b> 个（含大厂产品与 VPN 红海，
+      周选池按设计会排除它们）。所以<b>两页都要看</b>，不能只看一页。
+    </p>
+  </div>
+</div>
+
+<script>
+let DATA=null;
+const ESC=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function all(){return [...(DATA.game||[]),...(DATA.nongame||[])];}
+
+function renderKPI(){
+  const a=all();
+  const verified=a.filter(c=>c.social&&c.social.verified).length;
+  const mechanisms=new Set(a.map(c=>c.social&&c.social.mechanism).filter(Boolean));
+  const maxCc=a.length?Math.max(...a.map(c=>c.countries.length)):0;
+  document.getElementById('kpis').innerHTML=
+    '<div class="kpi"><div class="l">爆发候选</div><div class="v">'+a.length+'</div><div class="d">游戏'+DATA.game.length+' · 非游戏'+DATA.nongame.length+'</div></div>'
+    +'<div class="kpi"><div class="l">社媒已取证</div><div class="v" style="color:var(--green)">'+verified+'</div><div class="d">有真实传播证据</div></div>'
+    +'<div class="kpi"><div class="l">覆盖国家峰值</div><div class="v" style="color:var(--blue)">'+maxCc+'</div><div class="d">单标的最多市场</div></div>'
+    +'<div class="kpi"><div class="l">爆发机制类型</div><div class="v">'+mechanisms.size+'</div><div class="d">驱动力分型</div></div>';
+}
+
+function copyClass(rep){
+  if(!rep) return '';
+  if(/不可复制|大厂|无竞争/.test(rep)) return 'no';
+  if(/可复制|个人可做|小团队/.test(rep)) return 'ok';
+  return 'mid';
+}
+function copyLabel(rep){
+  if(!rep) return '';
+  if(/不可复制|大厂|无竞争/.test(rep)) return '⛔ 不可复制';
+  if(/可复制|个人可做|小团队/.test(rep)) return '✅ 个人/小团队可参考';
+  return '⚠️ 门槛较高';
+}
+
+function appCard(c,grp){
+  const s=c.social||{};
+  let tags='';
+  c.signals.forEach(x=>tags+='<span class="tag sig">'+ESC(x)+'</span>');
+  if(s.verified) tags+='<span class="tag ver">✓ 社媒已取证</span>';
+  if(s.mechanism) tags+='<span class="tag mech">'+ESC(s.mechanism)+'</span>';
+  if(c.bigPublisher) tags+='<span class="tag big">大厂</span>';
+
+  const stats='<div class="stats">'
+    +'<span>覆盖 <b>'+c.countries.length+'国</b></span>'
+    +'<span>最佳 <b>#'+c.bestRank+'</b></span>'
+    +'<span>评论 <b>'+(c.ratingCount==null?'—':c.ratingCount.toLocaleString())+'</b></span>'
+    +'<span>7日评论增速 <b class="'+(c.ratingVel>0?'vel-pos':'')+'">'+(c.ratingVel==null?'—':(c.ratingVel>=0?'+':'')+c.ratingVel)+'</b></span>'
+    +'<span>首现 <b>'+c.firstAgeDays+'天前</b></span>'
+    +'<span>上架 <b>'+(c.releaseDays==null?'—':c.releaseDays+'天')+'</b></span>'
+    +'</div>';
+
+  let ev='';
+  if(s.verified){
+    const lis=(s.evidence||[]).map(e=>'<li>'+ESC(e)+'</li>').join('');
+    const srcs=(s.sources||[]).map(u=>'<a href="'+ESC(u)+'" target="_blank" rel="noopener">来源↗</a>').join('');
+    const cl=copyClass(s.replicability);
+    ev='<div class="ev">'
+      +'<div class="lbl">🔍 社媒取证 · '+ESC(s.mechanism||'')+'</div>'
+      +'<ul>'+lis+'</ul>'
+      +(s.mechanism_detail?'<div class="note" style="margin-top:7px">'+ESC(s.mechanism_detail)+'</div>':'')
+      +(s.replicability?'<div class="copy '+cl+'"><b>'+copyLabel(s.replicability)+'</b> · '+ESC(s.replicability)+'</div>':'')
+      +(s.risk?'<div class="note" style="margin-top:6px;color:#a5342b">⚠ '+ESC(s.risk)+'</div>':'')
+      +(srcs?'<div class="srcs">'+srcs+'</div>':'')
+      +'</div>';
+  }
+
+  return '<div class="app '+grp+'"'
+    +' data-gff-genre="'+ESC(c.genre||'')+'"'
+    +' data-appid="'+ESC(c.id)+'">'
+    +'<div class="hd"><div><div class="nm"><a href="'+ESC(c.url)+'" target="_blank" rel="noopener">'+ESC(c.name)+'</a></div>'
+    +'<div class="dev">'+ESC(c.developer||'')+' · '+ESC(c.category||'')+'</div></div>'
+    +'<div class="sc">'+c.score.total.toFixed(1)+'</div></div>'
+    +'<div class="tags">'+tags+'</div>'
+    +stats+ev+'</div>';
+}
+
+function renderMechanisms(){
+  const a=all().filter(c=>c.social&&c.social.mechanism);
+  const m={};
+  a.forEach(c=>{m[c.social.mechanism]=(m[c.social.mechanism]||0)+1;});
+  let h='';
+  Object.entries(m).forEach(([k,n])=>{
+    const ex=a.filter(c=>c.social.mechanism===k).map(c=>c.name).join('、');
+    h+='<div style="padding:9px 0;border-bottom:1px solid var(--bd)"><b style="font-size:13px">'+ESC(k)+'</b> <span style="color:var(--mut);font-size:12px">('+n+'款)</span>'
+      +'<div style="font-size:12px;color:#5b636e;margin-top:2px">'+ESC(ex)+'</div></div>';
+  });
+  document.getElementById('mechanisms').innerHTML=h||'<div class="empty">本期暂无社媒取证数据</div>';
+}
+
+// 🔴🔴 12-04：结构性偏差提示。
+//   本页默认落在「非游戏」tab，但筛选链（社媒取证 + 多国高位 + 加速）对非游戏天然不利：
+//   实测 game 28 / nongame 3 = 9.7%。读者看到 3 条会误判「非游戏赛道没机会」，
+//   而真实原因是**本页口径不适合找非游戏**，不是赛道没机会。
+//   🔴 阈值不写死：从 payload 实算占比，低于 20% 才提示（避免扩国/口径变化后文案说谎）。
+function renderBiasNote(){
+  var el=document.getElementById('biasnote');
+  if(!el) return;
+  var g=(DATA.game||[]).length, n=(DATA.nongame||[]).length, tot=g+n;
+  if(!tot){ el.classList.remove('on'); return; }
+  var pct=Math.round(n/tot*100);
+  if(pct>=20){ el.classList.remove('on'); el.innerHTML=''; return; }
+  el.classList.add('on');
+  el.innerHTML=
+     '⚠️ <b>本页非游戏仅 '+n+' / '+tot+' 条（'+pct+'%）——这是<b>筛选链的结构性偏差</b>，不是「非游戏赛道没机会」。</b>'
+    +'本页要求<b>同时</b>满足「多国高位 + 榜位加速 + <b>社媒取证</b>」，'
+    +'而非游戏（工具/内容/健康）的爆发<b>很少走社媒传播</b>，因此很难被本页捕获。'
+    +'<br>👉 找非游戏早期机会请看 <a href="early_opportunity.html">🌱 早期机会</a>'
+    +'<span id="earlyNg">（上架 ≤90 天硬门槛，不要求社媒证据）</span>；'
+    +'本页的强项是<b>游戏侧的爆发信号</b>。';
+  // 🔴 真实条数异步补：拿不到就不显示数字，绝不编一个数。
+  //    （初版写 window.__EARLY_NG —— 社媒页从不设置该变量 → 永远走兜底分支。）
+  fetch('true_opportunity_data.json',{cache:'no-store'}).then(function(r){return r.json();})
+    .then(function(d){
+      var n=((d.early_nongame||[]).length);
+      var e=((d.early_game||[]).length);
+      var sp=document.getElementById('earlyNg');
+      if(!sp||!n) return;
+      sp.innerHTML='（上架 ≤90 天硬门槛，不要求社媒证据，本期非游戏 <b>'+n+'</b> 条 / 游戏 <b>'+e+'</b> 条）';
+    }).catch(function(){});
+}
+
+let cur='nongame';
+function renderTabs(){
+  document.getElementById('tabs').innerHTML=
+    '<div class="tab n'+(cur==='nongame'?' on':'')+'" data-t="nongame"><div class="tt">非游戏 · '+DATA.nongame.length+'</div><div class="tc">工具 / 内容 / 摄影 / 生活</div></div>'
+    +'<div class="tab g'+(cur==='game'?' on':'')+'" data-t="game"><div class="tt">游戏 · '+DATA.game.length+'</div><div class="tc">解谜 / 放置 / 角色扮演</div></div>';
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{cur=t.dataset.t;renderTabs();renderGrid();});
+}
+function renderGrid(){
+  const arr=DATA[cur];
+  document.getElementById('grid').innerHTML=arr.length?arr.map(c=>appCard(c,cur==='game'?'g':'n')).join('')
+    :'<div class="empty">本期该类别无爆发候选——雷达宁可少报，不凑数</div>';
+}
+
+function init(){
+  const m=DATA.meta;
+  const EM=m.evidenceMeta||{};
+  const evWhen=EM.updated_at?String(EM.updated_at).slice(0,10):'无日期';
+  document.getElementById('subtitle').textContent=
+    '数据日 '+m.data_date+' · 首现≤'+m.thresholds.window+'天 · 覆盖≥'+m.thresholds.min_countries+'国 · 榜位≤'+m.thresholds.max_rank
+    +' · 爆发回看 '+m.lookback+' 天 · 社媒取证可用 '+m.evidence_count+' 条'
+    +(EM.stale?'（证据 '+evWhen+'，'+EM.age_days+' 天前 · 陈旧）':'（证据 '+evWhen+'）')
+    +' · 更新于 '+m.generated_at.slice(0,16).replace('T',' ');
+  // 🔴 12-17：取证陈旧必须显式告警，不许用「可能滞后 1 天」糊过去
+  document.getElementById('evwarn').className='evwarn'+(EM.stale?'':' ok');
+  document.getElementById('evwarn').innerHTML=EM.stale
+    ?('⚠️ <b>社媒取证层已停更 '+EM.age_days+' 天</b>（最后更新 '+evWhen+'，阈值 '+EM.max_age_days+' 天）。'
+      +'取证文件有 '+EM.file_count+' 条，但本期 '+all().length+' 个候选中<b>命中 '+EM.matched+' 条、可用 '+EM.matched_fresh+' 条</b>。'
+      +'<b>本页目前只有榜单层的客观信号</b>；所有 social.verified 已强制置 false，不要当「社媒已验证」看。')
+    :('✓ 社媒取证层新鲜（'+evWhen+'，'+EM.age_days+' 天前）：本期命中 '+EM.matched+' 条、可用 '+EM.matched_fresh+' 条。');
+  // 时间轴：发布节奏（每日） vs 统计窗口（21 天首现 + 7 天回看）
+  document.getElementById('tl').innerHTML=
+      '<div><div class="k">① 更新节奏</div><div class="v">每日 09:25 自动重算</div>'
+    +'<div class="d">榜单层每天重跑；社媒取证层最后更新 <b>'+evWhen+'</b>（'+EM.age_days+' 天前），'
+    +(EM.stale?'<b>已超 '+EM.max_age_days+' 天阈值，本期不采信</b>。':'在 '+EM.max_age_days+' 天阈值内。')+'</div></div>'
+    +'<div><div class="k">② 新品判定窗</div><div class="v">首现 ≤ '+m.thresholds.window+' 天</div>'
+    +'<div class="d">候选必须是<b>近 '+m.thresholds.window+' 天内首次上榜</b>的新面孔——比真机会周报的 '+30+' 天更严。</div></div>'
+    +'<div><div class="k">③ 爆发速度窗</div><div class="v">回看 '+m.lookback+' 天</div>'
+    +'<div class="d">看的是「<b>近 '+m.lookback+' 天</b>内榜位爬升 / 评论增速 / 新品多国」——'
+    +'衡量的是<b>速度</b>，不是绝对体量。</div></div>';
+  document.getElementById('caveat').innerHTML=
+    '<b>为什么这样做：</b>榜单爆发≠机会。我们验证了三类"多国爆发"标的——名人背书（Chromagraph，导演自带600万浏览）、'
+    +'买量投放（Sort Streak，日下载+258%但靠素材工厂）、大厂IP（Warhammer，全平台+Game Pass）。它们的复制难度天差地别，'
+    +'所以雷达必须做第二层社媒取证才能给出可决策结论。'
+    +'<br><br><b>诚实边界：</b>①只有搜到具体传播数字才标"已取证"，搜不到如实留空、不臆造（延续 Lumap 研究"社媒引爆证据不足"的教训）。'
+    +'②榜单层剔除大厂/官方，但名人个人开发者保留——他们可能真是单人可复制的范本。'
+    +'③"新品"以全球首现法判定；部分 App 在 Google Play 上架更早（如 Sword x Staff 5月），iOS 新进≠全球新品，已标注。'
+    +'④爆发候选是稀缺的：本期只有 '+all().length+' 个，少报是因为门槛严，不是数据缺失。'
+    +'⑤榜单层每日自动刷新；社媒取证层最后更新 '+evWhen+'（'+EM.age_days+' 天前），'
+    +(EM.stale?'<b>已停更、本期不采信</b>，本页只有榜单信号。':'在 '+EM.max_age_days+' 天阈值内。');
+  renderBiasNote(); renderKPI(); renderTabs(); renderGrid(); renderMechanisms();
+}
+
+fetch('social_breakout_data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  DATA=d;
+  // 🔴 11-23：注入页面内联 genre 映射 —— 筛选器优先级
+  //    DOM data-gff-genre 属性 > window.__GFF_GENRE_MAP > 静态 genre_map.json
+  try{
+    const gm={};
+    (d.game||[]).concat(d.nongame||[]).forEach(c=>{ if(c&&c.genre) gm[String(c.id)]=c.genre; });
+    window.__GFF_GENRE_MAP=gm;
+  }catch(e){}
+  init();
+})
+.catch(e=>{document.getElementById('subtitle').textContent='数据加载失败：'+e;});
+</script>
+<!-- 🔴 11-22：全站二级分类筛选器（单一来源模块，各页共用） -->
+<link rel="stylesheet" href="genre_filter.css?v=20261123b">
+<script src="genre_filter.js?v=20261123b"></script>
+<script src="app_hover.js?v=20261202a"></script>
+</body>
+</html>

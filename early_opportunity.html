@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+<title>早期机会 · 刚冒头还没铺开</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1c1f24;--mut:#7b828c;--bd:#e7e9ed;
+  --game:#6c5ce7;--game-bg:#f0eefe;--nongame:#0e9f8a;--ng-bg:#e8f7f4;
+  --hot:#e0483c;--amber:#d98819;--blue:#2f7ad1}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:var(--bg);color:var(--tx);line-height:1.6}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 22px 70px}
+a{color:inherit}
+h1{font-size:25px;margin:0 0 4px;font-weight:650;letter-spacing:-.3px}
+/* 🔴 11-23 13:40：`.sub` → `.subtitle`。
+ *   原名 `.sub` 与标签 `.tag.sub` 同名，而 `.sub` 带着 `margin:0 0 22px`
+ *   → 标签继承了副标题外边距 → 标签行高度 44.8px（真 bug，不是视觉问题）。
+ *   副标题是唯一使用者，直接改名断掉冲突。 */
+.subtitle{font-size:13px;color:var(--mut);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px 24px;margin-bottom:18px;box-shadow:0 1px 2px rgba(20,25,35,.02)}
+.card h2{font-size:16px;margin:0 0 3px;font-weight:650}
+.card .hint{font-size:12px;color:var(--mut);margin:0 0 16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:15px 17px}
+.kpi .l{font-size:12px;color:var(--mut)}
+.kpi .v{font-size:25px;font-weight:680;margin-top:3px;letter-spacing:-.5px}
+.kpi .d{font-size:11px;color:var(--mut);margin-top:2px}
+.verdict{background:linear-gradient(135deg,#f7f9fc,#eef3fa);border:1px solid #dce5f0}
+.verdict h2{color:#20344f}
+.verdict p{font-size:13.5px;margin:8px 0 0;color:#31465f;line-height:1.85}
+.verdict b{color:#16304f}
+/* 时间轴卡片：把「发布节奏」与「统计窗口」并列讲清 */
+.timeaxis{border-left:4px solid #364fbd;background:#fbfcfe}
+.timeaxis .tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.timeaxis .tl > div{background:#fff;border:1px solid #e6eaf0;border-radius:10px;padding:11px 13px}
+.timeaxis .tl .k{font-size:10.5px;color:#3b5bdb;font-weight:700;letter-spacing:.3px;margin-bottom:4px}
+.timeaxis .tl .v{font-size:13.5px;font-weight:650;color:#1f2329;line-height:1.5}
+.timeaxis .tl .d{font-size:11.5px;color:#5b636e;margin-top:4px;line-height:1.55}
+.timeaxis .tl .d b{color:#364fbd}
+.timeaxis .tl > div.warn{background:#fffaf3;border-color:#f0dfc4}
+.timeaxis .tl > div.warn .k{color:#d9480f}
+.funnel{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.fstep{flex:1;min-width:104px;background:#fafbfc;border:1px solid var(--bd);border-radius:9px;padding:9px 11px;position:relative}
+.fstep .fn{font-size:11px;color:var(--mut);line-height:1.35}
+.fstep .fv{font-size:16px;font-weight:650;margin-top:2px}
+.fstep .fl{font-size:10px;color:#9aa1ab;margin-top:2px}
+.fstep .fl b{color:#5b636e;font-weight:600}
+.fstep.clickable{cursor:pointer;transition:.15s}
+.fstep.clickable:hover{border-color:var(--blue);background:#f2f7fd;transform:translateY(-1px)}
+.fstep .more{position:absolute;top:7px;right:8px;font-size:9px;color:var(--blue);opacity:.85}
+.fstep.start{background:#f0f4fa;border-color:#d8e2f0}
+.fstep.start .fv{color:#3a5681}
+.fstep.keep{background:var(--ng-bg);border-color:#bfe6dd}
+.fstep.keep .fv{color:var(--nongame)}
+/* 淘汰名单抽屉 */
+.rej-panel{margin-top:12px;display:none;background:#fbfcfd;border:1px solid var(--bd);border-radius:10px;padding:13px 15px}
+.rej-panel.open{display:block}
+.rej-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.rej-head h3{font-size:13px;margin:0;font-weight:650}
+.rej-head .rclose{cursor:pointer;font-size:12px;color:var(--mut);border:1px solid var(--bd);border-radius:6px;padding:2px 9px;background:#fff}
+.rej-head .rclose:hover{color:var(--tx);border-color:#c7cdd6}
+.rej-search{width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:7px;font-size:12px;margin-bottom:9px;box-sizing:border-box}
+.rej-list{max-height:340px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:5px 12px}
+.rej-list a{font-size:11.5px;color:#3f4854;text-decoration:none;padding:3px 0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rej-list a:hover{color:var(--blue);text-decoration:underline}
+.rej-list .rw{font-size:10px;color:#9aa1ab}
+.rej-more{font-size:11px;color:var(--mut);margin-top:9px}
+.viewbar{display:flex;gap:10px;margin:0 0 14px;align-items:stretch}
+.viewbtn{flex:1;padding:12px 15px;border:1px solid var(--bd);border-radius:11px;background:#fff;
+  cursor:pointer;text-align:left;transition:.15s;font-family:inherit}
+.viewbtn:hover{border-color:#c7cdd6}
+.viewbtn.on{border-color:#0c8599;background:#e3fafc;box-shadow:0 2px 10px rgba(12,133,153,.10)}
+.viewbtn .vt{font-size:14px;font-weight:650;color:var(--tx)}
+.viewbtn.on .vt{color:#0c8599}
+.viewbtn .vc{font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.5}
+/* 🔴 12-17 双轨切换：新冒头（首现≤14天） / 已验证早期（回测定稿排序） */
+.tracks{display:flex;gap:8px;margin:0 0 10px}
+.track{flex:1;padding:12px 15px;border:1px solid var(--bd);border-radius:11px;background:#fff;cursor:pointer;text-align:left;transition:.15s}
+.track:hover{border-color:#9ad4dc}
+.track.on{border-color:#0c8599;background:#e3fafc;box-shadow:0 2px 10px rgba(12,133,153,.10)}
+.track .tk{font-size:14px;font-weight:650;color:#155e63}
+.track.on .tk{color:#0b7285}
+.track .td{font-size:11.5px;color:#46515f;margin-top:3px;line-height:1.5}
+.tracknote{font-size:12px;color:#46515f;background:#f6f8fa;border:1px solid var(--bd);
+  border-radius:8px;padding:8px 12px;margin-bottom:14px;line-height:1.6}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tab{flex:1;padding:13px 16px;border:1px solid var(--bd);border-radius:11px;background:#fff;cursor:pointer;text-align:left;transition:.15s}
+.tab:hover{border-color:#c7cdd6}
+.tab.on{box-shadow:0 2px 10px rgba(30,40,60,.08)}
+.tab.g.on{border-color:var(--game);background:var(--game-bg)}
+.tab.n.on{border-color:var(--nongame);background:var(--ng-bg)}
+.tab .tt{font-size:15px;font-weight:650}
+.tab .tc{font-size:12px;color:var(--mut);margin-top:2px}
+.tab.g.on .tt{color:var(--game)} .tab.n.on .tt{color:var(--nongame)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.app{border:1px solid var(--bd);border-radius:11px;padding:13px 15px;background:#fff;position:relative}
+.app.g{border-left:3px solid var(--game)} .app.n{border-left:3px solid var(--nongame)}
+.app .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.app .nm{font-size:14px;font-weight:620;line-height:1.35}
+.app .nm a{text-decoration:none}
+.app .nm a:hover{text-decoration:underline;color:var(--blue)}
+.rank{font-size:11px;color:var(--mut);white-space:nowrap;margin-top:2px}
+/* 🔴🔴 11-23 13:40 标签行重构（用户反馈「大市场突破，这些UI优化一下」）
+ *
+ * 🔴🔴 修掉一个**真 CSS bug**（不是视觉问题）：
+ *   `.sub` 在第 17 行是**页面副标题**样式，含 `margin:0 0 22px`；
+ *   `.tag.sub` 虽是更具体的选择器（能覆盖 color/background/border），
+ *   但**没有重置 margin** → 标签继承了副标题的 22px 上下外边距。
+ *   实测：单独放入一个 `.tag.sub` 时容器高 **44.8px**，其它标签 20.8/22.8。
+ *   → 标签行「高度不齐」的元凶就在这里。
+ *
+ * 🔴 第二个元凶：`.tags` 是 flex 容器，`align-items` 默认 `stretch`
+ *   → 同一行的标签被拉齐到最高那个（44.8px），其余全部被纵向拉伸。
+ *
+ * 修法（三处缺一不可）：
+ *   ① `.tag` 基础规则显式 `margin:0`（防任何顶层同名类冲突），
+ *      并统一 line-height / padding / `border:1px solid transparent`
+ *      —— transparent 边框照样占位，保证**有边框与无边框的标签等高**。
+ *   ② `.tags` 加 `align-items:center`（不拉伸）。
+ *   ③ 语义分组 + 分隔线，让「这是什么 / 有多强 / 什么来源」一眼可分。
+ */
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0;align-items:center}
+.tag{font-size:10.5px;line-height:1.5;padding:2px 8px;border-radius:20px;margin:0;
+  background:#f0f2f5;color:#606873;border:1px solid transparent;white-space:nowrap}
+/* 组 1 · 身份：类目（中性灰，最弱） */
+.tag.cat{background:#eef0f3;color:#4a5159;border-color:#e3e6ea}
+/* 组 2 · 规模：市场档位 + 广度（蓝/紫） */
+.tag.multi{background:#e8f2fd;color:#2266b8;border-color:#c9ddf8}
+.tag.t1{background:#f1effc;color:#5747ad;border-color:#ded7f6}
+/* 组 3 · 来源与时点（绿/琥珀/红） */
+.tag.src{background:#eaf7f0;color:#1a6b48;border-color:#c6ead8}
+.tag.vet{background:#fbf2e4;color:#9a6208;border-color:#f0dcb8}
+.tag.fresh{background:#fdeceb;color:#c0392b;border-color:#f8ccc8}
+/* 强信号 · T0 主战场（橙，最重） */
+.tag.t0{background:#fff0e6;color:#9a4a06;border-color:#f3b98a;font-weight:700}
+/* 🔴 11-23 新增：细分类标签（现仅在需要时单独使用，避免与 category 重复） */
+.tag.sub{background:#eef6ff;color:#2f5fa8;border-color:#d6e5fb}
+/* 标签分组：inline-flex + nowrap → **组不可拆分**
+ * 🔴🔴 11-23 13:40 踩坑两次：
+ *   ① 独立 .tagsep 元素 → 换行时落到行末 → 行尾悬空竖线。
+ *   ② 组首标签左边框 → 组被拆散 → 行首孤立竖线（实测 12/30 张卡命中）。
+ *   正解：每组包一个 inline-flex 容器，组内 nowrap → 整组作为一个 flex item 参与换行。
+ *   分隔线用 .taggrp.gsep 的左边框 → 永远紧贴本组第一个标签。
+ */
+.taggrp{display:inline-flex;flex-wrap:nowrap;align-items:center;gap:5px;vertical-align:middle}
+.taggrp.gsep{margin-left:2px;padding-left:8px;border-left:1px solid #d8dce2}
+/* 未达广覆盖阈值（弱信号，灰色弱化） */
+.tag.wide{background:#f2f4f6;color:#79818c;border-color:#e8ebee}
+/* 上期在榜（持续性） */
+.tag.carry{background:#eef1f6;color:#5b636e;border-color:#e0e4ea}
+.meta{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:11.5px;color:#5b636e;margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd)}
+.meta b{color:var(--tx);font-weight:600}
+/* 上榜国家：跨市场证据；按市场档位着色（T0/T1 醒目） */
+.ccrow{margin-top:9px;font-size:11px;color:#5b636e;line-height:1.6}
+.ccrow .lb{color:var(--mut);margin-right:5px}
+.ccrow .cc{display:inline-block;padding:1px 6px;margin:2px 3px 0 0;border-radius:5px;background:#eef3fb;color:#33578f;font-size:10.5px;font-weight:600}
+.ccrow .cc.big{background:#fff0e6;color:#b45309;border:1px solid #f5d0a9;font-weight:700}
+.ccrow .cc.big::before{content:'★';margin-right:3px;font-size:9px;color:#d97706}
+.ccrow .cc.t0{background:#ffe8d6;color:#9a3412;border:1px solid #f3b98a;font-weight:700}
+.ccrow .cc.t1{background:#ece9fd;color:#4c3ca8;border:1px solid #d5cdf5}
+.ccrow .cc.t2{background:#eaf4ff;color:#2f5fa8}
+.ccrow .cc.t3{background:#f4f5f7;color:#6b7280}
+.tag.big{background:#fff0e6;color:#b45309;border:1px solid #f5d0a9}
+/* 🔴🔴 11-23 第四轮：机会分与六维明细（用户诉求「给每个选出的产品都打分」）*/
+/* 🔴🔴 11-23 13:40：六维明细**默认折叠**（用户诉求「把分数的组成，默认折叠起来」）*/
+.scorebox{margin-top:9px;padding:9px 12px;background:#fafbfc;border:1px solid var(--bd);border-radius:9px}
+/* 单行分数条：机会分 + 等级 + 直通标记 + 折叠开关 */
+.scorebox .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scorebox .sl{font-size:11px;color:var(--mut)}
+.scorebox .sval{font-size:20px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+.scorebox .sval.hi{color:#0f766e}
+.scorebox .sval.mid{color:#b45309}
+.scorebox .sval.lo{color:#64748b}
+.scorebox .slv{font-size:10px;padding:1px 6px;border-radius:20px;font-weight:650}
+.scorebox .slv.hi{background:#e6f5f2;color:#0f766e}
+.scorebox .slv.mid{background:#fdf2e3;color:#b45309}
+.scorebox .slv.lo{background:#f0f2f5;color:#64748b}
+/* 折叠开关：button + class 切换（不用 <details>）
+ * 🔴 为什么不写 DOM：genre_filter.js 的 MutationObserver 监听 body subtree 的
+ *   childList，refresh() 写 innerHTML 会自触发 → 无限活锁（11-22 踩过）。
+ *   classList / setAttribute 不产生 childList 变更 → 天然安全。
+ * 🔴 布局：按钮用 `margin-left:auto` 推到分数行右端，**展开时也不换行**；
+ *   展开内容放在独立的 .sbody 块（默认 display:none）。
+ */
+.scorebox .stoggle{margin-left:auto;flex:0 0 auto;cursor:pointer;
+  font-size:10.5px;color:var(--mut);padding:2px 8px;border-radius:20px;
+  border:1px solid var(--bd);background:#fff;white-space:nowrap;line-height:1.5;
+  font-family:inherit}
+.scorebox .stoggle i{font-style:normal;font-size:9px;opacity:.6;margin-left:3px}
+.scorebox .stoggle:hover{color:var(--tx);border-color:#c7cdd6;background:#f6f8fa}
+/* 展开内容：默认隐藏 */
+.scorebox .sbody{display:none}
+.scorebox.open .sbody{display:block;margin-top:9px;padding-top:9px;border-top:1px dashed var(--bd)}
+/* 六维明细网格 */
+.scorebox .dims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 14px}
+.scorebox .dmrow{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#5b636e}
+.scorebox .dn{width:56px;flex:0 0 56px;white-space:nowrap}
+.scorebox .dbar{flex:1;height:5px;background:#eceef1;border-radius:3px;overflow:hidden;min-width:40px}
+.scorebox .dbar i{display:block;height:100%;background:linear-gradient(90deg,#94a3b8,#0f766e);border-radius:3px}
+.scorebox .dv{width:30px;flex:0 0 30px;text-align:right;font-variant-numeric:tabular-nums;color:var(--tx);font-weight:600}
+.scorebox .sdims{margin-top:7px;font-size:9.5px;color:#9aa1ab;line-height:1.5}
+.tag.bigpass{background:#e8f2fd;color:var(--blue);border:1px solid #c6dcfb;font-weight:650}
+/* 市场权重图例 */
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 16px;padding:10px 14px;background:#fafbfc;border:1px solid var(--bd);border-radius:10px;font-size:11px;color:#5b636e}
+.legend .lg-title{font-weight:650;color:var(--tx)}
+.legend .lg-item{display:inline-flex;align-items:center;gap:5px}
+.legend .lg-note{color:#9aa1ab;font-size:10px;margin-left:auto}
+.note{font-size:12px;color:var(--mut);line-height:1.8}
+.note.warn{background:#fff9ea;border-left:3px solid var(--amber);padding:11px 14px;border-radius:0 8px 8px 0}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.ins .ib{background:#fafbfc;border:1px solid var(--bd);border-radius:10px;padding:13px 15px}
+.ins .ib h3{font-size:13px;margin:0 0 6px;font-weight:650}
+.ins .ib p{font-size:12.5px;color:#4b5560;margin:0;line-height:1.75}
+.ins .ib b{color:var(--tx)}
+  .pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;margin-left:6px}
+/* 本周榜单变化板块 */
+.mv-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mv-col h4{font-size:12px;font-weight:650;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.mv-col.up h4{color:var(--hot)} .mv-col.down h4{color:var(--nongame)}
+.mv-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.mv-tbl td{padding:6px 5px;border-bottom:1px solid #f0f1f4;vertical-align:middle}
+.mv-tbl .mv-arrow{font-weight:700;white-space:nowrap;width:44px}
+.mv-col.up .mv-arrow{color:var(--hot)} .mv-col.down .mv-arrow{color:var(--nongame)}
+.mv-tbl .mv-from{color:#9aa1ab;white-space:nowrap}
+.mv-tbl .mv-to{font-weight:700;white-space:nowrap}
+.mv-col.up .mv-to{color:var(--hot)} .mv-col.down .mv-to{color:var(--nongame)}
+.mv-tbl .mv-app{line-height:1.35}
+.mv-tbl .mv-mkt{color:#9aa1ab;font-size:10px}
+.mv-spark{display:inline-flex;gap:1px;align-items:flex-end;height:13px;margin-left:5px;vertical-align:-2px}
+.mv-spark i{width:3px;background:#b8c0cc;border-radius:1px;min-height:2px}
+.mv-col.up .mv-spark i.up{background:#e0483c} .mv-col.down .mv-spark i.dn{background:#0e9f8a}
+/* 卡片内名次变化小箭头 */
+.rankmove{display:inline-block;margin-left:7px;font-size:10.5px;font-weight:700;padding:0 5px;border-radius:4px}
+.rankmove.up{background:#fdeceb;color:#c0392b} .rankmove.down{background:#e8f7f4;color:#0b7d6b}
+.rankmove.flat{background:#f0f2f5;color:#868e96}
+.empty{padding:30px;text-align:center;color:var(--mut);font-size:13px}
+
+/* ══════════════ 本页专属样式（early_opportunity.html）══════════════ */
+/* 顶部定位条：把本页与真机会页的分工写死，避免读者以为重复 */
+.rolebar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+.rolebar > div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:13px 16px}
+.rolebar .rb-k{font-size:10.5px;font-weight:700;letter-spacing:.3px;margin-bottom:5px}
+.rolebar .rb-t{font-size:14px;font-weight:650;margin-bottom:4px}
+.rolebar .rb-d{font-size:12px;color:#5b636e;line-height:1.65}
+.rolebar .me{border-color:#0c8599;background:#e3fafc}
+.rolebar .me .rb-k{color:#0c8599} .rolebar .me .rb-t{color:#0c8599}
+.rolebar .other .rb-k{color:#7b828c} .rolebar .other .rb-t{color:#4b5560}
+.rolebar .other{background:#fafbfc}
+
+/* 🔴 发现延迟：本页的核心新增指标 */
+.delaybox{background:#fffaf3;border:1px solid #f0dfc4;border-radius:12px;padding:16px 20px;margin-bottom:18px}
+.delaybox h2{font-size:16px;margin:0 0 3px;font-weight:650;color:#8a4b13}
+.delaybox .hint{font-size:12px;color:#7a5a2e;margin:0 0 14px;line-height:1.7}
+.delaybox .dkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-bottom:14px}
+.delaybox .dk{background:#fff;border:1px solid #f0dfc4;border-radius:10px;padding:10px 12px}
+.delaybox .dk .l{font-size:11px;color:#7a5a2e}
+.delaybox .dk .v{font-size:21px;font-weight:700;margin-top:2px;color:#8a4b13;font-variant-numeric:tabular-nums}
+.delaybox .dk .d{font-size:10.5px;color:#9a7a4e;margin-top:2px}
+.delaybox .dk.bad .v{color:#c0392b}
+.delaybox .dk.good .v{color:#0f766e}
+/* 分档条：横向堆叠条 + 图例 */
+.dbar-wrap{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid #f0dfc4;background:#fff}
+.dbar-wrap > i{display:block;height:100%;min-width:2px}
+.dlegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;font-size:11.5px;color:#5b636e}
+.dlegend span{display:inline-flex;align-items:center;gap:5px}
+.dlegend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.dlegend b{color:var(--tx);font-weight:650;font-variant-numeric:tabular-nums}
+/* 延迟口径警告 */
+.dwarn{margin-top:12px;font-size:12px;color:#7a5a2e;line-height:1.75;
+  background:#fff;border-left:3px solid var(--amber);padding:10px 13px;border-radius:0 8px 8px 0}
+.dwarn b{color:#8a4b13}
+
+/* 延迟筛选按钮组 */
+.dfilter{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 0;align-items:center}
+.dfilter .dfl{font-size:11.5px;color:#7a5a2e;margin-right:3px}
+.dchip{font-size:11.5px;padding:4px 11px;border-radius:20px;border:1px solid #f0dfc4;
+  background:#fff;color:#7a5a2e;cursor:pointer;font-family:inherit;transition:.15s}
+.dchip:hover{border-color:#d9b98a}
+.dchip.on{background:#8a4b13;border-color:#8a4b13;color:#fff;font-weight:650}
+
+/* 卡片内延迟徽标 */
+.dtag{font-size:10.5px;line-height:1.5;padding:2px 8px;border-radius:20px;margin:0;
+  border:1px solid transparent;white-space:nowrap;font-weight:650}
+.dtag.d0{background:#e6f5f2;color:#0f766e;border-color:#bfe6dd}
+.dtag.d1{background:#fdf6e3;color:#9a6208;border-color:#f0dcb8}
+.dtag.d2{background:#fdeceb;color:#c0392b;border-color:#f8ccc8}
+.dtag.dx{background:#f0f2f5;color:#79818c;border-color:#e8ebee}
+
+/* 🔴 第一步该验证什么（本页新增，审计 P1） */
+.next{margin-top:9px;padding:9px 12px;background:#f4fbf8;border:1px solid #c9e9dd;
+  border-radius:9px;font-size:11.5px;color:#1c5c48;line-height:1.7}
+.next .nx-h{font-size:10.5px;font-weight:700;color:#0f766e;letter-spacing:.2px;margin-bottom:4px}
+.next .nx-h i{font-style:normal;margin-right:4px}
+.next ul{margin:0;padding-left:17px}
+.next li{margin:2px 0}
+.next b{color:#0b5d4a;font-weight:650}
+.next .nx-src{font-size:10px;color:#6b9c8b;margin-top:5px}
+
+/* 顶部本页定位说明 */
+.purpose{background:linear-gradient(135deg,#f0fdfa,#e3fafc);border:1px solid #bfe6e9;
+  border-radius:14px;padding:16px 20px;margin-bottom:18px}
+.purpose h2{font-size:15px;margin:0 0 6px;color:#0c8599;font-weight:650}
+.purpose p{font-size:13px;margin:0;color:#155e63;line-height:1.8}
+.purpose b{color:#0b7285}
+
+/* 与其它页的分工条 */
+.sib{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.sib a{font-size:11.5px;padding:5px 11px;border-radius:8px;background:#fff;
+  border:1px solid #bfe6e9;color:#0c8599;text-decoration:none;transition:.15s}
+.sib a:hover{border-color:#0c8599;background:#f0fdfa}
+.sib a.cur{background:#0c8599;color:#fff;border-color:#0c8599;font-weight:650}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌱 早期机会 · 刚冒头还没铺开</h1>
+  <p class="subtitle" id="subtitle">加载中…</p>
+
+  <div class="purpose">
+    <h2>本页只回答一个问题：现在动手还来得及吗？</h2>
+    <p>全站只有本页按<b>上架天数 ≤<span id="maxAge">90</span> 天</b>硬门槛筛选，并<b>分两轨</b>：
+      <b>🆕 新冒头</b>（首现 ≤14 天，早期分 + 新鲜度加权，默认轨）与
+      <b>✅ 已验证早期</b>（12-04 回测定稿排序，早期性占 50 分）。
+      两轨同源同门槛，只是回答不同问题：前者「谁刚冒头」，后者「谁站稳了」。
+      🔴 <b>本页同时披露「我们发现得够早吗」</b>——上架天数短 ≠ 发现得早：
+      上架 40 天才第一次上榜，等于已经错过 40 天窗口。延迟在下方单独列出，不与上架天数混为一谈。</p>
+    <div class="sib">
+      <a class="cur" href="early_opportunity.html">🌱 早期机会（本页）</a>
+      <a href="true_opportunity.html" target="_blank">🎯 真机会周报 · 已验证 ↗</a>
+      <a href="social_breakout.html" target="_blank">🚀 社媒爆发雷达 ↗</a>
+      <a href="emergence.html" target="_blank">新涌现机会 ↗</a>
+      <a href="analysis.html" target="_blank">🔍 每日研判 ↗</a>
+      <a href="raw.html" target="_blank">📊 原始榜单 ↗</a>
+    </div>
+  </div>
+
+  <div class="rolebar">
+    <div class="me">
+      <div class="rb-k">本页 · 早期</div>
+      <div class="rb-t">现在动手还来得及吗</div>
+      <div class="rb-d">上架 ≤<span class="maxAge2">90</span> 天 · <b>新冒头 / 已验证</b>双轨 · 披露发现延迟 · 给出第一步验证动作</div>
+    </div>
+    <div class="other">
+      <div class="rb-k">真机会周报 · 已验证</div>
+      <div class="rb-t">哪些品被市场验证了</div>
+      <div class="rb-d">全池（含老品）· 按<b>机会分</b>排序 · 本页候选是它的<b>子集</b>，不是替代</div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <!-- 🔴 本页核心：发现延迟 -->
+  <div class="delaybox">
+    <h2>⏱️ 我们发现得够早吗（上架 → 首现延迟）</h2>
+    <p class="hint">延迟 = <b>上架天数 − 首现距今天数</b>。上架就上榜 = 0 天（最理想）；
+      上架 60 天才上榜 = 60 天（窗口已过大半）。<b>上架天数短不代表发现得早</b>——这是两个独立维度。</p>
+    <div class="dkpis" id="dkpis"></div>
+    <div class="dbar-wrap" id="dbar"></div>
+    <div class="dlegend" id="dlegend"></div>
+    <div class="dfilter" id="dfilter"></div>
+    <div class="dwarn" id="dwarn"></div>
+  </div>
+
+  <div class="card">
+    <h2>早期分怎么算（回测背书）</h2>
+    <p class="hint" id="scoreHint">加载中…</p>
+    <div class="note" id="scoreNote"></div>
+  </div>
+
+  <!-- 🔴 12-17：双轨。默认「新冒头」，直接回应「刚冒头却总是那些产品」 -->
+  <div class="tracks" id="tracks"></div>
+  <div class="tracknote" id="tracknote"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="gff-host"></div>
+  <div class="grid" id="grid" data-gff-scope></div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>口径与局限</h2>
+    <div class="note warn" id="caveat"></div>
+  </div>
+</div>
+
+<script>
+let DATA=null;
+const ESC=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let CC_ZH={};
+const GENRE_ZH={Puzzle:'解谜',Simulation:'模拟',Action:'动作',Adventure:'冒险','Role-Playing':'角色扮演',Strategy:'策略',Casual:'休闲',Family:'家庭',Sports:'体育',Racing:'竞速',Arcade:'街机',Board:'棋牌',Card:'卡牌',Trivia:'问答',Word:'文字',Music:'音乐',Games:'游戏',Casino:'赌场',Entertainment:'娱乐',Utilities:'工具',Productivity:'效率',Lifestyle:'生活',Education:'教育',Business:'商务',Finance:'财务',Health:'健康','Health & Fitness':'健康健身',Photo:'摄影','Photo & Video':'摄影与录像',Travel:'旅行',Navigation:'导航',Social:'社交','Social Networking':'社交',News:'新闻',Weather:'天气',Reference:'参考',Shopping:'购物','Food & Drink':'美食',Books:'图书',Medical:'医疗',Science:'科学',Video:'视频','Developer Tools':'开发工具','Graphics & Design':'图形设计'};
+const SRC_TIP={
+  '全球首现':'30 天内首次在任意国家榜单出现（真新品）',
+  '大市场突破':'30 天内首次进入大市场（老品出海 / 新市场突破）',
+  '双命中':'同时满足「全球首现」与「30 天内进入大市场」'
+};
+let TIER_OF={};
+let MARKET_TIERS=null;
+const tierOf=cc=>TIER_OF[cc]===undefined?3:TIER_OF[cc];
+const nCc=c=>Object.keys(c.cc_rank||{}).filter(k=>c.cc_rank[k]!=null).length;
+const nHist=c=>(c.countries||[]).length;
+const WIDE_NCC=10;
+const SHOW_CC=16;
+// 🔴 延迟分档配色（与分档条 / 卡片徽标同一套，避免两处颜色不一致）
+const DBAND_COLORS={'0-3天':'#0f766e','4-7天':'#52b788','8-14天':'#e9a23b',
+                    '15-30天':'#e07a5f','31-60天':'#c0392b','>60天':'#8c2f39'};
+function dbandOf(d){
+  if(d==null) return null;
+  if(d<0) return '>60天';           // 异常值归入最差档（负值=数据异常，见 caveat）
+  if(d<=3) return '0-3天';
+  if(d<=7) return '4-7天';
+  if(d<=14) return '8-14天';
+  if(d<=30) return '15-30天';
+  if(d<=60) return '31-60天';
+  return '>60天';
+}
+function dclsOf(d){
+  if(d==null) return 'dx';
+  if(d<0) return 'd2';
+  if(d<=7) return 'd0';
+  if(d<=30) return 'd1';
+  return 'd2';
+}
+function escCcList(c){
+  const live=c.liveCountries||[];
+  const t0=live.filter(cc=>tierOf(cc)===0).map(cc=>CC_ZH[cc]||cc.toUpperCase());
+  return t0.length?t0.join('/'):'';
+}
+
+/* ══════════════ 延迟区块 ══════════════ */
+function renderDelay(){
+  const E=(DATA.meta&&DATA.meta.early)||{};
+  const ds=E.delay_stats||{};
+  const maxAge=E.max_age||90;
+  document.getElementById('maxAge').textContent=maxAge;
+  document.querySelectorAll('.maxAge2').forEach(el=>{el.textContent=maxAge;});
+
+  const k=document.getElementById('dkpis');
+  if(!ds.n){
+    k.innerHTML='<div class="dk"><div class="l">无数据</div><div class="v">—</div><div class="d">本期早期池为空</div></div>';
+    document.getElementById('dbar').innerHTML='';
+    document.getElementById('dlegend').innerHTML='';
+    document.getElementById('dwarn').innerHTML='本期早期池为空，无延迟数据。';
+    return;
+  }
+  const med=ds.median, w3=ds.within3_pct;
+  k.innerHTML=
+     '<div class="dk '+(med!=null&&med<=7?'good':'bad')+'"><div class="l">中位延迟</div>'
+    +'<div class="v">'+(med==null?'—':med+'<span style="font-size:12px">天</span>')+'</div>'
+    +'<div class="d">'+(med!=null&&med<=7?'发现得算早':'发现偏晚')+'</div></div>'
+    +'<div class="dk"><div class="l">p75 延迟</div><div class="v">'+(ds.p75==null?'—':ds.p75+'<span style="font-size:12px">天</span>')+'</div>'
+    +'<div class="d">最差 1/4 超过它</div></div>'
+    +'<div class="dk '+(w3!=null&&w3>=50?'good':'bad')+'"><div class="l">3 天内发现</div>'
+    +'<div class="v">'+(w3==null?'—':w3+'<span style="font-size:12px">%</span>')+'</div>'
+    +'<div class="d">'+ds.within3+' / '+ds.n+' 个</div></div>'
+    +'<div class="dk bad"><div class="l">最长延迟</div><div class="v">'+(ds.max==null?'—':ds.max+'<span style="font-size:12px">天</span>')+'</div>'
+    +'<div class="d">窗口已基本错过</div></div>';
+
+  const bands=ds.bands||[];
+  const tot=bands.reduce((a,b)=>a+(b.n||0),0)||1;
+  document.getElementById('dbar').innerHTML=bands.map(b=>
+    b.n?'<i style="width:'+(b.n/tot*100).toFixed(2)+'%;background:'+(DBAND_COLORS[b.label]||'#ccc')+'" '
+      +'title="'+ESC(b.label)+'：'+b.n+' 个（'+(b.n/tot*100).toFixed(1)+'%）"></i>':''
+  ).join('');
+  document.getElementById('dlegend').innerHTML=bands.map(b=>
+    '<span><i style="background:'+(DBAND_COLORS[b.label]||'#ccc')+'"></i>'
+    +ESC(b.label)+' <b>'+b.n+'</b></span>'
+  ).join('');
+
+  // 延迟筛选
+  // 🔴 12-04：chip 计数必须与「当前 tab 实际能看到的卡片数」同口径。
+  //   初版用全池 bands.n → 停在游戏 tab 时 chip 显示 18、实际渲染 17，
+  //   读者会以为数字错了。改为按当前 tab 实算，全池总数写在标签里说明。
+  const cur=window.__dFilter||'all';
+  const curRows=poolBase(curType);
+  const cntOf=function(pred){return curRows.filter(pred).length;};
+  let fh='<span class="dfl">只看延迟（计数 = 当前「'
+    +(curType==='game'?'游戏':'非游戏')+'」分类，全池 '+ds.n+'）：</span>';
+  fh+='<button type="button" class="dchip'+(cur==='all'?' on':'')+'" data-d="all">全部 '
+    +curRows.length+'</button>';
+  bands.forEach(b=>{
+    const n=cntOf(c=>c.detectDelay!=null && dbandOf(c.detectDelay)===b.label);
+    if(!n) return;
+    fh+='<button type="button" class="dchip'+(cur===b.label?' on':'')+'" data-d="'+ESC(b.label)+'">'
+      +ESC(b.label)+' '+n+'</button>';
+  });
+  fh+='<button type="button" class="dchip'+(cur==='early'?' on':'')+'" data-d="early">≤7 天（发现得早）'
+    +cntOf(c=>c.detectDelay!=null && c.detectDelay>=0 && c.detectDelay<=7)+'</button>';
+  document.getElementById('dfilter').innerHTML=fh;
+  document.querySelectorAll('#dfilter .dchip').forEach(btn=>{
+    btn.onclick=()=>{
+      window.__dFilter=btn.dataset.d;
+      renderDelay(); renderTabs(); renderGrid(curType);
+    };
+  });
+
+  document.getElementById('dwarn').innerHTML=
+     '🔴 <b>怎么读这个数</b>：延迟 <b>0–3 天</b> = 上架即被榜单捕获（真·早期）；'
+    +'<b>15 天以上</b> = 我们看到它时窗口已过大半，'
+    +(w3!=null&&w3<50?'本期<b>只有 '+w3+'%</b> 在 3 天内被发现 —— <b>「早期机会」里相当一部分其实发现得并不早</b>，'
+      +'优先看下方筛选「≤7 天」的那批。'
+      :'本期 3 天内发现的比例尚可。')
+    +'<br>🔴 <b>延迟为什么会高</b>：① 苹果侧上架日与实际上榜日不同步（灰度/分阶段发布）'
+    +'② 小国先上榜、大市场后进（此时首现取的是全球最早一次）'
+    +'③ 采集覆盖 63 国但每天每榜只取 Top100 —— 榜外阶段看不到。'
+    +'<br>🔴 <b>负值 = 数据异常</b>（首现日早于上架日，通常是苹果侧上架日被回填/改期），'
+    +'已单列计数（本期 <b>'+(ds.n_neg||0)+'</b> 个），不混进中位数。';
+}
+
+/* ══════════════ KPI ══════════════ */
+function renderKPI(){
+  const E=(DATA.meta&&DATA.meta.early)||{};
+  const all=[...(DATA.early_game||[]),...(DATA.early_nongame||[])];
+  const ds=E.delay_stats||{};
+  const t0=all.filter(c=>(c.t0Hits||0)>0).length;
+  const wide=all.filter(c=>nCc(c)>=WIDE_NCC).length;
+  const fresh=all.filter(c=>c.isFresh).length;
+  const med=function(v){const a=v.filter(x=>x!=null).sort((x,y)=>x-y);
+    if(!a.length)return '—';const m=a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
+    return (Math.round(m*10)/10).toString();};
+  const rdMed=med(all.map(c=>c.releaseDays));
+  const scMed=med(all.map(c=>(c.scoreEarly||{}).total));
+  document.getElementById('kpis').innerHTML=
+     '<div class="kpi"><div class="l">早期机会</div><div class="v">'+all.length+'</div>'
+    +'<div class="d">游戏 '+(DATA.early_game||[]).length+' · 非游戏 '+(DATA.early_nongame||[]).length+'</div></div>'
+    +'<div class="kpi"><div class="l">中位上架</div><div class="v" style="color:#0c8599">'+rdMed+'<span style="font-size:13px">天</span></div>'
+    +'<div class="d">全池中位 131 天 → 本页 '+rdMed+' 天</div></div>'
+    +'<div class="kpi"><div class="l">早期分中位</div><div class="v">'+scMed+'</div>'
+    +'<div class="d">满分 100 · 六维可展开</div></div>'
+    +'<div class="kpi"><div class="l">本周新增</div><div class="v" style="color:var(--hot)">'+fresh+'</div>'
+    +'<div class="d">近 '+((DATA.meta&&DATA.meta.fresh)||7)+' 天首次捕获</div></div>'
+    +'<div class="kpi"><div class="l">进 T0（美/中）</div><div class="v" style="color:var(--blue)">'+t0+'</div>'
+    +'<div class="d">已进主战场</div></div>'
+    +'<div class="kpi"><div class="l">广覆盖 ≥'+WIDE_NCC+' 国</div><div class="v">'+wide+'</div>'
+    +'<div class="d">假阳率仅 5.7%</div></div>';
+}
+
+/* ══════════════ 早期分说明 ══════════════ */
+function renderScoreDoc(){
+  const E=(DATA.meta&&DATA.meta.early)||{};
+  const W=E.weights||{};
+  const bands=(E.age_bands||[]).map(b=>b.lo+'–'+(b.hi==null?'∞':b.hi)+' 天 = '+b.score).join(' · ');
+  document.getElementById('scoreHint').innerHTML=
+     '早期分与真机会页的<b>机会分是两套独立公式</b>，回答不同问题。'
+    +'权重来自 12-04 修复后 57 天回测（9516 候选）网格搜索 400 组，AUC 0.6066（旧机会分）→ <b>0.9226</b>。';
+  document.getElementById('scoreNote').innerHTML=
+     '<b>六维满分：</b>早期 '+Math.round((W['早期']||0)*100)+' · 首现 '+Math.round((W['首现']||0)*100)
+    +' · 广度 '+Math.round((W['广度']||0)*100)+' · 大市场 '+Math.round((W['大市场']||0)*100)
+    +' · 名次 '+Math.round((W['名次']||0)*100)+' · 持续 '+Math.round((W['持续']||0)*100)+'<br>'
+    +'<b>上架天数分档：</b>'+ESC(bands)+'<br>'
+    +'🔴 <b>为什么 30–90 天给满分、0–30 天只给 0.75</b>：回测实测 0–30 天组假阳性 <b>48.4%</b>'
+    +'（太新、还没铺开），30–90 天组存活 <b>75.9%</b> / 假阳 <b>37.3%</b> 最优；'
+    +'90–180 天 78.3%/33.3%，180–365 天 75.8%/37.5%。'
+    +'<br>🔴 <b>无泄漏验证</b>：去掉「早期」这一维后 AUC 0.9226 → 0.6221，'
+    +'说明高分来自上架天数本身而非标签泄漏；控制年龄分组后各区间 AUC 仍全面优于旧分'
+    +'（0–30 天 +0.090 / 30–90 天 +0.055 / 90–180 天 +0.063 / 180–365 天 +0.045）。'
+    +'<br>🔴 <b>「持续」权重 0.15 是因为它方向反了</b>（单特征 AUC 0.4561 < 0.5）——'
+    +'只作辅助，不让它主导排序。';
+}
+
+/* ══════════════ 下一步该验证什么（审计 P1：机会页卡片缺行动指引）══════════════ */
+function nextSteps(c){
+  const d=c.detectDelay;
+  const n=nCc(c);
+  const rd=c.releaseDays;
+  const tips=[];
+  // ① 延迟维度：发现得晚 → 先确认还有没有窗口
+  if(d!=null && d<=3){
+    tips.push('<b>发现得早（延迟 '+d+' 天）</b>：窗口大概率还在，先查它<b>近 7 天榜位趋势</b>是升还是掉。');
+  }else if(d!=null && d<=14){
+    tips.push('<b>延迟 '+d+' 天</b>：窗口过了约 '+Math.round(d/90*100)+'%，'
+      +'先确认它<b>还在不在榜</b>（掉榜说明是短命题材）。');
+  }else if(d!=null){
+    tips.push('<b>延迟 '+d+' 天（偏晚）</b>：先确认<b>是否已被大量跟进</b>——'
+      +'搜同关键词看竞品数，竞品多说明窗口已关。');
+  }else{
+    tips.push('<b>上架日未知</b>：先查开发者主页确认实际首发日，再判断窗口。');
+  }
+  // ② 广度维度
+  if(n>=WIDE_NCC){
+    tips.push('已在 <b>'+n+' 国</b>同步上榜（假阳率仅 5.7%）→ <b>需求跨市场成立</b>，'
+      +'重点验证<b>变现方式</b>（看它挂免费榜还是畅销榜、是否有内购）。');
+  }else if((c.t0Hits||0)>0){
+    tips.push('已进 <b>T0 主战场</b>（'+(escCcList(c)||'美/中')+'）→ '
+      +'重点看<b>本地化程度</b>与评论里提到的具体缺口。');
+  }else{
+    tips.push('仅 <b>'+n+' 国</b>在榜且未进 T0 → '
+      +'先验证<b>需求能否跨市场成立</b>（小国起量可能是本地化/投放假象）。');
+  }
+  // ③ 评论数：判断是否已被验证
+  const rc=c.ratingCount;
+  if(rc==null){
+    tips.push('<b>无评论数据</b>：零评论期看不出留存，别只看榜位，'
+      +'去看开发者更新频率与版本节奏。');
+  }else if(rc<=50){
+    tips.push('评论仅 <b>'+rc+'</b> 条（早期）→ '
+      +'<b>读评论找具体缺口</b>：差评集中在哪个功能，就是可切的切口。');
+  }else{
+    tips.push('评论已有 <b>'+rc+'</b> 条 → 已被验证，'
+      +'重点找<b>它没做但用户反复提</b>的需求。');
+  }
+  // ④ 老品/新品
+  if(c.veteran) tips.push('<b>老品换榜</b>（上架 >180 天）：进新榜可能是运营动作，'
+    +'先确认是不是<b>新需求</b>而非买量。');
+  return '<div class="next"><div class="nx-h"><i>🧭</i>第一步该验证什么</div><ul>'
+    +tips.map(t=>'<li>'+t+'</li>').join('')+'</ul>'
+    +'<div class="nx-src">依据：发现延迟 '+((d==null)?'—':d+' 天')+' · 当日在榜 '+n+' 国 · '
+    +'上架 '+((rd==null)?'—':rd+' 天')+' · 在榜 '+c.seenDays+' 天</div></div>';
+}
+
+/* ══════════════ 卡片 ══════════════ */
+function appCard(c,type){
+  const ccRanks=c.cc_rank||{};
+  const nRankCc=Object.keys(ccRanks).filter(k=>ccRanks[k]!=null).length;
+  const wide=nRankCc>=WIDE_NCC;
+  const gz=c.genre?(GENRE_ZH[c.genre]||c.genre):'';
+  const catZh=c.category||'';
+  const sameAsCat=(gz&&(gz===catZh||catZh===c.genre||catZh===(GENRE_ZH[catZh]||catZh)));
+  const idTag=(gz&&!sameAsCat)?'<span class="tag cat">'+ESC(gz)+'</span>'
+                :'<span class="tag cat">'+ESC(catZh)+'</span>';
+  const t0list=escCcList(c);
+  const mkt=c.market||{};
+  let scaleTags='';
+  if((c.t0Hits||0)>0) scaleTags+='<span class="tag t0" title="已进入 T0 主战场（美/中）—— 已进入'+t0list+'，量级上限最高">T0 主战场</span>';
+  else if((mkt.t1||0)>0) scaleTags+='<span class="tag t1" title="已进入 T1 高价值市场（'+mkt.t1+' 国）">T1 高价值</span>';
+  if(wide) scaleTags+='<span class="tag multi" title="当日在榜 '+nRankCc+' 国（≥'+WIDE_NCC+' 国为广覆盖，回测假阳率仅 5.7%）">'+nRankCc+'国广覆盖</span>';
+  else scaleTags+='<span class="tag wide" title="当日在榜 '+nRankCc+' 国（广覆盖阈值 '+WIDE_NCC+' 国）">'+nRankCc+'国在榜</span>';
+  const SRC_SHORT={'全球首现':'全球首现','大市场突破':'大市场首破','双命中':'全球+大市场双命中'};
+  let srcTags='';
+  if(c.srcType) srcTags+='<span class="tag src" title="'+ESC(SRC_TIP[c.srcType]||'')+'">'+ESC(SRC_SHORT[c.srcType]||c.srcType)+'</span>';
+  if(c.isFresh) srcTags+='<span class="tag fresh" title="近 '+((DATA.meta&&DATA.meta.fresh)||7)+' 天内首次进入候选池">本周新增</span>';
+  if(c.state==='持续') srcTags+='<span class="tag carry" title="上期已在候选池，持续在榜">上期在榜</span>';
+  // 🔴 延迟徽标（本页独有）
+  const d=c.detectDelay;
+  const db=dbandOf(d);
+  const dtip=(d==null)?'上架日未知，无法计算延迟'
+    :(d<0)?'数据异常：首现日早于上架日（苹果侧上架日被回填/改期）'
+    :'上架 '+c.releaseDays+' 天 − 首现距今 '+c.firstAgeDays+' 天 = 延迟 '+d+' 天';
+  const dTag='<span class="dtag '+dclsOf(d)+'" title="'+ESC(dtip)+'">'
+    +(d==null?'延迟 —':(d<0?'延迟异常':d+' 天后才发现'))+'</span>';
+  const grp=(inner,cls)=>'<span class="taggrp'+(cls?' '+cls:'')+'">'+inner+'</span>';
+  const tags=grp(idTag)
+    +(scaleTags?grp(scaleTags,'gsep'):'')
+    +(srcTags?grp(srcTags,'gsep'):'')
+    +grp(dTag,'gsep');
+
+  const ranks=c.cc_rank||{};
+  const ccAll=Object.keys(ranks).map(cc=>({cc:cc,rk:ranks[cc]}))
+    .filter(o=>o.rk!=null)
+    .sort((a,b)=>a.rk-b.rk || a.cc.localeCompare(b.cc));
+  const tierOfCc=cc=>(TIER_OF[cc]===undefined?3:TIER_OF[cc]);
+  let ccShow=ccAll;
+  if(ccAll.length>SHOW_CC){
+    const keep=new Set();
+    ccAll.forEach(o=>{ if(tierOfCc(o.cc)===0) keep.add(o.cc); });
+    if(ccAll.length) keep.add(ccAll[0].cc);
+    const rest=ccAll.filter(o=>!keep.has(o.cc))
+      .sort((a,b)=> tierOfCc(a.cc)-tierOfCc(b.cc) || a.rk-b.rk);
+    for(const o of rest){ if(keep.size>=SHOW_CC) break; keep.add(o.cc); }
+    ccShow=ccAll.filter(o=>keep.has(o.cc)).sort((a,b)=>a.rk-b.rk || a.cc.localeCompare(b.cc));
+  }
+  const ccs=ccShow.map(o=>{
+    const t=tierOfCc(o.cc);
+    const tname=['T0 主战场','T1 高价值','T2 增长市场','T3 长尾'][t];
+    const tip='#'+o.rk+' 为数据日 '+ESC((DATA.meta&&DATA.meta.data_date)||'')+' 的快照榜位（非实时）｜'+tname;
+    return '<span class="cc t'+t+(t<=1?' big':'')+'" title="'+tip+'">#'+o.rk+' '+ESC(CC_ZH[o.cc]||o.cc.toUpperCase())+'</span>';
+  }).join('');
+  const nNow=nRankCc, nAll=nHist(c);
+  const shrinkTip=(nAll>nNow)
+    ? '当日在榜 '+nNow+' 国，历史累计 '+nAll+' 国 —— 已掉出 '+(nAll-nNow)+' 个市场，广度在收缩'
+    : '当日在榜 '+nNow+' 国（历史累计 '+nAll+' 国）';
+  const hidden=ccAll.length-ccShow.length;
+  const fullTitle=hidden>0
+    ? ('另有 '+hidden+' 个上榜国家未显示（已按「T0 优先 → 档位 → 排名」折叠，悬停各标签可见其榜位）')
+    : '';
+  const ccrow='<div class="ccrow"'+(fullTitle?' title="'+ESC(fullTitle)+'"':'')+'>'
+    +'<span class="lb">🌍 上榜国家</span>'
+    +(ccs||'<span style="color:#9aa1ab">—</span>')
+    +(hidden>0?'<span class="lb" style="margin-left:6px;color:#9aa1ab">+'+hidden+'</span>':'')
+    +'<span class="lb" style="margin-left:8px" title="'+shrinkTip+'">📊 当日 <b>'+nNow+'</b> / 累计 <b>'+nAll+'</b> 国</span></div>';
+
+  // 早期分（本页固定 early，不做视角切换 —— 分工靠独立页而不是切换）
+  const sc=c.scoreEarly||{};
+  const W=((DATA.meta&&DATA.meta.early)||{}).weights||{};
+  const DIMS=[['早期','上架天数分档（30–90 天最优）'],
+              ['首现','首现新鲜度'],
+              ['广度','当日在榜国家数'],
+              ['大市场','命中 T0/T1 档位'],
+              ['名次','等效名次'],
+              ['持续','在榜天数']];
+  const DIM_MAX={};
+  DIMS.forEach(([k])=>{DIM_MAX[k]=Math.round((W[k]||0)*100)||1;});
+  const dims=sc.dims||{};
+  const dimRows=DIMS.map(([k,tip])=>{
+    const v=dims[k]||0, mx=DIM_MAX[k]||1, pct=Math.max(0,Math.min(100, v/mx*100));
+    return '<div class="dmrow" title="'+tip+'（满分 '+mx+' 分）">'
+      +'<span class="dn">'+k+'</span>'
+      +'<span class="dbar"><i style="width:'+pct.toFixed(0)+'%"></i></span>'
+      +'<span class="dv">'+v.toFixed(1)+'</span></div>';
+  }).join('');
+  const tot=sc.total||0;
+  const lv=tot>=60?'强':tot>=40?'中':'弱';
+  const lvCls=tot>=60?'hi':tot>=40?'mid':'lo';
+  const bigTag=c.bigPass
+    ? '<span class="tag bigpass" title="大市场直通入池：命中 T0/T1 且等效名次 ≤'+(((DATA.meta||{}).gate||{}).big_eff_max||10)
+       +' 且在榜 ≥'+(((DATA.meta||{}).gate||{}).big_seen_days||7)+' 天。'
+       +'回测实测该子集存活率 92.6%、假阳率 27.0%">大市场直通</span>'
+    : '';
+  const scoreBlock='<div class="scorebox">'
+    +'<div class="srow"><span class="sl">早期分</span>'
+    +'<span class="sval '+lvCls+'">'+tot.toFixed(1)+'</span>'
+    +'<span class="slv '+lvCls+'">'+lv+'</span>'
+    +bigTag
+    +'<button type="button" class="stoggle" aria-expanded="false" title="展开六维分数构成（回测背书）">分数构成<i>▾</i></button>'
+    +'</div>'
+    +'<div class="sbody">'
+    +'<div class="dims">'+dimRows+'</div>'
+    +'<div class="sdims">六维满分：早期 '+DIM_MAX['早期']+' · 首现 '+DIM_MAX['首现']+' · 广度 '+DIM_MAX['广度']
+      +' · 大市场 '+DIM_MAX['大市场']+' · 名次 '+DIM_MAX['名次']+' · 持续 '+DIM_MAX['持续']
+      +'<br>权重来自 12-04 修复后 57 天回测（9516 候选）网格搜索 · AUC 0.92</div>'
+    +'</div></div>';
+  let mvHtml='';
+  const mv=c.move;
+  if(mv && mv.delta!==0){
+    const up=mv.delta<0, dd=Math.abs(mv.delta);
+    mvHtml='<span class="rankmove '+(up?'up':'down')+'" title="'+(CC_ZH[mv.cc]||mv.cc)+(mv.typ==='paid'?'付费榜':mv.typ==='free'?'免费榜':'畅销榜')+'：'+mv.first+'→'+mv.last+'（数据日快照变化）">'+(up?'↑':'↓')+dd+'</span>';
+  }
+  return '<div class="app '+type+'"'
+    +' data-gff-genre="'+ESC(c.genre||'')+'"'
+    +' data-appid="'+ESC(c.id)+'">'
+    +'<div class="top"><div><div class="nm"><a href="'+ESC(c.url)+'" target="_blank" rel="noopener">'+ESC(c.name)+'</a></div>'
+    +'<div class="rank">榜位 #'+c.bestRank+mvHtml+' · '+ESC(c.developer||'').slice(0,24)+'</div></div></div>'
+    +'<div class="tags">'+tags+'</div>'
+    +scoreBlock
+    +'<div class="meta"><span>评论 <b>'+(c.ratingCount==null?'—':c.ratingCount)+'</b></span>'
+    +'<span>首现 <b>'+c.firstAgeDays+'天前</b></span>'
+    +'<span>上榜 <b>'+c.seenDays+'天</b></span>'
+    +'<span>上架 <b>'+(c.releaseDays==null?'—':c.releaseDays)+'天</b></span></div>'
+    +ccrow
+    +nextSteps(c)
+    +'</div>';
+}
+
+/* ══════════════ 列表 / 双轨 / Tab / 筛选 ══════════════ */
+let curType='nongame';
+// 🔴 12-17：默认「新冒头」。用户要的是刚冒头，不是每天看同一批站稳的老品。
+let curTrack='newly';
+function poolBase(type){
+  const k=(curTrack==='newly')
+    ?((type==='game')?'newly_game':'newly_nongame')
+    :((type==='game')?'early_game':'early_nongame');
+  return DATA[k]||[];
+}
+function passDFilter(c){
+  const f=window.__dFilter||'all';
+  if(f==='all') return true;
+  const d=c.detectDelay;
+  if(d==null) return false;
+  if(f==='early') return d>=0 && d<=7;
+  return dbandOf(d)===f;
+}
+function poolOf(type){
+  return poolBase(type).filter(passDFilter);
+}
+function renderGrid(type){
+  const arr=poolOf(type);
+  const grid=document.getElementById('grid');
+  if(!arr.length){
+    const f=window.__dFilter||'all';
+    grid.innerHTML='<div class="empty">'
+      +(f==='all'?'当前轨（'+(curTrack==='newly'?'新冒头':'已验证早期')+'）该类别本期无标的 —— '
+                  +'点上方另一轨查看'
+        :'该延迟分档（'+ESC(f)+'）下本期无标的 —— 换一档或点「全部」')+'</div>';
+    return;
+  }
+  grid.innerHTML=arr.map(c=>appCard(c,type==='game'?'g':'n')).join('');
+}
+// 🔴 事件委托到不重建的 #grid（renderGrid 每次重写 innerHTML → 逐卡 onclick 全丢）
+document.getElementById('grid').addEventListener('click',function(e){
+  const btn=e.target.closest('.stoggle');
+  if(!btn) return;
+  const box=btn.closest('.scorebox');
+  if(!box) return;
+  const open=box.classList.toggle('open');
+  btn.setAttribute('aria-expanded',open?'true':'false');
+  const ic=btn.querySelector('i');
+  if(ic) ic.textContent=open?'▴':'▾';
+});
+function renderTracks(){
+  const E=(DATA.meta||{}).early||{};
+  const N=E.newly||{};
+  const nNew=(DATA.newly_game||[]).length+(DATA.newly_nongame||[]).length;
+  const nOld=(DATA.early_game||[]).length+(DATA.early_nongame||[]).length;
+  document.getElementById('tracks').innerHTML=
+    '<div class="track'+(curTrack==='newly'?' on':'')+'" data-k="newly">'
+      +'<div class="tk">🆕 新冒头 · '+nNew+'</div>'
+      +'<div class="td">首现 ≤'+(N.fresh_days||14)+' 天 · 早期分 + 新鲜度加成 · 每天轮换</div></div>'
+    +'<div class="track'+(curTrack==='verified'?' on':'')+'" data-k="verified">'
+      +'<div class="tk">✅ 已验证早期 · '+nOld+'</div>'
+      +'<div class="td">回测定稿排序 · 30–90 天满分 · 看谁站稳了</div></div>';
+  document.querySelectorAll('#tracks .track').forEach(t=>{
+    t.onclick=()=>{
+      curTrack=t.dataset.k;
+      window.__dFilter='all';   // 切轨重置延迟筛选，避免新轨在旧档位下空白
+      renderTracks(); renderDelay(); renderTabs(); renderGrid(curType);
+    };
+  });
+  document.getElementById('tracknote').innerHTML=
+     '🔴 <b>为什么要分两轨</b>：12-17 实测「已验证早期」Top10 中 <b>9/10 在 14 天前就已在池</b>、'
+    +'首现天数全部 &gt;14 天 —— 于是「刚冒头」变成了老面孔榜。'
+    +'回测证明 0–30 天假阳性 48.4%、30–90 天 37.3%，所以<b>没有反转</b>回测定稿的早期分，'
+    +'而是把首现 ≤'+(N.fresh_days||14)+' 天的标的单独成轨、按新鲜度加权提前。'
+    +'<b>新轨是抢先手、风险更高；旧轨是被验证过的稳定性。</b>'
+    +(N.count?'<br>本期新轨 '+N.count+' 条（游戏 '+(N.count_game||0)+' / 非游戏 '+(N.count_nongame||0)+'）。':'');
+}
+function renderTabs(){
+  const ng=poolOf('nongame'), gm=poolOf('game');
+  document.getElementById('tabs').innerHTML=
+    '<div class="tab n'+(curType==='nongame'?' on':'')+'" data-t="nongame">'
+      +'<div class="tt">非游戏 · '+ng.length+'</div><div class="tc">工具 / 社交 / 内容 / 健康</div></div>'
+    +'<div class="tab g'+(curType==='game'?' on':'')+'" data-t="game">'
+      +'<div class="tt">游戏 · '+gm.length+'</div><div class="tc">解谜 / 模拟 / 休闲</div></div>';
+  document.querySelectorAll('.tab').forEach(t=>{
+    // 🔴 12-04：切 tab 必须同时重渲染延迟筛选区 —— chip 计数按当前 tab 实算，
+    //    不重渲染会留下上一个 tab 的计数（数字与卡片数对不上）。
+    t.onclick=()=>{curType=t.dataset.t;renderDelay();renderTabs();renderGrid(curType);};
+  });
+}
+
+function init(){
+  const m=DATA.meta||{};
+  const E=m.early||{};
+  const all=(DATA.early_game||[]).length+(DATA.early_nongame||[]).length;
+  document.getElementById('subtitle').textContent=
+     '数据日 '+(m.data_date||'—')+' · 上架 ≤'+(E.max_age||90)+' 天硬门槛 · '
+    +'候选 '+all+' 个 · 生成于 '+(m.generated_at||'').slice(0,16).replace('T',' ');
+  renderTracks(); renderDelay(); renderKPI(); renderScoreDoc(); renderTabs(); renderGrid(curType);
+  document.getElementById('caveat').innerHTML=
+     '<b>① 本页与真机会页是子集关系，不是替代。</b>'
+    +'本页候选 = 真机会主池里<b>上架 ≤'+(E.max_age||90)+' 天</b>的子集；已验证轨按<b>早期分</b>重排，'
+    +'新冒头轨取其首现 ≤'+((E.newly||{}).fresh_days||14)+' 天的子集再加新鲜度权重。'
+    +'主池回答「被市场验证了吗」，本页回答「现在动手还来得及吗」——两个问题都要看。'
+    +'<br><b>② 🔴 上架天数短 ≠ 发现得早。</b>本页因此把<b>发现延迟</b>（上架→首现）作为独立指标，'
+    +'并在卡片上标出「N 天后才发现」。延迟高的标的窗口已过大半，别只看上架天数就冲。'
+    +'<br><b>③ 早期分不是绝对判断。</b>0–30 天组回测假阳性 48.4%（太新、还没铺开），'
+    +'所以 30–90 天才给满分；分数是<b>相对排序工具</b>，低分不代表没机会。'
+    +'🆕 新冒头轨正是承认「抢先手必然多噪音」：它<b>没有改回测公式</b>，'
+    +'只是把首现 ≤'+((E.newly||{}).fresh_days||14)+' 天的标的单独提前，请结合卡片上的发现延迟与广度自行判断。'
+    +'<br><b>④ 延迟为负 = 数据异常</b>（首现日早于上架日，通常是苹果侧上架日被回填/改期），'
+    +'已单列计数不混进中位数，卡片标「延迟异常」。'
+    +'<br><b>⑤ 逐国排名是数据日快照，不是实时榜位。</b>此刻在 App Store 看到的名次可能更好或更差。'
+    +'<br><b>⑥ 评论数仅作参考</b>（数据源写死美国区、30% 缺字段），不参与过滤与排序。'
+    +'<br><b>⑦ 「第一步该验证什么」是启发式提示</b>，由延迟 / 广度 / 评论数 / 老品标记自动拼出，'
+    +'不是逐个 App 的人工研判 —— 它只告诉你<b>先查什么</b>，结论要你自己下。'
+    +'<br><b>⑧ 发布节奏</b>：本页每日 09:22 自动重算（与真机会页同一次生成，数据同源）。';
+}
+
+fetch('true_opportunity_data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  DATA=d;
+  MARKET_TIERS=(d.meta&&d.meta.market_tiers)||null;
+  if(MARKET_TIERS&&MARKET_TIERS.ccTier) TIER_OF=MARKET_TIERS.ccTier;
+  try{
+    const cn=(d.meta&&d.meta.country_names)||null;
+    if(cn&&typeof cn==='object'){ CC_ZH=cn; }
+  }catch(e){}
+  try{
+    const gm={};
+    (d.early_game||[]).concat(d.early_nongame||[]).forEach(c=>{ if(c&&c.genre) gm[String(c.id)]=c.genre; });
+    window.__GFF_GENRE_MAP=gm;
+  }catch(e){}
+  init();
+}).catch(e=>{document.getElementById('subtitle').textContent='数据加载失败：'+e;});
+</script>
+<!-- 🔴 全站二级分类筛选器（单一来源模块，各页共用） -->
+<link rel="stylesheet" href="genre_filter.css?v=20261123b">
+<script src="genre_filter.js?v=20261123b"></script>
+<script src="app_hover.js?v=20261202a"></script>
+</body>
+</html>

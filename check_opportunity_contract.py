@@ -38,6 +38,9 @@ ARTIFACTS = {
     #    早期池口径曾静默漂移成「主池子集」，622 个早期 App 被卡成 6 条小国 App
     #    且无任何断言报错 → 新池必须进审计，否则同样会漂。
     "actionable_opportunity.json": contract.assert_actionable,
+    # 🔴🔴 12-17：社媒取证层。陈旧证据曾以「4 条」冒充当期命中（实际 0），
+    #    必须纳入审计，否则页面会一直显示「可能滞后 1 天」的假新鲜度。
+    "social_breakout_data.json": contract.assert_social_breakout,
 }
 
 

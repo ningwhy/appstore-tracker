@@ -53,6 +53,14 @@ BIG_SEEN_DAYS = 7      # 大市场直通：在榜天数下限
 EMERGENCE_WINDOW_DAYS = 10     # 新涌现页：10 天滚动窗
 TRUE_OPP_WINDOW_DAYS = 30      # 真机会页：30 天首现窗
 TRUE_OPP_FRESH_DAYS = 7        # 真机会页：本周新增 = 近 7 天
+# 🔴 12-17 早期页「新冒头」轨：首次上榜距今 ≤14 天。
+#    这是一条**展示分轨**，不是改回测定稿的早期分公式（30-90 天满分不动）：
+#    回测证明 0-30 天假阳性 48.4%，但用户要「尽早发现」，所以把刚首现的
+#    标的单独成轨、按新鲜度加权排前面，风险由页面文案明示。
+NEWLY_FRESH_DAYS = 14
+NEWLY_BONUS_PER_DAY = 1.5      # 新鲜度加成：首现每近 1 天 +1.5 分（14 天 = 0，今天 = 21）
+# 🔴 12-17 社媒取证层新鲜度上限：超过即不许标「已取证」。
+SOCIAL_EVIDENCE_MAX_AGE_DAYS = 7
 NEW_RELEASE_DAYS = 30          # 上架 ≤30 天算「新品」（与上榜新鲜度是两个轴）
 MARKET_FRESH_MAX = 10          # market 粒度可信度：chartDays ≤10 才可能是真首登
 # 🔴 market 粒度的第二条可信路径（11-26 线上重跑发现 R2 误杀）
@@ -404,6 +412,61 @@ def assert_true_opportunity(payload, where="true_opportunity_data.json"):
                                           if isinstance(c.get("detectDelay"), int)
                                           and 0 <= c["detectDelay"] <= 3),
                  f"{where} delay_stats.within3 与逐条统计不一致")
+
+    # ── 🔴🔴 12-17 新冒头轨（修 Top10 固化；绝不改回测定稿的 early 排序）──
+    newly_meta = early_meta.get("newly")
+    _require(isinstance(newly_meta, dict) and newly_meta,
+             f"{where} 缺 meta.early.newly（新冒头轨没生成）")
+    _require(newly_meta.get("fresh_days") == NEWLY_FRESH_DAYS,
+             f"{where} meta.early.newly.fresh_days={newly_meta.get('fresh_days')} "
+             f"!= 唯一出处 {NEWLY_FRESH_DAYS}")
+    _require(newly_meta.get("bonus_per_day") == NEWLY_BONUS_PER_DAY,
+             f"{where} meta.early.newly.bonus_per_day 漂移")
+
+    ng = payload.get("newly_game") or []
+    nn = payload.get("newly_nongame") or []
+    _require(len(ng) == newly_meta.get("count_game"),
+             f"{where} newly_game {len(ng)} != meta.newly.count_game")
+    _require(len(nn) == newly_meta.get("count_nongame"),
+             f"{where} newly_nongame {len(nn)} != meta.newly.count_nongame")
+    _require(len(ng) + len(nn) == newly_meta.get("count"),
+             f"{where} newly 分组和 {len(ng)+len(nn)} != meta.newly.count")
+
+    early_by_id = {c.get("id"): c for c in early_rows}
+    newly_rows = ng + nn
+    newly_ids = [c.get("id") for c in newly_rows]
+    _require(len(set(newly_ids)) == len(newly_ids), f"{where} 新冒头轨 id 有重复")
+    _require(set(newly_ids) <= set(early_by_id),
+             f"{where} 新冒头轨不是 early 池子集（多出 {sorted(set(newly_ids)-set(early_by_id))[:5]}）")
+
+    # 分类必须与所属 early 分组一致（游戏轨不能混进非游戏）
+    for rows, want_game in ((ng, True), (nn, False)):
+        _require(all(bool(c.get("isGame")) == want_game for c in rows),
+                 f"{where} 新冒头轨分类混入（want_game={want_game}）")
+
+    for c in newly_rows:
+        cid, fd = c.get("id"), c.get("firstAgeDays")
+        _require(isinstance(fd, int) and 0 <= fd <= NEWLY_FRESH_DAYS,
+                 f"{where} 新冒头轨 {cid} firstAgeDays={fd} 超出 ≤{NEWLY_FRESH_DAYS} 天")
+        _require(c.get("earlyId") == cid, f"{where} 新冒头轨 {cid} 缺 earlyId 溯源")
+        sn = c.get("scoreNewly")
+        _require(isinstance(sn, dict), f"{where} 新冒头轨 {cid} 缺 scoreNewly")
+        want_bonus = round(max(0, NEWLY_FRESH_DAYS - fd) * NEWLY_BONUS_PER_DAY, 1)
+        _require(abs((sn.get("freshBonus") or 0) - want_bonus) <= 0.11,
+                 f"{where} 新冒头轨 {cid} freshBonus={sn.get('freshBonus')} != {want_bonus}")
+        _require(abs((sn.get("base") or 0) - early_by_id[cid]["scoreEarly"]["total"]) <= 0.11,
+                 f"{where} 新冒头轨 {cid} base 与 early 池早期分不一致")
+        _require(abs((sn.get("total") or 0) - (sn["base"] + sn["freshBonus"])) <= 0.15,
+                 f"{where} 新冒头轨 {cid} total != base + freshBonus")
+        # 分轨必须按新分数降序，否则前端前排又会被老品占住
+    for rows in (ng, nn):
+        tot = [c["scoreNewly"]["total"] for c in rows]
+        _require(all(a >= b for a, b in zip(tot, tot[1:])),
+                 f"{where} 新冒头轨未按 scoreNewly.total 降序：{tot[:8]}")
+
+    # 双轨并集必须等于原 early 池：新轨只是重排 + 截断，不是第二个池子
+    _require(set(newly_ids) <= set(early_ids),
+             f"{where} 新冒头轨越出 early 池")
     return True
 
 def assert_actionable(payload, where="actionable_opportunity.json"):
@@ -518,4 +581,53 @@ def assert_actionable(payload, where="actionable_opportunity.json"):
                      f"{where} {cid} 免费/畅销条目缺 barrierNote")
             _require(not (c.get("firstStep") or "").strip(),
                      f"{where} {cid} 免费/畅销条目带 firstStep → 会被误当可动手标的")
+    return True
+
+
+def assert_social_breakout(payload, where="social_breakout_data.json"):
+    """社媒爆发雷达：取证层新鲜度 / 命中数自检（P0 口径造假护栏，12-17）。
+
+    🔴 背景：证据文件停在 11-20（27 天），4 条证据命中 0 个当期候选，
+       但 meta.evidence_count=4 且页面写「可能滞后 1 天」→ 静默误导。
+       本断言只校验不变式，不替生成器算分。
+    """
+    _require(isinstance(payload, dict) and payload, f"{where} 为空")
+    meta = payload.get("meta") or {}
+    em = meta.get("evidenceMeta")
+    _require(isinstance(em, dict) and em, f"{where} 缺 meta.evidenceMeta")
+
+    age = em.get("age_days")
+    _require(isinstance(age, int) and age >= 0,
+             f"{where} evidenceMeta.age_days={age} 非法")
+    _require(em.get("max_age_days") == SOCIAL_EVIDENCE_MAX_AGE_DAYS,
+             f"{where} evidenceMeta.max_age_days 与唯一出处不一致")
+    _require(bool(em.get("stale")) == (age > SOCIAL_EVIDENCE_MAX_AGE_DAYS),
+             f"{where} evidenceMeta.stale 与 age_days 不自洽")
+
+    rows = (payload.get("game") or []) + (payload.get("nongame") or [])
+    matched = sum(1 for c in rows if c.get("social"))
+    fresh = sum(1 for c in rows
+                if c.get("social") and not c["social"].get("_stale"))
+    _require(em.get("matched") == matched,
+             f"{where} evidenceMeta.matched={em.get('matched')} != 逐条命中 {matched}")
+    _require(em.get("matched_fresh") == fresh,
+             f"{where} evidenceMeta.matched_fresh 与逐条不一致")
+    _require(meta.get("evidence_count") == fresh,
+             f"{where} meta.evidence_count={meta.get('evidence_count')} "
+             f"!= 当期可用取证 {fresh}（不许用文件条数冒充）")
+
+    for c in rows:
+        ev = c.get("social") or {}
+        if not ev:
+            continue
+        if em.get("stale"):
+            _require(ev.get("_stale") is True,
+                     f"{where} {c.get('id')} 证据陈旧但未标 _stale")
+            _require(not ev.get("verified"),
+                     f"{where} {c.get('id')} 陈旧证据仍标 verified=true")
+            _require(isinstance(ev.get("staleDays"), int),
+                     f"{where} {c.get('id')} 陈旧证据缺 staleDays")
+        else:
+            _require(not ev.get("_stale"),
+                     f"{where} {c.get('id')} 新鲜证据误标 _stale")
     return True
