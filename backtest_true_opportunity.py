@@ -293,7 +293,17 @@ def _release_days(rel, today):
 
 
 def score(prof, fs, live, fd, params):
-    """与生产 score() 同结构，权重可注入以便做权重实验。"""
+    """🔴 12-18 审计纠正：这是 11-23 之前的**旧公式**，与当前生产 score() 不同结构。
+
+    本函数仍保留三项已被回测证伪的旧口径：
+      ① wsum「需求验证」—— 生产已证非单调，改用当日在榜国家数；
+      ② 可攻击位旧分档 —— 旧代码给 Top10 最低分，生产已反转（Top10 最优）；
+      ③ 「首现新鲜」正向 —— 生产已反转成「已验证时长」（fd 小 = 噪声）。
+
+    因此本脚本的权重实验结论**不可迁移**到当前生产；它只用于复现 11-23 前的
+    候选池与阈值裁定。当前生产公式见 true_opportunity.score()（六维：
+    市场广度38 / 大市场18 / 可攻击位15 / 持续性12 / 上架年龄8 / 已验证时长9）。
+    """
     w = params.get("weights") or {}
     w_mkt = w.get("market", 30.0)
     w_big = w.get("big", 20.0)
@@ -375,6 +385,8 @@ def main():
     ap.add_argument("--min-cc", type=int, default=2)
     args = ap.parse_args()
 
+    print("⚠ 本脚本的 score() 是 11-23 前的旧公式（wsum / 可攻击位反向 / 首现新鲜正向），")
+    print("  与当前生产 true_opportunity.score() 不同；结论只适用于历史口径复现。")
     print("[load] 读全部快照…")
     by_day, _cc = load_all_series()
     dates = sorted(by_day.keys())
